@@ -1,0 +1,19 @@
+{
+  "id": "c1c2-exploratory-measure-v1",
+  "warmup": 5,
+  "iterations": 20,
+  "rounds": 3,
+  "statistic": "median",
+  "cache": "warm, no explicit flush",
+  "graph": false,
+  "autotuning": false,
+  "clock_management": false,
+  "scope": "complete prepare/run; GPU-ready caller inputs and preallocated output",
+  "excluded": [
+    "fixture generation/validation",
+    "oracle",
+    "harness H2D",
+    "output allocation"
+  ],
+  "multi_stream_completion": "device synchronization; CUDA events require streams joined"
+}

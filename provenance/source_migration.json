@@ -1,0 +1,110 @@
+{
+  "scope": "Initial code consolidation; math, oracle, fixtures and candidates preserved byte-for-byte",
+  "files": [
+    {
+      "destination": "src/c1c2_prototype/__init__.py",
+      "original": "c1c2_prototype/__init__.py",
+      "original_sha256": "12a71e09bd73b9a4c5148799de480db72fdda0b3df1fdf80b05520568f7035b6",
+      "destination_sha256": "12a71e09bd73b9a4c5148799de480db72fdda0b3df1fdf80b05520568f7035b6",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/__main__.py",
+      "original": "c1c2_prototype/__main__.py",
+      "original_sha256": "4a5d4fec192e4e628cb2a48a85183aeb552fa87b5120d155d572ae0179d9b469",
+      "destination_sha256": "6849e1112d1244035f2fbb8f9dde74d62454dd26488503c4df28968a0d8141ac",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/candidates.py",
+      "original": "c1c2_prototype/candidates.py",
+      "original_sha256": "c165cb0d4649544b253be5e38b97ae103469c7f338ef8a6b11bfb733caed6888",
+      "destination_sha256": "c165cb0d4649544b253be5e38b97ae103469c7f338ef8a6b11bfb733caed6888",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/environment.py",
+      "original": null,
+      "original_sha256": null,
+      "destination_sha256": "a0d20dec4199ef8e9bb4dfcb6d770355b271768a19759864a5b5c97796290a89",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/fixtures.py",
+      "original": "c1c2_prototype/fixtures.py",
+      "original_sha256": "0e0b68643909d4f7f538cf4567798cf1394462003e6079d496ba9966e2504a70",
+      "destination_sha256": "0e0b68643909d4f7f538cf4567798cf1394462003e6079d496ba9966e2504a70",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/measurement.py",
+      "original": "c1c2_prototype/measurement.py",
+      "original_sha256": "858733bb63f5a4972bc3544c681f340b25352376136c42626f4e623d8dc24479",
+      "destination_sha256": "858733bb63f5a4972bc3544c681f340b25352376136c42626f4e623d8dc24479",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/numerics.py",
+      "original": null,
+      "original_sha256": null,
+      "destination_sha256": "8e8c0289578291db2dc95b33c61a50d6b1a87a00ce512b6994d737b2a488aa53",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/oracle.py",
+      "original": "c1c2_prototype/oracle.py",
+      "original_sha256": "dc60cd9009b865fb73ead99fe82725cbf4b5e89581a01c0a577eba7a79f9eaee",
+      "destination_sha256": "dc60cd9009b865fb73ead99fe82725cbf4b5e89581a01c0a577eba7a79f9eaee",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/reference.py",
+      "original": "c1c2_prototype/reference.py",
+      "original_sha256": "63ac643e6f20bf2ea36228cc2fdda185abc2306346d118ffb522118b9a65819a",
+      "destination_sha256": "63ac643e6f20bf2ea36228cc2fdda185abc2306346d118ffb522118b9a65819a",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/results.py",
+      "original": "c1c2_prototype/results.py",
+      "original_sha256": "174d28832f388adf79c5d1d5c8a488d397c0dbe4746a09b2444e9b840cdb9e10",
+      "destination_sha256": "c3a16c8b6f9ea0773dda1307a725c39682ae4c98cf2e4d57e723a7736cd9131c",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/runner.py",
+      "original": "c1c2_prototype/runner.py",
+      "original_sha256": "a2bf2d1db33bc90202cbb4df79e2e930026fc511d4a82b6acf51af9f355880f0",
+      "destination_sha256": "45d1e745b514a6bf8235ce52d2c8cd775f9a425052288d4280061e3155e3f27c",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/spec.py",
+      "original": "c1c2_prototype/spec.py",
+      "original_sha256": "62168b86799124942b2cee177a5c768d9a49c8515fc9f15bca88afa867a06c34",
+      "destination_sha256": "8c3c837b77746c2e5a6a9b443d63252e4dc350c024a9cb7c490da2fa61c9c215",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/summary.py",
+      "original": null,
+      "original_sha256": null,
+      "destination_sha256": "3acea1fc5977cd5652526786b990be9d26e7740c96d96140ac7278541789e5f7",
+      "byte_identical_to_original": false
+    },
+    {
+      "destination": "src/c1c2_prototype/torch_candidate.py",
+      "original": "c1c2_prototype/torch_candidate.py",
+      "original_sha256": "1ec26a3882ca328a6fcf3dd63cddb6f1afe3a1c06d153cdacbd6691daaf4817b",
+      "destination_sha256": "1ec26a3882ca328a6fcf3dd63cddb6f1afe3a1c06d153cdacbd6691daaf4817b",
+      "byte_identical_to_original": true
+    },
+    {
+      "destination": "src/c1c2_prototype/worker.py",
+      "original": "c1c2_prototype/worker.py",
+      "original_sha256": "4aecec1b6d42df23f048d55d09a564fe8c6c01eab2c2d364120b019c005f7e81",
+      "destination_sha256": "979f937d2671a625f57951cb3043dc9ef39de86363894186e60408338fb86a0e",
+      "byte_identical_to_original": false
+    }
+  ]
+}

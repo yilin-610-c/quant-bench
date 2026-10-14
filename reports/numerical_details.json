@@ -1,0 +1,83 @@
+{
+  "mode": "CPU-only analysis of historical GPU output",
+  "fixture_sha256": "f19ca052a2d5823e8dd690bc71765fab7b44038a6509344e92f26ba73024f8e7",
+  "original_fixture_sha256": "f30f4f0c49d52db727622937b04fcb1fa12548cf23fc594e62cb0957558e7bb0",
+  "original_output_sha256": "7595e1469067a0cd21bedb51fa6a3ae380949b97c1516feecc0c0d917f8a1167",
+  "gate": {
+    "passed": true,
+    "failure_category": null,
+    "max_ulps": 2,
+    "max_absolute_error": 0.000244140625,
+    "has_nan": false,
+    "has_inf": false
+  },
+  "amax": 6.4765625,
+  "scale_reference_bits": "0x3d50e1c4",
+  "scale_reciprocal_bits": "0x3d50e1c3",
+  "codes_unchanged": true,
+  "reciprocal_prediction_matches_all_8_observed_outputs": true,
+  "differences": [
+    {
+      "original_row": 2,
+      "channel": 0,
+      "target_bits": "0xc4c2abbb",
+      "observed_bits": "0xc4c2abba",
+      "target": -1557.3665771484375,
+      "observed": -1557.366455078125,
+      "ulps": 1,
+      "absolute_error": 0.0001220703125
+    },
+    {
+      "original_row": 2,
+      "channel": 1,
+      "target_bits": "0xc3a9d088",
+      "observed_bits": "0xc3a9d087",
+      "target": -339.629150390625,
+      "observed": -339.6291198730469,
+      "ulps": 1,
+      "absolute_error": 3.0517578125e-05
+    },
+    {
+      "original_row": 2,
+      "channel": 4,
+      "target_bits": "0x42e190a7",
+      "observed_bits": "0x42e190a5",
+      "target": 112.78252410888672,
+      "observed": 112.78250885009766,
+      "ulps": 2,
+      "absolute_error": 1.52587890625e-05
+    },
+    {
+      "original_row": 2,
+      "channel": 5,
+      "target_bits": "0x44f23838",
+      "observed_bits": "0x44f23837",
+      "target": 1937.7568359375,
+      "observed": 1937.7567138671875,
+      "ulps": 1,
+      "absolute_error": 0.0001220703125
+    },
+    {
+      "original_row": 2,
+      "channel": 6,
+      "target_bits": "0xc4e52a4a",
+      "observed_bits": "0xc4e52a49",
+      "target": -1833.321533203125,
+      "observed": -1833.3214111328125,
+      "ulps": 1,
+      "absolute_error": 0.0001220703125
+    },
+    {
+      "original_row": 2,
+      "channel": 7,
+      "target_bits": "0xc53fc96f",
+      "observed_bits": "0xc53fc96e",
+      "target": -3068.589599609375,
+      "observed": -3068.58935546875,
+      "ulps": 1,
+      "absolute_error": 0.000244140625
+    }
+  ],
+  "source": "https://github.com/pytorch/pytorch/blob/v2.11.0/aten/src/ATen/native/cuda/BinaryDivTrueKernel.cu#L32-L48",
+  "inference_boundary": "Saved outputs are exactly consistent with the source-documented reciprocal optimization; actual GPU scale was not directly captured. No new GPU execution."
+}

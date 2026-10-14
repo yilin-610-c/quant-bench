@@ -1,0 +1,87 @@
+{
+  "contract_semantics_changed": false,
+  "contract_content_change": "one relative Markdown link only",
+  "documents": [
+    {
+      "original": "c1_c2_semantic_contract_v0.1.md",
+      "destination": "contracts/c1_c2_semantic_contract_v0.1.md",
+      "original_sha256": "aa47cc6c068a4390335edd27f4addaa221de115373cf4f981c321fd3572125a3",
+      "destination_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+      "transformation": "relative markdown links only"
+    },
+    {
+      "original": "qserve_feature_to_contract_audit.md",
+      "destination": "docs/research/qserve_feature_to_contract_audit.md",
+      "original_sha256": "b6c45d0b2935b8b5544488984aba8220f6d6a3c828cd0c063cdf2041360910b5",
+      "destination_sha256": "c0e9af2ef63beb4cb617331e9dbbd3d8b69015361bfe432a6d2dd63ed2e7da9f",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "Codex_Stage1_PaperInformed_QuantKernel_Brief.md",
+      "destination": "docs/research/early_brief.md",
+      "original_sha256": "25f015af175b8d682e0d5b61769b54e509fe0f310801de561cdf5ab03223a206",
+      "destination_sha256": "26c207732be6c3112693f19bbb74fcc55effac0875d95dab5789a86de297e799",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "量化特征驱动_KernelAgent_Benchmark_导师汇报中文背景文稿_v0.1.md",
+      "destination": "docs/research/background_zh.md",
+      "original_sha256": "6a4f0d294b66fa7d4db541e7686f3bc7a138dea0563408e7f9f9c7169dbad664",
+      "destination_sha256": "0857bd64355c4f1d43a234f72d71b03bf84b0727d7aba991a6d023dbf7fef226",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/result_schema_v0.1.md",
+      "destination": "docs/design/result_schema_v0.1.md",
+      "original_sha256": "d855a857911db6e5c75945bdcda075bc49456015a5c335d3e0af12b188056002",
+      "destination_sha256": "d709d82b53ce5f25540ed36e57e2225cef7fb83a866827ab4769e722418c54d3",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/h100_gpu_validation_report.md",
+      "destination": "reports/history/h100_gpu_validation_report.md",
+      "original_sha256": "0de7aaa5e416bda86b41c61a563c2844bf85a6f73253aa0b6d3b228962292a69",
+      "destination_sha256": "ea4d2feadf1a4d20672053e3cbc989758e14dfa26084b78e9947663af89dc69b",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/implementation_priorities.md",
+      "destination": "docs/design/implementation_priorities.md",
+      "original_sha256": "9879f48edb4840c4beef4d43f573df33b9c6dfacf30b8e20b0befd02af86a273",
+      "destination_sha256": "344cf4523b559eec275c41ac8d68363c72bfc1f65ba3c1444e1ae4db56410ef8",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/minimal_architecture_v0.1.md",
+      "destination": "docs/design/minimal_architecture_v0.1.md",
+      "original_sha256": "53850f0006cd997df5f873088a085e132c7b5e72cb1342429af6e5d430c05cc0",
+      "destination_sha256": "37ecc628c37a7560c43aad3db0fa51ff1a0af02fe69fd0556d19dd2722cb1df7",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/infrastructure_options.md",
+      "destination": "docs/design/infrastructure_options.md",
+      "original_sha256": "aa5bbdfb0ba3e91a15de77da9fffa36cbf8d879174db3481f60db17af0eb82b4",
+      "destination_sha256": "02b160108887f7489a5112559a82fea91ad0bf45861fd794997302878a1c6969",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/scoring_options.md",
+      "destination": "docs/design/scoring_options.md",
+      "original_sha256": "b0d4ef36d3cbcdba374886376a96a245d851c74150f05aa7ad3aef4c3397925a",
+      "destination_sha256": "6b183f1e37cc014d57c2e14687cf2cb36e68022a648a9cb89ff1b3eaa1b89f79",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    },
+    {
+      "original": "docs/prototype_validation_report.md",
+      "destination": "reports/history/prototype_validation_report.md",
+      "original_sha256": "1a6164bb7867d570067ecee591279f8219178a2a9765aa80abf5f6e288844ee1",
+      "destination_sha256": "fef107c53cb4104bf52f4c2a244a3f659c551b045eb625e2b6ca86996a7aa74b",
+      "transformation": "derived: relative links, historical banner, private-location redaction"
+    }
+  ],
+  "policy_hashes": {
+    "POLICY": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+    "MEASUREMENT_PROFILE": "a966a32614ba9d889430a29b079949304bd8bbe8fdec069e038f4bd2c8642ac3"
+  }
+}

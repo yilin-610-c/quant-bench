@@ -1,0 +1,23 @@
+# Raw evidence, local environments, private cluster configuration
+/artifacts/
+/private/
+/.env
+/.env.*
+/.venv*/
+*.pem
+*.key
+*.log
+*.npz
+*.npy
+*.pt
+*.pth
+*.whl
+*.tar.gz
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/

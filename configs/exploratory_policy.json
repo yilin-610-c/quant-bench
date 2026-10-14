@@ -1,0 +1,10 @@
+{
+  "id": "c1c2-exploratory-ulp2-v1",
+  "mode": "exploratory",
+  "contract_decisions": "current S1-S5 recommendations, experimentally authorized",
+  "max_output_ulps": 2,
+  "reference_oracle_comparison": "exact values, zero sign ignored",
+  "finite_outputs_required": true,
+  "input_immutability": "exact dtype/shape/bytes after prepare and each run",
+  "official_benchmark_eligibility": false
+}
