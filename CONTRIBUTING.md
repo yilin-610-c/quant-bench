@@ -11,7 +11,7 @@ raw artifacts、机器路径、主机地址、GPU UUID、密码和私钥不提�
 若有已配置 Git 身份，可创建本地初始提交；不设置未知 remote。不编造身份。团队建立私有远端后，由维护者将实际 URL 填入：
 
 ```bash
-git remote add origin <TEAM_PRIVATE_REPOSITORY_URL>
+git remote add origin 'REPLACE_WITH_TEAM_PRIVATE_REPOSITORY_URL'
 git push -u origin main
 ```
 
