@@ -166,7 +166,12 @@ def test_default_and_offline_preflight_never_read_keys_or_start_process(monkeypa
     assert parent.smoke(SimpleNamespace(execute_real_api=False))['api_executed'] is False
 
 
-def test_live_only_dns_mount_does_not_expose_parent_etc_or_enable_mock_network():
+def test_live_only_dns_mount_does_not_expose_parent_etc_or_enable_mock_network(monkeypatch):
+    # Command construction is a unit test, not a namespace execution claim.
+    monkeypatch.setattr(parent.shutil,'which',lambda name:None)
+    with pytest.raises(parent.IsolationUnavailable):
+        parent.gateway_command(ROOT/'.venv-m8',sys.base_prefix,mode='mock_http')
+    monkeypatch.setattr(parent.shutil,'which',lambda name:'/usr/bin/'+name)
     live=parent.gateway_command(ROOT/'.venv-m8',sys.base_prefix,mode='live',credential_fd=99)
     mock=parent.gateway_command(ROOT/'.venv-m8',sys.base_prefix,mode='mock_http')
     assert '--share-net' in live and '--share-net' not in mock

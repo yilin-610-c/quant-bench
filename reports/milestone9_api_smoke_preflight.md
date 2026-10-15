@@ -66,6 +66,8 @@ approval JSON 必须由独立授权后的人工作业生成，不能在本轮伪
 
 169个既有tracked文件hash不变，仅修改2个Gateway基础设施文件；M6/M7/M8分别13,318／11,725／7,217条封存hash与4,475条外部历史hash均核对。SDK lock、数学合同、reference/oracle、三种kernel、既有fixtures及M3–M8报告/原始证据未改。原始命令、SDK body/response、JUnit、合成凭据测试、保护清单与seal位于ignored `artifacts/milestone9/`；[脱敏provenance](../provenance/milestone9.json)记录source/profile与证据hash。
 
+初次push/PR CI还发现静态命令构造测试意外依赖CI安装bwrap：生产入口正确地fail closed，测试因此失败。仅修正单元测试的工具发现mock，并同一测试断言无bwrap仍拒绝；没有改生产代码或将CI当真实namespace。保留首轮失败日志，修复后对最终test source复跑普通CPU全套为 **361 passed、29 skipped**；生产package hash与真实namespace所测版本一致。精确head的CI重新核对。
+
 两项离线辅助问题如实保留：普通HTML下载出现IncompleteRead，因此改留实际浏览工具的官方文档证据；第一次保全脚本误把M6的flat seal当成nested格式，修正读取格式后通过。均没有真实API、数值或策略失败。固定Meta源码的Pydantic `.dict()`弃用warning保留，没有升级SDK或修改上游消警告。
 
 新增 [测试](../tests/test_luna_smoke.py)覆盖 SDK 实际 body、model/usage/fingerprint/finish_reason、401/429/timeout/截断/缺 usage、无重试、凭据回显、报价与一次性账本。真实 namespace 全部是合成 credential + Mock HTTP；不存在真实模型、GPU 或 Agent generation/refinement 轨迹。

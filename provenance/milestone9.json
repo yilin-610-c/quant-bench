@@ -92,7 +92,12 @@
         "milestone8": 7217
       }
     },
-    "external_archive_hashes_verified": 4475
+    "external_archive_hashes_verified": 4475,
+    "final_ci_parity": {
+      "passed": 361,
+      "skipped": 29,
+      "junit_sha256": "7e912e56266362a54aba76394381e3390bc0ced33ae62e54de122b905c6549f0"
+    }
   },
   "readiness": {
     "CODE_READY": true,
@@ -116,8 +121,17 @@
     "root": "artifacts/milestone9/",
     "sealed_regular_files": 3672,
     "seal_sha256": "5de5933351380fcc6211771556f950babe11a5bff3b3fe58f91df6a3caa4ec59",
-    "official_browser_evidence_sha256": "dee7c51edd81580b15e1e1252cce18cc13450f578b372e061ff3efdc321e14f2"
+    "official_browser_evidence_sha256": "dee7c51edd81580b15e1e1252cce18cc13450f578b372e061ff3efdc321e14f2",
+    "final_supplement_regular_files": 2275,
+    "final_supplement_sha256": "a66b739760f1ff1358673534675c60812185c8052bfceb483d15ba847f9e5e50"
   },
   "offline_notes": "Whole-HTML download was incomplete; browser evidence retained. First preservation helper expected nested M6 seal; fixed helper format, historical bytes untouched.",
-  "delivery": "Exact commit, Draft PR and final CPU CI are independently verified in private delivery receipt and PR status; no merge."
+  "delivery": "Exact commit, Draft PR and final CPU CI are independently verified in private delivery receipt and PR status; no merge.",
+  "initial_ci_failure": {
+    "commit": "dad199079e681b2b0d54a8c2861323d2121673a2",
+    "push_run": 38745106725,
+    "pr_run": 38745140882,
+    "cause": "static command test required installed bwrap; production correctly failed closed",
+    "fix": "test-only explicit discovery mock plus unavailable-tool assertion; production package unchanged"
+  }
 }
