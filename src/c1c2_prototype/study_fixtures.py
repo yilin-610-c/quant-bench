@@ -8,8 +8,8 @@ from .spec import Weight, ROOT, POLICY, digest_bytes, digest_json, buffer_hash
 from .results import source_hash, write_json
 
 
-def profile():
-    return json.loads((ROOT/'configs/measurement_study_m4.json').read_text())
+def profile(path=None):
+    return json.loads((ROOT/'configs/measurement_study_m4.json' if path is None else Path(path)).read_text())
 
 
 def select_weight(w, channels):

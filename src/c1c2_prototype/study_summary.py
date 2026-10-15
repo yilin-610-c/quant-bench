@@ -36,13 +36,21 @@ def diagnostic_record_valid(r):
 def valid_record(r, directory=None):
     try:
         if not diagnostic_record_valid(r) or not resource_evidence_valid(r,directory):return False
+        config=r['protocol']['measurement_profile']
+        if 'triton_w4' in config.get('candidates',[]):
+            from .study_telemetry import verify_controlled_telemetry,verify_compiled_evidence
+            calls=1+config['warmup']+(config['rounds']*config['iterations'] if r['study']['pass']=='latency' else 1)
+            verify_controlled_telemetry(r,r['candidate']['id'],calls)
+            if r['candidate']['id']=='triton_w4':
+                assert r['diagnostics']['candidate_telemetry']['last_gemm']['prepare_kernel_match']
+                verify_compiled_evidence(r,directory)
         if r['study']['pass']=='memory':
             transient=r['memory_observations']['steady_run']['transient_peak']
             if transient['status']!='derived' or transient['value'] is None or transient['value']<0:return False
             if r['metrics']['canonical_weight_bytes']['status']!='measured':return False
             if r['metrics']['persistent_extra_device_bytes']['status']!='derived':return False
         return True
-    except (KeyError,TypeError,ValueError):return False
+    except (KeyError,TypeError,ValueError,AssertionError,OSError):return False
 
 
 def measurement_identity(r):
@@ -110,6 +118,7 @@ def summarize(root, output=None):
     csv_rows=[]
     for key,group in sorted(groups.items()):
         config=group[0]['protocol']['measurement_profile'];pairs={};memory={};memory_records={}
+        names=config.get('candidates',['int8_online','int8_expanded'])
         for r in group:
             if not eligible[r['record_id']]:continue
             if r['study']['pass']=='latency':pairs.setdefault(r['study']['block'],{})[r['candidate']['id']]=r
@@ -121,15 +130,20 @@ def summarize(root, output=None):
                 'phases':r['memory_observations']}
         complete=[]
         for block,pair in sorted(pairs.items()):
-            if set(pair)!={'int8_online','int8_expanded'}:continue
-            a,b=pair['int8_online'],pair['int8_expanded']
-            if not compatible(a,b):continue
+            if set(pair)!=set(names):continue
+            if not all(compatible(pair[names[0]],r) for r in pair.values()):continue
+            if len(names)==3:
+                order=pair[names[0]]['study']['order']
+                if sorted(order)!=sorted(names) or any(r['study']['order']!=order for r in pair.values()):continue
             complete.append(pair)
         eligible_pairs=complete
-        memory_complete=(set(memory_records)=={'int8_online','int8_expanded'} and bool(complete)
-            and all(compatible(complete[0]['int8_online'],r) for r in memory_records.values()))
+        memory_complete=(set(memory_records)==set(names) and bool(complete)
+            and all(compatible(complete[0][names[0]],r) for r in memory_records.values()))
         comparison_complete=(len(complete)==config['paired_blocks'] and memory_complete
-            and all(compatible(complete[0]['int8_online'],r) for pair in complete for r in pair.values()))
+            and all(compatible(complete[0][names[0]],r) for pair in complete for r in pair.values()))
+        if len(names)==3:
+            comparison_complete=(comparison_complete and set(pairs)==set(range(6))
+                and len({tuple(p[names[0]]['study']['order']) for p in complete})==6)
         if not comparison_complete:complete=[]
         entry={'axes':dict(zip(['M','N','K'],key[:3])),'task':key[3],'complete_paired_blocks':len(eligible_pairs),'memory_complete':memory_complete,
                'planned_paired_blocks':config['paired_blocks'],'complete':comparison_complete,'eligible_for_controlled_comparison':comparison_complete,
@@ -138,7 +152,7 @@ def summarize(root, output=None):
                    r['study'].get('resource_status')=='clear_at_worker_boundaries' for p in eligible_pairs for r in p.values()),
                'memory':memory,'latency':{},'wall_amortization':[]}
         entry['phases']={}
-        for strategy in ['int8_online','int8_expanded']:
+        for strategy in names:
             entry['phases'][strategy]={phase:{field:describe(
                 [p[strategy]['timings'][phase][field] for p in complete],config['bootstrap_resamples'],config['seed'])
                 for field in ['gpu_ms','wall_ms']} for phase in ['prepare','first_run']}
@@ -146,21 +160,32 @@ def summarize(root, output=None):
                 [p[strategy]['diagnostics'].get(name) for p in complete
                  if p[strategy]['diagnostics'].get(name) is not None],config['bootstrap_resamples'],config['seed'])
                 for name in ['excluded_environment_initialization_wall_ms','excluded_staging_and_output_allocation_wall_ms']}
+        entry['pairwise']={}
         for field in ['gpu_ms','wall_ms']:
-            online=[float(np.median([s[field] for s in p['int8_online']['samples']])) for p in complete]
-            expanded=[float(np.median([s[field] for s in p['int8_expanded']['samples']])) for p in complete]
-            entry['latency'][field]={
-                'online':describe(online,config['bootstrap_resamples'],config['seed']),
-                'expanded':describe(expanded,config['bootstrap_resamples'],config['seed']),
-                'online_minus_expanded_ms':describe(np.array(online)-expanded,config['bootstrap_resamples'],config['seed']),
-                'online_over_expanded_ratio':describe(np.array(online)/expanded if expanded else [],config['bootstrap_resamples'],config['seed'])}
-            if complete:
-                row={'M':key[0],'N':key[1],'K':key[2],'task':key[3],'metric':field,'blocks':len(complete)}
-                for label,data in entry['latency'][field].items():row[label]=data['median']
-                csv_rows.append(row)
+            values={name:[float(np.median([s[field] for s in p[name]['samples']])) for p in complete] for name in names}
+            entry['latency'][field]={name:describe(v,config['bootstrap_resamples'],config['seed']) for name,v in values.items()}
+            comparisons=config.get('contrasts',[['int8_online','int8_expanded']])
+            for left,right in comparisons:
+                contrast=left+'_vs_'+right
+                a,b=np.asarray(values[left]),np.asarray(values[right])
+                stats={'left':describe(a,config['bootstrap_resamples'],config['seed']),
+                       'right':describe(b,config['bootstrap_resamples'],config['seed']),
+                       'left_minus_right_ms':describe(a-b,config['bootstrap_resamples'],config['seed']),
+                       'left_over_right_ratio':describe(a/b if len(b) else [],config['bootstrap_resamples'],config['seed'])}
+                entry['pairwise'].setdefault(contrast,{})[field]=stats
+                if complete and 'candidates' in config:
+                    csv_rows.append({'M':key[0],'N':key[1],'K':key[2],'task':key[3],'metric':field,
+                        'blocks':len(complete),'contrast':contrast,**{k:v['median'] for k,v in stats.items()}})
+            if 'candidates' not in config:  # retain M4 public field names and CSV shape
+                old=entry['pairwise']['int8_online_vs_int8_expanded'][field]
+                entry['latency'][field]={'online':old['left'],'expanded':old['right'],
+                    'online_minus_expanded_ms':old['left_minus_right_ms'],'online_over_expanded_ratio':old['left_over_right_ratio']}
+                if complete:
+                    csv_rows.append({'M':key[0],'N':key[1],'K':key[2],'task':key[3],'metric':field,
+                        'blocks':len(complete),**{k:v['median'] for k,v in entry['latency'][field].items()}})
         for reuse in config['reuse_counts']:
             curve={'R':reuse,'scope':'prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging'}
-            for strategy in ['int8_online','int8_expanded']:
+            for strategy in names:
                 costs=[]
                 for pair in complete:
                     r=pair[strategy];t=r['timings'];steady=np.median([s['wall_ms'] for s in r['samples']])
@@ -169,6 +194,9 @@ def summarize(root, output=None):
             entry['wall_amortization'].append(curve)
         result['comparisons'].append(entry)
     result['execution_complete']=result['execution_complete'] and bool(result['comparisons']) and all(c['complete'] for c in result['comparisons'])
+    if any('triton_w4' in r['protocol']['measurement_profile'].get('candidates',[]) for r in records):
+        result['summary_revision']='m5-three-strategy-v1'
+        result['eligibility']='positive raw resource/exit/backend evidence; six complete three-strategy permutations and all three memory passes; same run/source/profile/device/environment'
     write_json(output/'summary.json',result)
     if csv_rows:
         with (output/'summary.csv').open('w',newline='') as f:

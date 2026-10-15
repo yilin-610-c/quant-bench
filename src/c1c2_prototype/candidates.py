@@ -117,6 +117,9 @@ REGISTRY = {"direct": Direct, "factorized": Factorized,
 
 
 def load_candidate(name, device):
+    if name == "triton_w4":
+        from .triton_w4_candidate import TritonW4
+        return TritonW4(device)
     if name in ('int8_online','int8_expanded'):
         from .int8_candidate import OnlineInt8,ExpandedInt8
         return (OnlineInt8 if name=='int8_online' else ExpandedInt8)(device)

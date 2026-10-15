@@ -1,0 +1,62 @@
+{
+  "id": "c1c2-m5-compressed-exploratory-v1",
+  "shapes": [
+    [
+      1,
+      4096,
+      4096
+    ],
+    [
+      64,
+      4096,
+      4096
+    ]
+  ],
+  "seed": 0,
+  "reference_channel_chunk": 256,
+  "oracle_rows": 8,
+  "oracle_channels": 16,
+  "paired_blocks": 6,
+  "warmup": 5,
+  "rounds": 3,
+  "iterations": 20,
+  "bootstrap_resamples": 2000,
+  "reuse_counts": [
+    1,
+    10,
+    100,
+    1000
+  ],
+  "cache": "same-input replay; naturally warmed; no flush; L2 residency not controlled",
+  "graph": false,
+  "autotuning": false,
+  "clock_management": false,
+  "timing_scope": "complete GPU-ready prepare/run; Events primed before candidate prepare; wall includes completion sync",
+  "excluded": [
+    "fixture/reference/oracle",
+    "load and environment initialization",
+    "harness H2D",
+    "output allocation",
+    "input hashes/output checks"
+  ],
+  "first_run": "fresh candidate context in initialized GPU worker; not process-cold",
+  "memory": "separate fresh-context pass; PyTorch allocator only; canonical/owned storage separately deduplicated",
+  "multi_stream": "device-synchronized wall; GPU Events only for explicitly joined flow",
+  "candidates": [
+    "int8_online",
+    "int8_expanded",
+    "triton_w4"
+  ],
+  "contrasts": [
+    [
+      "triton_w4",
+      "int8_online"
+    ],
+    [
+      "triton_w4",
+      "int8_expanded"
+    ]
+  ],
+  "compiler_cache": "run-private shared Triton cache primed by correctness and explicit W/static-only compile pass; cold compile separately recorded; warmup/cache lookup in prepare charged",
+  "compressed_track": "no full reconstructed weight matrix in prepare/global workspace; source and compiled evidence required"
+}

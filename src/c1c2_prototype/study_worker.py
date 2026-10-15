@@ -162,6 +162,12 @@ def execute_study_job(job):
     finally:
         record['diagnostics']['release_attempted']=candidate is not None
         if candidate is not None:
+            saver=getattr(candidate,'save_artifacts',None)
+            if callable(saver):
+                try:
+                    for path in saver(directory):add_artifact(record,path,'compiled_kernel')
+                except Exception as exc:
+                    record['diagnostics']['compiled_artifact_error']=str(exc)
             diagnostic=getattr(candidate,'diagnostics',None)
             if callable(diagnostic):
                 try:record['diagnostics']['candidate_telemetry']=diagnostic()

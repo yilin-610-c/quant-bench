@@ -1,0 +1,241 @@
+{
+  "id": "milestone5-cpu-preparation-v1",
+  "base_commit": "6d4ef3829c4a658bbad175aa74e109ef6933dc30",
+  "branch": "milestone-5-compressed-w4",
+  "pr_base": "milestone-4-measurement",
+  "mode": "exploratory",
+  "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+  "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+  "profile_sha256": "bc6af1f0b632f8c97c87db5fb290f4cd8addce79579bd6efb1c354d1716323f3",
+  "package_sha256": "0431ed1c2687a0a72ec82bc9f99e6a03de83b2b67c15a739dc998ff66dffafbe",
+  "protected_files_unchanged": 29,
+  "cpu": {
+    "pytest_passed": 267,
+    "diagnostic_records": 122,
+    "positive_passes": 116,
+    "expected_rejections": 6,
+    "all_expected_controls_met": true,
+    "python": "3.11.15",
+    "commands": [
+      "PYTHONPATH=src python -m pytest -q",
+      "PYTHONPATH=src python -m c1c2_prototype --device cpu --suite diagnostic"
+    ]
+  },
+  "offline_compile": {
+    "scope": "offline compile only; NOT H100 execution evidence",
+    "triton_version": "3.7.1",
+    "target": "sm_90",
+    "records": [
+      {
+        "diagnostic_D": false,
+        "wall_seconds": 2.2936749599975883,
+        "kernel_hash": "2aa5b23693502bebe0dd30928aec21ee6024fc966e3355b3df126c4541dcc873",
+        "INT8_MMA_PTX": true
+      },
+      {
+        "diagnostic_D": true,
+        "wall_seconds": 0.47172608700202545,
+        "kernel_hash": "6297bf12ffb978ab3bfedc5f0faf5a2c5c986b39fc1d7db026cc4ea8a10b0251",
+        "INT8_MMA_PTX": true
+      }
+    ]
+  },
+  "fixtures": [
+    {
+      "name": "random-m1-n4096-k4096-seed0-C1",
+      "sha256": "ea431afa829f8684a6642016c1af59acfa17643a44c2a2eb7a1e05554a7c6ade",
+      "axes": {
+        "M": 1,
+        "N": 4096,
+        "K": 4096
+      },
+      "assurance": {
+        "id": "full_reference_plus_sampled_scalar_oracle",
+        "rows": [
+          0
+        ],
+        "channels": [
+          0,
+          273,
+          546,
+          819,
+          1092,
+          1365,
+          1638,
+          1911,
+          2184,
+          2457,
+          2730,
+          3003,
+          3276,
+          3549,
+          3822,
+          4095
+        ],
+        "full_K": 4096,
+        "independent_output_elements": 16,
+        "full_output_reference": true,
+        "full_output_independent_oracle": false,
+        "sampled_reconstruction_and_C2_quantizer_exact": true
+      }
+    },
+    {
+      "name": "random-m1-n4096-k4096-seed0-C2",
+      "sha256": "99dbd34bd3a05b61f7e2eedd9ec8f72b444a6d0d6fbdfe280d650e60fea6934b",
+      "axes": {
+        "M": 1,
+        "N": 4096,
+        "K": 4096
+      },
+      "assurance": {
+        "id": "full_reference_plus_sampled_scalar_oracle",
+        "rows": [
+          0
+        ],
+        "channels": [
+          0,
+          273,
+          546,
+          819,
+          1092,
+          1365,
+          1638,
+          1911,
+          2184,
+          2457,
+          2730,
+          3003,
+          3276,
+          3549,
+          3822,
+          4095
+        ],
+        "full_K": 4096,
+        "independent_output_elements": 16,
+        "full_output_reference": true,
+        "full_output_independent_oracle": false,
+        "sampled_reconstruction_and_C2_quantizer_exact": true
+      }
+    },
+    {
+      "name": "random-m64-n4096-k4096-seed0-C1",
+      "sha256": "174d63908ec9b8525d1dcbd35f574cf85df522e705157b565421eb83b55fca4c",
+      "axes": {
+        "M": 64,
+        "N": 4096,
+        "K": 4096
+      },
+      "assurance": {
+        "id": "full_reference_plus_sampled_scalar_oracle",
+        "rows": [
+          0,
+          9,
+          18,
+          27,
+          36,
+          45,
+          54,
+          63
+        ],
+        "channels": [
+          0,
+          273,
+          546,
+          819,
+          1092,
+          1365,
+          1638,
+          1911,
+          2184,
+          2457,
+          2730,
+          3003,
+          3276,
+          3549,
+          3822,
+          4095
+        ],
+        "full_K": 4096,
+        "independent_output_elements": 128,
+        "full_output_reference": true,
+        "full_output_independent_oracle": false,
+        "sampled_reconstruction_and_C2_quantizer_exact": true
+      }
+    },
+    {
+      "name": "random-m64-n4096-k4096-seed0-C2",
+      "sha256": "bcabc3e7a0e4d222f31aaf64331840c446ff9ffcd061ae6db94058aafb342a7f",
+      "axes": {
+        "M": 64,
+        "N": 4096,
+        "K": 4096
+      },
+      "assurance": {
+        "id": "full_reference_plus_sampled_scalar_oracle",
+        "rows": [
+          0,
+          9,
+          18,
+          27,
+          36,
+          45,
+          54,
+          63
+        ],
+        "channels": [
+          0,
+          273,
+          546,
+          819,
+          1092,
+          1365,
+          1638,
+          1911,
+          2184,
+          2457,
+          2730,
+          3003,
+          3276,
+          3549,
+          3822,
+          4095
+        ],
+        "full_K": 4096,
+        "independent_output_elements": 128,
+        "full_output_reference": true,
+        "full_output_independent_oracle": false,
+        "sampled_reconstruction_and_C2_quantizer_exact": true
+      }
+    }
+  ],
+  "pilot_export_manifest_sha256": "85ed4e8a84e233c7da77ec319011e41fb39ee638072f174b54816b602a88ff7b",
+  "raw_evidence": {
+    "ignored_root": "artifacts/milestone5/20261015T064243Z",
+    "cpu_artifact_manifest_sha256": "9b2ce4981fbcb95cad100ccafdad799e46b561f1e35f751c2832dafec3aea678",
+    "files_in_manifest": 1087
+  },
+  "gpu": {
+    "status": "not_executed; explicit M5 authorization pending",
+    "records": 0,
+    "latency": {
+      "status": "not_measured",
+      "value": null
+    },
+    "memory": {
+      "status": "not_measured",
+      "value": null
+    },
+    "compressed_execution_admission": "unknown"
+  },
+  "agent_trajectories_executed": false,
+  "agent_execution_readiness": false,
+  "energy": {
+    "status": "not_measured",
+    "value": null
+  },
+  "delivery_ci": {
+    "status": "pending_initial_push",
+    "commit": null,
+    "url": null
+  }
+}

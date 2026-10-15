@@ -115,7 +115,13 @@ def idle_guard(device_uuid,output):
 def schedule(config):
     rng=np.random.default_rng(config['seed']);count=config['paired_blocks']
     if count!=6:raise ValueError('This study uses six counterbalanced paired blocks')
-    forward=['int8_online','int8_expanded'];reverse=forward[::-1]
+    names=config.get('candidates',['int8_online','int8_expanded'])
+    if len(names)==3:
+        import itertools
+        orders=list(itertools.permutations(names))
+        return [list(orders[int(i)]) for i in rng.permutation(6)]
+    if names!=['int8_online','int8_expanded']:raise ValueError('Unsupported controlled study candidate set')
+    forward=names;reverse=forward[::-1]
     return [forward if int(i)<3 else reverse for i in rng.permutation(6)]
 
 
@@ -134,8 +140,8 @@ def compare(args,config,deadline,env):
     for item in items:
         for block,order in enumerate(orders):
             for candidate in order:planned.append((item,block,order,candidate,'latency'))
-        for candidate in ['int8_online','int8_expanded']:
-            planned.append((item,0,['int8_online','int8_expanded'],candidate,'memory'))
+        for candidate in config.get('candidates',['int8_online','int8_expanded']):
+            planned.append((item,0,config.get('candidates',['int8_online','int8_expanded']),candidate,'memory'))
     write_json(args.output/'schedule.json',[{'name':i['name'],'block':b,'order':o,'candidate':c,'pass':p} for i,b,o,c,p in planned])
     try:
         for item,block,order,candidate,mode in planned:
@@ -157,10 +163,11 @@ def compare(args,config,deadline,env):
             if not valid_record(record,directory):raise RuntimeError('Invalid measurement/correctness record; stop: '+name)
             observed=record['environment']['observed_gpu']
             if not same_gpu_uuid(observed['uuid'],args.device_uuid):raise RuntimeError('Actual GPU mismatch')
-            telemetry=record['diagnostics']['candidate_telemetry'];trace=telemetry['last_gemm']
-            assert trace['operator']=='aten::_int_mm' and trace['A_dtype']==trace['B_dtype']=='torch.int8' and trace['D_dtype']=='torch.int32'
+            from .study_telemetry import verify_controlled_telemetry
             calls=1+config['warmup']+(config['rounds']*config['iterations'] if mode=='latency' else 1)
-            assert telemetry['gemm_calls']==calls and telemetry['reconstruction_calls']==(calls if candidate=='int8_online' else 1)
+            verify_controlled_telemetry(record,candidate,calls)
+            if candidate=='triton_w4':
+                assert record['diagnostics']['candidate_telemetry']['last_gemm']['prepare_kernel_match'],'Unexpected runtime recompile; warm compile profile not established'
             completed.append(name)
             write_json(args.output/'progress.json',{'completed':len(completed),'planned':len(planned),'last':name})
             print(len(completed), '/',len(planned),name,'valid',flush=True)
@@ -171,13 +178,15 @@ def compare(args,config,deadline,env):
     if not summary['execution_complete']:raise RuntimeError('Complete comparable measurement evidence not established')
 
 
-def validate(args,deadline,env):
+def validate(args,deadline,env,config=None):
+    config=profile() if config is None else config
     cmd=[sys.executable,'-m','c1c2_prototype','--device','cuda','--suite','smoke',
-         '--candidate','torch','--candidate','int8_online','--candidate','int8_expanded','--output',str(args.output/'smoke')]
+         '--candidate','torch','--output',str(args.output/'smoke')]
+    for candidate in config.get('candidates',['int8_online','int8_expanded']):cmd+=['--candidate',candidate]
     guarded_command(cmd,args.output/'smoke_command',min(180,deadline-time.monotonic()),env,args.device_uuid)
     summaries=list((args.output/'smoke').glob('*/summary.json'))
     assert len(summaries)==1
-    smoke=json.loads(summaries[0].read_text());assert smoke['H100_validated'] and smoke['records']==9
+    smoke=json.loads(summaries[0].read_text());assert smoke['H100_validated'] and smoke['records']==3*(1+len(config.get('candidates',['int8_online','int8_expanded'])))
     from .fixtures import group_witness
     from .runner import fixture_job, verified_expectations
     for cls in ['FailingOnline','FailingExpanded']:
@@ -192,15 +201,22 @@ def validate(args,deadline,env):
          '--device-uuid',args.device_uuid,'--output',str(args.output/'probes')],args.output/'probes_command',
          min(120,deadline-time.monotonic()),env,args.device_uuid)
     assert json.loads((args.output/'probes/probe.json').read_text())['status']=='passed'
+    if 'triton_w4' in config.get('candidates',[]):
+        if not args.fixtures:raise RuntimeError('M5 instrument validation needs fixtures for explicit compiler-cache priming')
+        directory=args.output/'compile_cache'
+        guarded_command([sys.executable,'-m','c1c2_prototype.milestone5_cache_prepare','--execute-gpu',
+            '--device-uuid',args.device_uuid,'--fixtures',str(args.fixtures),'--output',str(directory)],
+            directory,min(120,deadline-time.monotonic()),env,args.device_uuid)
+        assert json.loads((directory/'compile_cache.json').read_text())['status']=='passed'
     # Exercise the patched study worker itself before a large comparison. No deliberate GPU hang.
     from .study_fixtures import sampled_verification
     run_id=uuid.uuid4().hex
-    for candidate in ['int8_online','int8_expanded']:
+    for candidate in config.get('candidates',['int8_online','int8_expanded']):
         for mode in ['latency','memory']:
             f=group_witness();expected=verified_expectations(f)
             directory=args.output/'supervisor_smoke'/f'{candidate}-{mode}'
             job=fixture_job(f,expected,candidate,directory,'cuda',measure=True)
-            job.update(study_profile=profile(),study_pass=mode,block=0,order=[candidate],pair_key=f.name,
+            job.update(study_profile=config,study_pass=mode,block=0,order=[candidate],pair_key=f.name,
                        gpu_uuid=args.device_uuid,run_id=run_id,assurance=sampled_verification(f,expected[0]))
             write_json(directory/'job.json',job)
             guarded_command([sys.executable,'-m','c1c2_prototype.study_worker',str(directory/'job.json')],
@@ -210,15 +226,16 @@ def validate(args,deadline,env):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--phase',required=True,choices=['prepare-fixtures','validate-instruments','compare','summarize'])
+    p.add_argument('--phase',required=True,choices=['prepare-fixtures','correctness','validate-instruments','compare','summarize'])
     p.add_argument('--output',type=Path,required=True);p.add_argument('--fixtures',type=Path)
     p.add_argument('--comparison',type=Path,help='Retained raw input for CPU-only summary; never overwritten')
     p.add_argument('--execute-gpu',action='store_true');p.add_argument('--device-uuid')
     p.add_argument('--allocation-note');p.add_argument('--ledger',type=Path)
+    p.add_argument('--profile',type=Path,help='Explicit study profile; default retains M4')
     p.add_argument('--weight-size',choices=['4096','8192','all'],default='4096',
                    help='Explicit comparison subset; 8192/all require the corresponding resource authorization')
-    args=p.parse_args();args.output=args.output.resolve();config=profile()
-    if args.phase=='prepare-fixtures':prepare_dataset(args.output);return
+    args=p.parse_args();args.output=args.output.resolve();config=profile(args.profile)
+    if args.phase=='prepare-fixtures':prepare_dataset(args.output,config);return
     if args.phase=='summarize':
         if not args.comparison or args.output.exists():p.error('Summary requires --comparison and a NEW --output directory')
         summarize(args.comparison.resolve(),args.output);return
@@ -234,6 +251,10 @@ def main():
     if any(a['status']=='running' for a in ledger['attempts']):
         raise RuntimeError('Unfinished budget attempt: usage must be audited before further GPU execution')
     identity=source_hash();profile_hash=digest_json(config)
+    if 'triton_w4' in config.get('candidates',[]) and args.phase in ('validate-instruments','compare'):
+        if not any(a['phase']=='correctness' and a['status']=='passed' and a['source_sha256']==identity
+                   and a['profile_sha256']==profile_hash for a in ledger['attempts']):
+            raise RuntimeError('Current compressed source/profile correctness must pass first')
     if args.phase=='compare' and not any(a['phase']=='validate-instruments' and a['status']=='passed'
             and a['source_sha256']==identity and a['profile_sha256']==profile_hash for a in ledger['attempts']):
         raise RuntimeError('Current source/profile instrumentation validation must pass first')
@@ -242,6 +263,9 @@ def main():
     remaining=1800-ledger['used_seconds']
     spent_phase_a=sum(a.get('process_wall_seconds',0) for a in ledger['attempts'] if a['phase']=='validate-instruments')
     cap=min(300-spent_phase_a,remaining) if args.phase=='validate-instruments' else remaining
+    if args.phase=='correctness':
+        spent=sum(a.get('process_wall_seconds',0) for a in ledger['attempts'] if a['phase']=='correctness')
+        cap=min(900-spent,remaining)
     if cap<=0:raise TimeoutError('Authorized GPU budget exhausted')
     env=dict(os.environ,CUDA_VISIBLE_DEVICES=args.device_uuid,PYTHONPATH=str(ROOT/'src'),
              PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1')
@@ -254,7 +278,10 @@ def main():
     # A final two-query resource observation can take 20 s. Preserve it on timeout.
     started=time.monotonic();deadline=started+cap-30
     try:
-        if args.phase=='validate-instruments':validate(args,deadline,env)
+        if args.phase=='correctness':
+            from .milestone5_validation import correctness
+            correctness(args,deadline,env)
+        elif args.phase=='validate-instruments':validate(args,deadline,env,config)
         else:compare(args,config,deadline,env)
         attempt['status']='passed'
     except BaseException as exc:
