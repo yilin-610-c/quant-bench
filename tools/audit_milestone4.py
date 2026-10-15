@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import numpy as np
 from c1c2_prototype.results import compare_output, ulp_distance, write_json
-from c1c2_prototype.study_summary import valid_record, describe
+from c1c2_prototype.study_summary import diagnostic_record_valid, valid_record, describe
 from c1c2_prototype.environment import same_gpu_uuid
 from c1c2_prototype.fixtures import load_fixture
 from c1c2_prototype.study_fixtures import sampled_verification
@@ -22,7 +22,7 @@ def audit(comparison, fixtures, output):
         assert sampled_verification(f,expected[0])==item['assurance']
     results=[];hist={};samples=0;checks=0;references=0;observed=None;source=None;variability=[]
     for path in sorted(comparison.glob('jobs/*/result.json')):
-        r=json.loads(path.read_text());assert valid_record(r),path.parent.name
+        r=json.loads(path.read_text());assert diagnostic_record_valid(r),path.parent.name
         directory=path.parent;job=json.loads((directory/'job.json').read_text())
         item=items[job['name']]
         assert job['fixture_sha256']==item['sha256'] and job['assurance']==item['assurance']
@@ -56,8 +56,10 @@ def audit(comparison, fixtures, output):
         results.append(r)
     summary=json.loads((comparison/'summary.json').read_text())
     assert results,'No completed records to audit'
-    complete=(len(results)==84 and samples==4320 and checks==324
-        and len(summary['comparisons'])==6 and all(c['complete'] and c['complete_paired_blocks']==6 for c in summary['comparisons']))
+    planned=json.loads((comparison/'schedule.json').read_text())
+    complete=(bool(summary['comparisons']) and len(results)==len(planned)
+        and all(valid_record(r,p.parent) for r,p in zip(results,sorted(comparison.glob('jobs/*/result.json'))))
+        and summary['execution_complete'] and all(c['complete'] for c in summary['comparisons']))
     assert not summary['invalid_records']
     phase_timings={}
     for name in sorted({r['workload']['id'] for r in results}):
@@ -68,8 +70,8 @@ def audit(comparison, fixtures, output):
                 phase_timings[name][strategy]={phase:{field:describe([r['timings'][phase][field] for r in group])
                     for field in ['wall_ms','gpu_ms']} for phase in ['prepare','first_run']}
     value={'status':'passed' if complete else 'retained_record_checks_passed_execution_incomplete',
-           'execution_complete':complete,'planned_records':84,
-           'resource_boundaries_verified':all(r['study'].get('resource_status')=='clear_at_worker_boundaries' for r in results),
+           'execution_complete':complete,'planned_records':len(planned),
+           'resource_boundaries_verified':all(valid_record(r,p.parent) for r,p in zip(results,sorted(comparison.glob('jobs/*/result.json')))),
            'scope':'retained-record numerical/instrumentation audit; no assertion of exclusive GPU resources or formal benchmark score',
            'records':len(results),'latency_samples':samples,'full_output_checks':checks,'ulp_histogram':hist,
            'worker_artifact_references_verified':references,'same_actual_gpu':True,'GPU_measurement_package_sha256':source,

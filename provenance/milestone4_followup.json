@@ -1,0 +1,53 @@
+{
+  "schema_version": "milestone4-followup-evidence-v1",
+  "mode": "exploratory",
+  "starting_commit": "772100e09076c96f5d3ada5828c431696f307ff1",
+  "draft_pr": 1,
+  "GPU_execution": "not_executed; explicit new scope and allocation confirmation pending",
+  "prior_timeout_cause": "unresolved",
+  "resource_health": "read-only surface checks only; scheduler did not recognize node; kernel journal permission denied",
+  "historical_reassessment": {
+    "records": 55,
+    "valid_diagnostic_records": 55,
+    "strictly_eligible_records": 0,
+    "historical_artifacts_modified": false
+  },
+  "protected_source_and_evidence_files_unchanged": 3465,
+  "legacy_archive_hashes_verified": 4475,
+  "cpu_diagnostic": {
+    "records": 122,
+    "pass": 116,
+    "expected_rejections": 6,
+    "all_expected_controls_met": true
+  },
+  "GPU_verified_changes": [],
+  "CPU_only_changes": [
+    "strict raw resource and exit evidence",
+    "incomplete-comparison gating",
+    "failure-path boundary observation",
+    "bounded four-worker supervisor validation entrypoint",
+    "explicit 4096 comparison selection"
+  ],
+  "new_measurements": null,
+  "energy": "not_measured",
+  "raw_archive": "ignored artifacts/milestone4_followup/20261015T051100Z",
+  "health_evidence_hashes": {
+    "gate0_device_snapshot.log": "4a4cd2138b7f7d73ff65b4acc358c85d9fdf2a8ce15ae7af0b6e334f67a9f9cb",
+    "gate0_readonly.log": "06bf15d71577a62b40f561f6509bd17bafc6ca055e3017db6455b20b98471b81"
+  },
+  "cpu_pytest": {
+    "passed": 243,
+    "GPU_executed": false
+  },
+  "measurement_supervisor_cpu_tests": 38,
+  "fixture_copy_rechecked": {
+    "fixtures": 6,
+    "independent_scalar_target_elements": 320,
+    "no_historical_gpu_samples_reused": true
+  },
+  "validation_log_sha256": {
+    "pytest_final_identity.log": "50bae1f3b60babe7f133bb48a24cc31a51272d3dd7efa0ae7ec239b13e3d8f4b",
+    "diagnostic_src.log": "31a41deabc665d738ffa47fdfb724376c8326ab616b122c99dc35722667fcdec",
+    "fixture_copy_manifest.json": "e3696e14093f874076c103cb90ea16dbe7f02c80d275ddd4462e8de13036e171"
+  }
+}

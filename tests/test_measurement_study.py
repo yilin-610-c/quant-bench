@@ -125,6 +125,8 @@ def synthetic_gpu_record(tmp_path,strategy,block,delay):
     r['environment']['observed_gpu']={'name':'NVIDIA H100','uuid':'00000000-0000-0000-0000-000000000001'}
     r['workload']['sha256']='same-fixture';r['study']['block']=block
     r['samples']=[dict(s,gpu_ms=delay,wall_ms=delay+1,gpu_status='measured') for s in r['samples']]
+    r['timings']={k:dict(v,gpu_ms=delay,wall_ms=delay+1,gpu_status='measured') for k,v in r['timings'].items()}
+    attach_resource_evidence(r,tmp_path)
     return r
 
 
@@ -134,10 +136,11 @@ def test_summary_requires_complete_pairs_and_preserves_missing_as_null(tmp_path)
             directory=tmp_path/'jobs'/f'{block}-{strategy}';directory.mkdir(parents=True)
             r=synthetic_gpu_record(directory,strategy,block,delay)
             (directory/'result.json').write_text(json.dumps(r))
+    write_synthetic_run_identity(tmp_path,r)
     result=summarize(tmp_path);entry=result['comparisons'][0]
     assert entry['complete_paired_blocks']==2 and not entry['complete']
-    assert entry['latency']['gpu_ms']['online_minus_expanded_ms']['median']==2
-    assert entry['latency']['gpu_ms']['online_over_expanded_ratio']['median']==2
+    assert entry['latency']['gpu_ms']['online_minus_expanded_ms']['value'] is None
+    assert not entry['memory_complete'] and entry['comparison_status']=='insufficient_evidence'
     for p in (tmp_path/'jobs').glob('*/result.json'):
         r=json.loads(p.read_text())
         if r['candidate']['id']=='int8_expanded':r['diagnostics']['release_completed']=False
@@ -182,9 +185,13 @@ def test_timeout_records_missing_result_stage_and_owned_process_identity(tmp_pat
 def test_foreground_resource_guard_does_not_treat_unknown_context_as_free(tmp_path,monkeypatch):
     from c1c2_prototype import measurement_study as cli
     bare='00000000-0000-0000-0000-000000000001'
-    monkeypatch.setattr(cli.subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=0,stdout='GPU-'+bare+', 42\n',stderr=''))
+    def query(argv,**kwargs):
+        raw='GPU-'+bare+', 42\n' if '--query-compute-apps=gpu_uuid,pid' in argv else 'GPU-'+bare+', H100, 0, 0, driver\n'
+        return SimpleNamespace(returncode=0,stdout=raw,stderr='')
+    monkeypatch.setattr(cli.subprocess,'run',query)
     assert not cli.process_guard(bare,tmp_path/'present.json')
-    monkeypatch.setattr(cli.subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=0,stdout='',stderr=''))
+    monkeypatch.setattr(cli.subprocess,'run',lambda argv,**kw:SimpleNamespace(returncode=0,stdout=(
+        '' if '--query-compute-apps=gpu_uuid,pid' in argv else 'GPU-'+bare+', H100, 0, 0, driver\n'),stderr=''))
     assert cli.process_guard(bare,tmp_path/'absent.json')
 
 
@@ -222,3 +229,124 @@ def test_offline_summary_never_rewrites_retained_summary(tmp_path,monkeypatch):
     cli.main()
     assert (raw/'summary.json').read_text()=='immutable original'
     assert not json.loads((tmp_path/'derived/summary.json').read_text())['execution_complete']
+
+
+
+def attach_resource_evidence(r,directory):
+    from c1c2_prototype.resource_evidence import evidence_entry
+    bare=r['environment']['observed_gpu']['uuid']
+    def boundary(t):
+        return {'schema':'worker-boundary-v1','device_uuid':bare,'status':'clear',
+                'started_utc':f'2026-10-15T00:00:0{t}+00:00','finished_utc':f'2026-10-15T00:00:0{t}+00:00',
+                'queries':{'gpu':{'returncode':0,'stdout':f'{bare}, H100, 0, 0, driver\n'},
+                           'processes':{'returncode':0,'stdout':''}}}
+    evidence={'before':boundary(0),'after':boundary(3),'worker_exit':{
+        'returncode':0,'timed_out':False,'pid_in_supervisor_namespace':42,
+        'started_utc':'2026-10-15T00:00:01+00:00','finished_utc':'2026-10-15T00:00:02+00:00'}}
+    r['study'].update(run_id='synthetic-study',resource_status='clear_at_worker_boundaries',resource_evidence={})
+    for key,value in evidence.items():
+        path=directory/(key+'.json');path.write_text(json.dumps(value))
+        r['study']['resource_evidence'][key]=evidence_entry(path)
+
+
+@pytest.mark.parametrize('fault',['missing','status_only','query_error','unknown_gpu','context',
+                                  'late_before','exit_failure','timeout','raw_tampering'])
+def test_missing_or_bad_resource_proof_is_never_clean(tmp_path,fault):
+    from c1c2_prototype.study_summary import diagnostic_record_valid
+    r=synthetic_gpu_record(tmp_path,'int8_online',0,4)
+    assert valid_record(r,tmp_path) and diagnostic_record_valid(r)
+    e=r['study']['resource_evidence']
+    if fault=='missing':r['study'].pop('resource_status')
+    elif fault=='status_only':r['study'].pop('resource_evidence')
+    elif fault=='query_error':e['before']['value']['queries']['gpu']['returncode']=1
+    elif fault=='unknown_gpu':e['after']['value']['queries']['gpu']['stdout']='[N/A]'
+    elif fault=='context':e['after']['value']['queries']['processes']['stdout']=r['environment']['observed_gpu']['uuid']+', 99'
+    elif fault=='late_before':e['before']['value']['finished_utc']='2026-10-15T00:01:00+00:00'
+    elif fault=='exit_failure':e['worker_exit']['value']['returncode']=1
+    elif fault=='timeout':e['worker_exit']['value']['timed_out']=True
+    else:(tmp_path/'before.json').write_text('{}')
+    assert not valid_record(r,tmp_path) and diagnostic_record_valid(r)
+
+
+def complete_synthetic_study(root):
+    from c1c2_prototype.results import write_json
+    base=synthetic_gpu_record(root,'int8_online',0,4)
+    planned=[]
+    for mode in ['latency','memory']:
+        for block in (range(6) if mode=='latency' else [0]):
+            for candidate,delay in [('int8_online',4),('int8_expanded',2)]:
+                name=f'{candidate}-{block}-{mode}';directory=root/'jobs'/name;directory.mkdir(parents=True)
+                r=copy.deepcopy(base);r['record_id']=name;r['candidate']['id']=candidate
+                r['study'].update(block=block,**{'pass':mode})
+                if mode=='latency':
+                    r['samples']=[dict(s,gpu_ms=delay,wall_ms=delay+1) for s in r['samples']]
+                else:
+                    r['samples']=[];r['timings']={}
+                    r['metrics']['persistent_extra_device_bytes']=copy.deepcopy(r['metrics']['host_persistent_bytes'])
+                    r['memory_observations']={k:measurement.allocation_observation(
+                        {'allocated':100,'reserved':256},{'allocated':100,'reserved':256},180,256)
+                        for k in ['prepare','first_run','steady_run']}
+                attach_resource_evidence(r,directory);write_json(directory/'result.json',r);planned.append(name)
+    write_json(root/'schedule.json',planned)
+    write_synthetic_run_identity(root,base)
+
+
+def write_synthetic_run_identity(root,r):
+    (root/'run_identity.json').write_text(json.dumps({'run_id':r['study']['run_id'],
+        'source_sha256':r['runner']['source_sha256'],'profile_sha256':r['protocol']['profile_sha256']}))
+
+
+def test_only_complete_current_run_pairs_with_both_memory_passes_are_compared(tmp_path):
+    complete_synthetic_study(tmp_path)
+    result=summarize(tmp_path);entry=result['comparisons'][0]
+    assert result['execution_complete'] and entry['eligible_for_controlled_comparison']
+    assert entry['latency']['gpu_ms']['online_minus_expanded_ms']['median']==2
+    assert entry['latency']['gpu_ms']['online_over_expanded_ratio']['median']==2
+    path=tmp_path/'jobs/int8_expanded-0-memory/result.json'
+    r=json.loads(path.read_text());r['study']['run_id']='historical-run';path.write_text(json.dumps(r))
+    result=summarize(tmp_path);entry=result['comparisons'][0]
+    assert not result['execution_complete'] and not entry['memory_complete']
+    assert entry['latency']['gpu_ms']['online']['value'] is None
+
+
+@pytest.mark.parametrize('field',['source','profile','environment','run'])
+def test_different_measurement_identity_is_not_a_pair(tmp_path,field):
+    complete_synthetic_study(tmp_path)
+    path=tmp_path/'jobs/int8_expanded-0-latency/result.json';r=json.loads(path.read_text())
+    if field=='source':r['runner']['source_sha256']='different'
+    elif field=='profile':r['protocol']['profile_sha256']='different'
+    elif field=='environment':r['environment']['packages']['torch']='different'
+    else:r['study']['run_id']='different'
+    path.write_text(json.dumps(r));entry=summarize(tmp_path)['comparisons'][0]
+    assert entry['complete_paired_blocks']==5 and not entry['eligible_for_controlled_comparison']
+    assert entry['latency']['gpu_ms']['online']['value'] is None
+
+
+def test_failed_worker_still_checks_post_exit_resource_boundary(tmp_path,monkeypatch):
+    import os,sys,subprocess
+    from c1c2_prototype import measurement_study as cli
+    observed=[]
+    def guard(uuid,path):observed.append(path.name);return True
+    monkeypatch.setattr(cli,'process_guard',guard)
+    with pytest.raises(subprocess.TimeoutExpired):
+        cli.guarded_command([sys.executable,'-c','import time; time.sleep(5)'],tmp_path,.1,
+                            dict(os.environ,CUDA_VISIBLE_DEVICES=''),'test-uuid')
+    assert observed==['gpu_processes_before.json','gpu_processes_after.json']
+    exit=json.loads((tmp_path/'process_exit.json').read_text())
+    assert exit['timed_out'] and exit['finished_utc']>=exit['started_utc']
+
+
+def test_unknown_steady_transient_is_diagnostic_not_complete_memory(tmp_path):
+    from c1c2_prototype.study_summary import diagnostic_record_valid
+    complete_synthetic_study(tmp_path)
+    path=tmp_path/'jobs/int8_online-0-memory/result.json';r=json.loads(path.read_text())
+    r['memory_observations']['steady_run']['transient_peak'].update(status='not_measured',value=None)
+    assert diagnostic_record_valid(r) and not valid_record(r,path.parent)
+
+
+def test_missing_run_identity_cannot_merge_individually_valid_workers(tmp_path):
+    complete_synthetic_study(tmp_path)
+    (tmp_path/'run_identity.json').unlink()
+    result=summarize(tmp_path)
+    assert not result['execution_complete'] and len(result['ineligible_records'])==14
+    assert result['valid_diagnostic_records']==14

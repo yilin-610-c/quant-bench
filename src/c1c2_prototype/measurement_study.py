@@ -16,6 +16,7 @@ from .study_summary import valid_record, summarize
 from .results import write_json, source_hash, environment
 from .spec import ROOT, CONTRACT, POLICY, digest_json, digest_bytes
 from .environment import same_gpu_uuid
+from .resource_evidence import observe_boundary, evidence_entry
 
 
 def kill_subtree(proc):
@@ -41,14 +42,16 @@ def bounded_command(argv,directory,timeout,env):
     with (directory/'stdout.log').open('w') as out,(directory/'stderr.log').open('w') as err:
         proc=subprocess.Popen(argv,cwd=ROOT,env=env,stdout=out,stderr=err,start_new_session=True)
         status=Path(f'/proc/{proc.pid}/status')
-        identity={'pid_in_supervisor_namespace':proc.pid,'namespace_status':
+        identity={'pid_in_supervisor_namespace':proc.pid,'started_utc':datetime.now(timezone.utc).isoformat(),'namespace_status':
             [line for line in status.read_text().splitlines() if line.startswith(('Name:','Pid:','NSpid:'))] if status.exists() else []}
+        identity['supervisor_pid_namespace']=os.readlink('/proc/self/ns/pid')
+        identity['host_boot_id']=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
         write_json(directory/'process.json',identity)
         try:proc.wait(timeout=timeout)
         except BaseException as exc:
             kill_subtree(proc)
             write_json(directory/'process_exit.json',dict(identity,returncode=proc.returncode,
-                       timed_out=isinstance(exc,subprocess.TimeoutExpired),reason=str(exc)))
+                       timed_out=isinstance(exc,subprocess.TimeoutExpired),reason=str(exc),finished_utc=datetime.now(timezone.utc).isoformat()))
             checkpoint=directory/'stage.json'
             if checkpoint.exists() and not (directory/'result.json').exists():
                 r=json.loads(checkpoint.read_text())
@@ -59,25 +62,34 @@ def bounded_command(argv,directory,timeout,env):
                     cleanup='supervisor killed owned process subtree; GPU context cleanup not inferred',worker_result_missing=True)
                 write_json(directory/'result.json',r)
             raise
-    write_json(directory/'process_exit.json',dict(identity,returncode=proc.returncode,timed_out=False))
+    write_json(directory/'process_exit.json',dict(identity,returncode=proc.returncode,timed_out=False,
+               finished_utc=datetime.now(timezone.utc).isoformat()))
     if proc.returncode:raise RuntimeError(f'Child exited {proc.returncode}: {directory.name}; inspect raw stderr')
 
 
 def process_guard(device_uuid,output):
     """Foreground worker-boundary check; no resource polling or reacquisition."""
-    query=subprocess.run(['nvidia-smi','--query-compute-apps=gpu_uuid,pid','--format=csv,noheader,nounits'],
-                         capture_output=True,text=True,timeout=10)
-    record={'returncode':query.returncode,'stdout':query.stdout,'stderr':query.stderr,'selected_gpu_processes':[]}
-    if query.returncode:
-        write_json(output,record);raise RuntimeError('Compute metadata unavailable at worker boundary')
-    for line in query.stdout.splitlines():
-        if not line.strip():continue
-        fields=[v.strip() for v in line.split(',')]
-        if len(fields)!=2 or not fields[1].isdigit() or not same_gpu_uuid(fields[0],fields[0]):
-            write_json(output,record);raise RuntimeError('Compute metadata unparseable at worker boundary')
-        if same_gpu_uuid(fields[0],device_uuid):record['selected_gpu_processes'].append(fields[1])
-    write_json(output,record)
-    return not record['selected_gpu_processes']
+    return observe_boundary(device_uuid,output)
+
+
+def guarded_command(argv,directory,timeout,env,device_uuid):
+    """Always observe the post-exit boundary, including timeout/failure paths."""
+    directory.mkdir(parents=True,exist_ok=True)
+    if not process_guard(device_uuid,directory/'gpu_processes_before.json'):
+        raise RuntimeError('Resource status unavailable or nonidle before worker; no launch')
+    try:
+        bounded_command(argv,directory,timeout,env)
+    finally:
+        clear=process_guard(device_uuid,directory/'gpu_processes_after.json')
+        path=directory/'result.json'
+        if path.exists():
+            record=json.loads(path.read_text())
+            record.setdefault('study',{})['resource_status']='clear_at_worker_boundaries' if clear else 'nonidle_after_worker'
+            names={'before':'gpu_processes_before.json','after':'gpu_processes_after.json','worker_exit':'process_exit.json'}
+            record['study']['resource_evidence']={k:evidence_entry(directory/name) for k,name in names.items()
+                                                   if (directory/name).exists()}
+            write_json(path,record)
+    if not clear:raise RuntimeError('Resource status unavailable or nonidle after worker; stop')
 
 
 def idle_guard(device_uuid,output):
@@ -112,8 +124,14 @@ def compare(args,config,deadline,env):
     if index['profile_sha256']!=digest_json(config) or index['policy_sha256']!=digest_json(POLICY):
         raise RuntimeError('Prepared fixture profile/policy mismatch')
     write_json(args.output/'fixture_index.json',index)
+    run_id=uuid.uuid4().hex
+    selection=getattr(args,'weight_size','4096')
+    items=[i for i in index['cases'] if selection=='all' or i['axes']['N']==i['axes']['K']==int(selection)]
+    if not items:raise RuntimeError('Requested workload selection is empty')
+    write_json(args.output/'run_identity.json',{'run_id':run_id,'weight_size':selection,
+        'source_sha256':source_hash(),'profile_sha256':digest_json(config),'fixture_index_sha256':digest_bytes((args.fixtures/'index.json').read_bytes())})
     orders=schedule(config);planned=[];completed=[]
-    for item in index['cases']:
+    for item in items:
         for block,order in enumerate(orders):
             for candidate in order:planned.append((item,block,order,candidate,'latency'))
         for candidate in ['int8_online','int8_expanded']:
@@ -131,18 +149,12 @@ def compare(args,config,deadline,env):
                  'calls':1,'axes':dict(item['axes'],G=128),'seed':item['seed'],'pair_id':item['pair_id'],
                  'oracle_verified':False,'assurance':item['assurance'],'study_profile':config,
                  'study_pass':mode,'block':block,'order':order,'pair_key':item['name']+f'-b{block}',
-                 'gpu_uuid':args.device_uuid}
+                 'gpu_uuid':args.device_uuid,'run_id':run_id}
             write_json(directory/'job.json',job)
-            if not process_guard(args.device_uuid,directory/'gpu_processes_before.json'):
-                raise RuntimeError('Selected GPU has an unowned/unattributable context before worker; stop')
-            bounded_command([sys.executable,'-m','c1c2_prototype.study_worker',str(directory/'job.json')],
-                            directory,min(120,deadline-time.monotonic()),env)
+            guarded_command([sys.executable,'-m','c1c2_prototype.study_worker',str(directory/'job.json')],
+                            directory,min(120,deadline-time.monotonic()),env,args.device_uuid)
             record=json.loads((directory/'result.json').read_text())
-            clear=process_guard(args.device_uuid,directory/'gpu_processes_after.json')
-            record['study']['resource_status']='clear_at_worker_boundaries' if clear else 'nonidle_after_worker'
-            write_json(directory/'result.json',record)
-            if not clear:raise RuntimeError('Selected GPU still has an unattributable context after worker; stop')
-            if not valid_record(record):raise RuntimeError('Invalid measurement/correctness record; stop: '+name)
+            if not valid_record(record,directory):raise RuntimeError('Invalid measurement/correctness record; stop: '+name)
             observed=record['environment']['observed_gpu']
             if not same_gpu_uuid(observed['uuid'],args.device_uuid):raise RuntimeError('Actual GPU mismatch')
             telemetry=record['diagnostics']['candidate_telemetry'];trace=telemetry['last_gemm']
@@ -155,13 +167,14 @@ def compare(args,config,deadline,env):
     finally:
         write_json(args.output/'execution_progress.json',{'completed':completed,'planned':len(planned),
                    'remaining':[f"{i['name']}-b{b}-{c}-{p}" for i,b,o,c,p in planned if f"{i['name']}-b{b}-{c}-{p}" not in completed]})
-        summarize(args.output)
+        summary=summarize(args.output)
+    if not summary['execution_complete']:raise RuntimeError('Complete comparable measurement evidence not established')
 
 
 def validate(args,deadline,env):
     cmd=[sys.executable,'-m','c1c2_prototype','--device','cuda','--suite','smoke',
          '--candidate','torch','--candidate','int8_online','--candidate','int8_expanded','--output',str(args.output/'smoke')]
-    bounded_command(cmd,args.output/'smoke_command',min(180,deadline-time.monotonic()),env)
+    guarded_command(cmd,args.output/'smoke_command',min(180,deadline-time.monotonic()),env,args.device_uuid)
     summaries=list((args.output/'smoke').glob('*/summary.json'))
     assert len(summaries)==1
     smoke=json.loads(summaries[0].read_text());assert smoke['H100_validated'] and smoke['records']==9
@@ -170,15 +183,29 @@ def validate(args,deadline,env):
     for cls in ['FailingOnline','FailingExpanded']:
         f=group_witness();directory=args.output/cls
         job=fixture_job(f,verified_expectations(f),'c1c2_prototype.milestone3_cases:'+cls,directory,'cuda')
-        bounded_command([sys.executable,'-m','c1c2_prototype.worker',str(directory/'job.json')],
-                        directory,min(120,deadline-time.monotonic()),env)
+        guarded_command([sys.executable,'-m','c1c2_prototype.worker',str(directory/'job.json')],
+                        directory,min(120,deadline-time.monotonic()),env,args.device_uuid)
         r=json.loads((directory/'result.json').read_text())
         assert r['execution']['failure_category']=='run_error' and r['diagnostics']['release_completed']
         assert r['correctness']['status']=='not_measured'
-    bounded_command([sys.executable,'-m','c1c2_prototype.study_probes','--execute-gpu',
+    guarded_command([sys.executable,'-m','c1c2_prototype.study_probes','--execute-gpu',
          '--device-uuid',args.device_uuid,'--output',str(args.output/'probes')],args.output/'probes_command',
-         min(120,deadline-time.monotonic()),env)
+         min(120,deadline-time.monotonic()),env,args.device_uuid)
     assert json.loads((args.output/'probes/probe.json').read_text())['status']=='passed'
+    # Exercise the patched study worker itself before a large comparison. No deliberate GPU hang.
+    from .study_fixtures import sampled_verification
+    run_id=uuid.uuid4().hex
+    for candidate in ['int8_online','int8_expanded']:
+        for mode in ['latency','memory']:
+            f=group_witness();expected=verified_expectations(f)
+            directory=args.output/'supervisor_smoke'/f'{candidate}-{mode}'
+            job=fixture_job(f,expected,candidate,directory,'cuda',measure=True)
+            job.update(study_profile=profile(),study_pass=mode,block=0,order=[candidate],pair_key=f.name,
+                       gpu_uuid=args.device_uuid,run_id=run_id,assurance=sampled_verification(f,expected[0]))
+            write_json(directory/'job.json',job)
+            guarded_command([sys.executable,'-m','c1c2_prototype.study_worker',str(directory/'job.json')],
+                            directory,min(120,deadline-time.monotonic()),env,args.device_uuid)
+            assert valid_record(json.loads((directory/'result.json').read_text()),directory)
 
 
 def main():
@@ -188,6 +215,8 @@ def main():
     p.add_argument('--comparison',type=Path,help='Retained raw input for CPU-only summary; never overwritten')
     p.add_argument('--execute-gpu',action='store_true');p.add_argument('--device-uuid')
     p.add_argument('--allocation-note');p.add_argument('--ledger',type=Path)
+    p.add_argument('--weight-size',choices=['4096','8192','all'],default='4096',
+                   help='Explicit comparison subset; 8192/all require the corresponding resource authorization')
     args=p.parse_args();args.output=args.output.resolve();config=profile()
     if args.phase=='prepare-fixtures':prepare_dataset(args.output);return
     if args.phase=='summarize':
@@ -222,7 +251,8 @@ def main():
              'started_utc':datetime.now(timezone.utc).isoformat(),'environment':environment('cuda')}
     ledger['attempts'].append(attempt);write_json(args.ledger,ledger)
     # Reserve cleanup/ledger/CPU summary time inside the authorized process budget.
-    started=time.monotonic();deadline=started+cap-5
+    # A final two-query resource observation can take 20 s. Preserve it on timeout.
+    started=time.monotonic();deadline=started+cap-30
     try:
         if args.phase=='validate-instruments':validate(args,deadline,env)
         else:compare(args,config,deadline,env)

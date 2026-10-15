@@ -53,7 +53,8 @@ def execute_study_job(job):
         sha256=digest_json({'policy':record['protocol']['policy'],'profile':config}),
         profile_sha256=digest_json(config))
     record['workload']['recipe_version']='m4-existing-PCG64-random-pair-v1'
-    record['study']={'pass':mode,'block':job['block'],'order':job['order'],'pair_key':job['pair_key']}
+    record['study']={'pass':mode,'block':job['block'],'order':job['order'],'pair_key':job['pair_key'],
+                     'run_id':job.get('run_id')}
     record['correctness'].update(assurance=job['assurance'],independent_expectations=False,
         cases_planned=(1+config['rounds'] if mode=='latency' else 3))
     record['timings']={};record['samples']=[];record['memory_observations']={}
@@ -62,6 +63,7 @@ def execute_study_job(job):
     def phase(name):
         nonlocal stage
         stage=name;record['execution']['last_stage']=name
+        record['diagnostics'].setdefault('stage_history',[]).append(name)
         write_json(directory/'stage.json',record)
 
     def check(name,y,target,w,buffers,before,verify_inputs=True):
