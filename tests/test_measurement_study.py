@@ -236,7 +236,7 @@ def attach_resource_evidence(r,directory):
     from c1c2_prototype.resource_evidence import evidence_entry
     bare=r['environment']['observed_gpu']['uuid']
     def boundary(t):
-        return {'schema':'worker-boundary-v1','device_uuid':bare,'status':'clear',
+        return {'schema':'worker-boundary-v2','device_uuid':bare,'status':'clear',
                 'started_utc':f'2026-10-15T00:00:0{t}+00:00','finished_utc':f'2026-10-15T00:00:0{t}+00:00',
                 'queries':{'gpu':{'returncode':0,'stdout':f'{bare}, H100, 0, 0, driver\n'},
                            'processes':{'returncode':0,'stdout':''}}}
@@ -350,3 +350,20 @@ def test_missing_run_identity_cannot_merge_individually_valid_workers(tmp_path):
     result=summarize(tmp_path)
     assert not result['execution_complete'] and len(result['ineligible_records'])==14
     assert result['valid_diagnostic_records']==14
+
+
+
+@pytest.mark.parametrize('utilization',[2,100])
+def test_past_utilization_is_retained_and_cannot_alone_identify_current_context(tmp_path,monkeypatch,utilization):
+    from c1c2_prototype import measurement_study as cli
+    bare='00000000-0000-0000-0000-000000000001'
+    def query(argv,**kwargs):
+        raw='' if '--query-compute-apps=gpu_uuid,pid' in argv else f'{bare}, H100, 0, {utilization}, driver\n'
+        return SimpleNamespace(returncode=0,stdout=raw,stderr='')
+    monkeypatch.setattr(cli.subprocess,'run',query)
+    assert cli.process_guard(bare,tmp_path/'boundary.json')
+    raw=json.loads((tmp_path/'boundary.json').read_text())
+    assert raw['schema']=='worker-boundary-v2' and str(utilization) in raw['queries']['gpu']['stdout']
+    raw['queries']['processes']['stdout']=bare+', 42'
+    from c1c2_prototype.resource_evidence import boundary_clear
+    assert not boundary_clear(raw,bare)

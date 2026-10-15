@@ -9,7 +9,8 @@ from .spec import digest_bytes
 
 
 def observe_boundary(device_uuid, output):
-    record={'schema':'worker-boundary-v1','device_uuid':device_uuid,
+    record={'schema':'worker-boundary-v2','device_uuid':device_uuid,
+            'utilization_role':'historical sample retained; not instantaneous context occupancy',
             'started_utc':datetime.now(timezone.utc).isoformat(),'queries':{},'status':'unknown'}
     commands={
         'gpu':['nvidia-smi','-i',device_uuid,'--query-gpu=uuid,name,memory.used,utilization.gpu,driver_version',
@@ -32,14 +33,18 @@ def observe_boundary(device_uuid, output):
 
 def boundary_clear(record, device_uuid):
     try:
-        if record['schema']!='worker-boundary-v1' or not same_gpu_uuid(record['device_uuid'],device_uuid):return False
+        if record['schema']!='worker-boundary-v2' or not same_gpu_uuid(record['device_uuid'],device_uuid):return False
         gpu,apps=(record['queries'][k] for k in ['gpu','processes'])
         if gpu['returncode']!=0 or apps['returncode']!=0:return False
         rows=[x for x in gpu['stdout'].splitlines() if x.strip()]
         if len(rows)!=1:return False
         fields=[x.strip() for x in rows[0].split(',')]
         if (len(fields)!=5 or not same_gpu_uuid(fields[0],device_uuid) or 'H100' not in fields[1]
-            or not 0<=int(fields[2])<=64 or int(fields[3])!=0 or not fields[4]):return False
+            or not 0<=int(fields[2])<=64 or not 0<=int(fields[3])<=100 or not fields[4]):return False
+        # NVML utilization covers a past sampling window, not current occupancy:
+        # https://docs.nvidia.com/deploy/archive/R550/nvml-api/structnvmlUtilization__t.html
+        # The phase-entry idle_guard still requires zero utilization. Boundary
+        # clearance requires low live memory, no contexts, normal exit and raw proof.
         for line in apps['stdout'].splitlines():
             if not line.strip():continue
             parts=[x.strip() for x in line.split(',')]
