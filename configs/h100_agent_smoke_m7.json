@@ -1,0 +1,17 @@
+{
+  "version": "h100-agent-smoke-m7-v1",
+  "status": "NOT_VALIDATED",
+  "execution_default": false,
+  "scope": "known_reviewed_source_only",
+  "controller_wall_seconds": 600,
+  "worker_wall_seconds": 120,
+  "serial_workers": 1,
+  "stages": ["resource/isolation", "C1/C2 correctness", "timing/memory eligibility", "budget/cleanup"],
+  "event_eligibility": "independent stream evidence required; self report insufficient",
+  "memory_eligibility": "allocator observations separate from complete footprint",
+  "cost_categories": ["framework_initialization", "build_load", "jit", "fixed_w_prepare", "first_run", "steady_run", "caller_staging", "search"],
+  "unknown_candidate_performance": "not_measured",
+  "compressed_admission": ["passed_review", "failed_review", "unknown"],
+  "full_global_weight_expansion": "forbidden in compressed track; lifecycle controls only",
+  "gpu_hang_tests": false
+}
