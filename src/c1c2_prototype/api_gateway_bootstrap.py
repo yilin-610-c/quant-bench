@@ -15,6 +15,44 @@ import sys
 from urllib.parse import quote
 
 SYNTHETIC='M8_TEST_ONLY_'+'NOT_A_CREDENTIAL'
+LUNA_PROFILE='openai-luna-smoke-m9-v1'
+LUNA_SMOKE_TEXT='Reply with a short acknowledgement. This is an explicitly authorized API connectivity smoke, not an Agent capability experiment.'
+
+
+def luna_preflight(config):
+    """Offline quote bound, not authorization or measured billing.
+
+    Use the entire advertised context as an input upper bound (including chat
+    framing), avoiding an unverified local tokenizer estimate. Conservatively
+    charge both input and cache writes at long-context rates for every token.
+    """
+    from decimal import Decimal
+    fixed={'request_profile':LUNA_PROFILE,'provider':'openai_compatible',
+        'model_id':'gpt-6-luna','base_url':'https://api.openai.com/v1',
+        'sampling':{'reasoning_effort':'none'},'max_output_tokens':256,
+        'max_requests':1,'max_total_cost_usd':'10','service_tier':'default'}
+    if any(config.get(k)!=v for k,v in fixed.items()):raise GatewayError('luna_scope_changed')
+    pricing={'context_tokens':1050000,'short_input_usd_per_million':'0.10',
+        'short_output_usd_per_million':'0.50','long_input_usd_per_million':'0.20',
+        'long_cache_write_usd_per_million':'0.25','long_output_usd_per_million':'0.75'}
+    if config.get('pricing')!=pricing:raise GatewayError('luna_quote_unconfirmed')
+    bound=(Decimal(pricing['context_tokens'])*(Decimal(pricing['long_input_usd_per_million'])+
+        Decimal(pricing['long_cache_write_usd_per_million']))+
+        Decimal(config['max_output_tokens'])*Decimal(pricing['long_output_usd_per_million']))/Decimal(1000000)
+    if not 0<bound<=Decimal(config['max_total_cost_usd']):raise GatewayError('luna_cost_exceeded')
+    return {'maximum_request_cost_usd':str(bound),'input_token_upper_bound':pricing['context_tokens'],
+        'completion_token_upper_bound_including_reasoning':256,'processing':'standard/global/text',
+        'basis':'full context at long input + cache-write rates; output including reasoning at long rate',
+        'not_an_exact_prompt_token_count':True,'not_account_hard_cap':True}
+
+
+def validate_luna_payload(config,payload):
+    if config.get('request_profile')!=LUNA_PROFILE:return
+    luna_preflight(config)
+    expected={'model':'gpt-6-luna','messages':[{'role':'user','content':LUNA_SMOKE_TEXT}],
+        'max_completion_tokens':256,'reasoning_effort':'none','service_tier':'default'}
+    if payload!=expected:raise GatewayError('luna_serialized_request_changed')
+
 
 
 class GatewayError(Exception):
@@ -39,8 +77,11 @@ def safe_config(value):
     for k in ('temperature','top_p'):
         if k in sampling and (type(sampling[k]) not in (int,float) or not 0<=sampling[k]<=(2 if k=='temperature' else 1)):
             raise GatewayError('invalid_sampling')
-    if 'reasoning_effort' in sampling and sampling['reasoning_effort'] not in ('minimal','low','medium','high'):
+    efforts=(('none','low','medium','high','xhigh','max') if value['model_id']=='gpt-6-luna'
+        else ('minimal','low','medium','high'))
+    if 'reasoning_effort' in sampling and sampling['reasoning_effort'] not in efforts:
         raise GatewayError('invalid_sampling')
+    if value.get('request_profile')==LUNA_PROFILE:luna_preflight(value)
     return value
 
 
@@ -56,7 +97,7 @@ class Gateway:
             raise GatewayError('invalid_credential')
         if any(s in json.dumps(config) for s in credential_variants(secret)):
             raise GatewayError('credential_in_config')
-        self.sent=0;self.script=script or [];self.scenario=scenario;self.request_records=[];self.observed=None
+        self.sent=0;self.script=script or [];self.scenario=scenario;self.request_records=[];self.wire_body_hashes=[];self.observed=None
         import httpx
         from openai import OpenAI
         sys.path.insert(0,'/upstream')
@@ -73,11 +114,15 @@ class Gateway:
                 payload=json.loads(request.content)
                 if any(s in json.dumps(payload) for s in credential_variants(secret)):
                     raise GatewayError('disallowed_content')
+                validate_luna_payload(owner.config,payload)
                 owner.sent+=1
                 # Record payload only; never headers, cookies, URL auth or errors.
                 owner.request_records.append(payload)
+                owner.wire_body_hashes.append(hashlib.sha256(request.content).hexdigest())
                 if mode=='live':return self.network.handle_request(request)
                 if scenario=='timeout':raise httpx.ReadTimeout('synthetic timeout',request=request)
+                if scenario=='rate_limit':return httpx.Response(429,json={'error':{'message':secret,'type':'synthetic'}})
+                if scenario=='truncated_http':return httpx.Response(200,content=b'{"choices":[')
                 if scenario=='http_error':return httpx.Response(401,json={'error':{'message':secret,'type':'synthetic'}})
                 if scenario=='redirect':return httpx.Response(307,headers={'location':'https://elsewhere.invalid/v1/chat/completions'})
                 if scenario=='malformed':return httpx.Response(200,content=b'not JSON')
@@ -87,8 +132,10 @@ class Gateway:
                     if owner.sent>len(owner.script):raise GatewayError('script_exhausted')
                     content=owner.script[owner.sent-1]
                 body={'id':'synthetic-response-'+str(owner.sent),'object':'chat.completion','created':0,
-                    'model':owner.config['model_id'],'choices':[{'index':0,'message':{'role':'assistant','content':content},'finish_reason':'stop'}]}
-                if scenario!='no_usage':body['usage']={'prompt_tokens':8,'completion_tokens':4,'total_tokens':12}
+                    'model':owner.config['model_id'],'choices':[{'index':0,'message':{'role':'assistant','content':content},'finish_reason':'length' if scenario=='truncated_completion' else 'stop'}],
+                    'system_fingerprint':'synthetic-fingerprint','service_tier':'default'}
+                if scenario!='no_usage':body['usage']={'prompt_tokens':8,'completion_tokens':4,'total_tokens':12,
+                    'prompt_tokens_details':{'cached_tokens':0},'completion_tokens_details':{'reasoning_tokens':0}}
                 return httpx.Response(200,json=body)
             def close(self):
                 if self.network:self.network.close()
@@ -106,7 +153,10 @@ class Gateway:
                 # Remove upstream's implicit sampling/reasoning defaults. Only
                 # values explicitly authorized in this config reach the API.
                 params.pop('temperature',None);params.pop('reasoning_effort',None)
+                if model_name=='gpt-6-luna':
+                    params['max_completion_tokens']=params.pop('max_tokens',owner.config['max_output_tokens'])
                 params.update(owner.config.get('sampling',{}))
+                if owner.config.get('request_profile')==LUNA_PROFILE:params['service_tier']='default'
                 return params
         self.provider=ExplicitProvider()
         # Keep inherited get_response/_build_api_params, but observe actual SDK
@@ -116,7 +166,9 @@ class Gateway:
             response=original(*args,**kwargs)
             self.observed={'response_id':response.id,'response_model':response.model,
                 'system_fingerprint':getattr(response,'system_fingerprint',None),
+                'service_tier':getattr(response,'service_tier',None),'request_id':getattr(response,'_request_id',None),
                 'finish_reason':response.choices[0].finish_reason if response.choices else None}
+            self.usage_details=response.usage.model_dump() if response.usage is not None else None
             return response
         self.client.chat.completions.create=observe
 
@@ -139,8 +191,9 @@ class Gateway:
             if usage is not None:
                 usage={k:usage[k] for k in ('prompt_tokens','completion_tokens','total_tokens') if k in usage}
                 if any(type(v)!=int or v<0 for v in usage.values()):raise GatewayError('invalid_usage')
-                if not usage:usage=None
-            result={'content':content,'usage':usage,'usage_status':'synthetic' if self.mode=='mock_http' and usage is not None else
+                if set(usage)!={'prompt_tokens','completion_tokens','total_tokens'} or usage['total_tokens']!=usage['prompt_tokens']+usage['completion_tokens']:
+                    raise GatewayError('invalid_usage')
+            result={'content':content,'usage':usage,'usage_details':self.usage_details,'usage_status':'synthetic' if self.mode=='mock_http' and usage is not None else
                 ('reported_by_provider' if usage is not None else 'not_measured'),
                 'cost':{'status':'not_measured','value':None,'reason':'no trusted billing data'},
                 'model_version_configured':self.config.get('model_version'),'observed_response':self.observed,
@@ -148,6 +201,7 @@ class Gateway:
                 'http_requests_semantics':'transport dispatch attempts; not billable model completions',
                 'real_network_requests':0 if self.mode=='mock_http' else None,
                 'request_parameters':{k:v for k,v in self.request_records[-1].items() if k!='messages'},
+                'serialized_body_sha256':self.wire_body_hashes[-1],
                 'messages_sha256':hashlib.sha256(json.dumps(messages,sort_keys=True).encode()).hexdigest()}
             if any(s in json.dumps(result,ensure_ascii=False) for s in credential_variants(self.secret)):
                 raise GatewayError('credential_in_response')
@@ -155,7 +209,7 @@ class Gateway:
         except GatewayError:raise
         except Exception as exc:
             from openai import APITimeoutError,APIStatusError,APIConnectionError
-            category=('api_timeout' if isinstance(exc,APITimeoutError) else 'api_http_error' if isinstance(exc,APIStatusError)
+            category=('api_timeout' if isinstance(exc,APITimeoutError) else 'api_rate_limit' if isinstance(exc,APIStatusError) and exc.status_code==429 else 'api_http_error' if isinstance(exc,APIStatusError)
                 else 'api_connection_error' if isinstance(exc,APIConnectionError) else 'api_response_error')
             raise GatewayError(category) from None
 

@@ -70,7 +70,7 @@ def gateway_command(runtime,base_runtime,*,mode,credential_fd=None,synthetic_fd_
     if not bwrap:raise IsolationUnavailable('gateway requires namespace; no fallback')
     if mode not in ('mock_http','live'):raise ValueError('invalid gateway mode')
     args=[bwrap,'--unshare-all']
-    if mode=='live':args+=['--share-net']
+    if mode=='live':args+=['--share-net','--dir','/etc','--ro-bind','/etc/resolv.conf','/etc/resolv.conf']
     args+=['--unshare-user','--disable-userns','--die-with-parent','--new-session','--cap-drop','ALL',
         '--ro-bind','/usr','/usr','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
         '--ro-bind',str(Path(base_runtime).resolve()),str(Path(base_runtime).resolve()),
@@ -158,6 +158,19 @@ def live_gate(config,approval,*,execute,credential_fd,ledger,output):
         raise ValueError('provider spending guard or reviewed worst-case quote evidence required')
     for item in bound_evidence:
         if digest_bytes(Path(item['path']).read_bytes())!=item['sha256']:raise ValueError('cost evidence mismatch')
+    from .api_gateway_bootstrap import LUNA_PROFILE,luna_preflight
+    if config.get('request_profile')==LUNA_PROFILE:
+        quote=luna_preflight(config)
+        if bound!=Decimal(quote['maximum_request_cost_usd']):raise ValueError('Luna cost bound mismatch')
+        try:
+            checked=datetime.fromisoformat(approval['official_pricing_rechecked_at_utc'])
+            age=(datetime.now(timezone.utc)-checked).total_seconds()
+            if checked.tzinfo is None or not 0<=age<=3600:raise ValueError('fresh official quote review required')
+        except (KeyError,TypeError):raise ValueError('fresh official quote review required') from None
+        checks=approval.get('account_checks',{})
+        if any(checks.get(k) is not True for k in ('balance_reviewed','model_access_reviewed',
+            'spend_controls_reviewed','standard_global_text_confirmed','pricing_unchanged_confirmed')):
+            raise ValueError('user-controlled account preflight required')
     return {'status':'separately_authorized','api_executed':False,'scope':required,
             'cost_bound_is':'operator-reviewed admission bound, not measured billing'}
 
@@ -169,12 +182,15 @@ def smoke(options):
         raise ValueError('explicit config/approval/runtime/output/ledger required')
     config=json.loads(Path(options.config).read_text());approval=json.loads(Path(options.approval).read_text())
     live_gate(config,approval,execute=True,credential_fd=options.credential_fd,ledger=options.ledger,output=options.output)
+    from .api_gateway_bootstrap import LUNA_PROFILE,luna_preflight
+    quote=luna_preflight(config) if config.get('request_profile')==LUNA_PROFILE else None
     budget=Budget(options.ledger,'api-smoke-'+approval['approval_id'])
     with budget.locked() as (data,now):
         if data.get('api_requests'):raise ValueError('approved single-call API reservation already consumed/unsettled')
         data['api_requests']=[{'status':'reserved','config_sha256':digest_json(config),
-            'reserved_at':now,'maximum_cost_usd':config['max_total_cost_usd']}]
+            'reserved_at':now,'maximum_cost_usd':config['max_total_cost_usd'],'pre_send_cost_bound':quote}]
     out=Path(options.output);out.mkdir(parents=True,exist_ok=False)
+    write_json(out/'pre_send.json',{'scope':smoke_scope(config),'cost_bound':quote,'api_executed':False})
     gateway=None;result={'status':'failed','api_executed':'unknown','cost':{'status':'not_measured','value':None}}
     try:
         # Read only the explicit runtime's interpreter metadata, not keys.
@@ -183,8 +199,12 @@ def smoke(options):
             env={'PATH':os.defpath},text=True).strip()
         gateway=GatewayClient(options.gateway_runtime,base,config,out/'gateway',mode='live',credential_fd=options.credential_fd)
         response=gateway.query(SMOKE_MESSAGES)
-        result={'status':'pass','api_executed':True,'response':response,'config_sha256':digest_json(config),
+        from .api_gateway_bootstrap import LUNA_PROFILE,luna_preflight
+        m9=config.get('request_profile')==LUNA_PROFILE
+        result={'status':'incomplete_usage' if m9 and response['usage'] is None else 'pass',
+            'api_executed':True,'response':response,'config_sha256':digest_json(config),
             'approval_id':approval['approval_id'],'cost':response['cost']}
+        if m9:result['pre_send_cost_bound']=luna_preflight(config)
     finally:
         if gateway:result['gateway_exit']=gateway.close()
         if gateway and not gateway_exit_valid(result['gateway_exit']):
