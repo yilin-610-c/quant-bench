@@ -33,11 +33,15 @@ prepare 只借用 qW/b/z/sW，按静态 shape/dtype 编译，不接收 activatio
 | correctness/JIT | 48 条正向、52 次调用，全部 0 ULP；1 条预期 run_error/release；4 个非 16-byte 对齐的 D 诊断通过 | 210.895 s / 900 s cap |
 | instruments | 12 个 smoke、2 个 baseline 预期异常、已知分配/stream probes、三策略各 latency/memory 小型 worker；测量 shapes 的编译缓存准备通过 | 69.896 s / 300 s cap |
 | 三策略比较 | 84/84 workers：72 latency、12 memory，全部正常退出/release，资源资格通过 | 346.037 s |
-| 累计 | 全部阶段结束资源 clear，无后台进程 | **626.828 s / 1800 s** |
+| 主 study 三阶段小计 | 阶段结束资源 clear，无后台进程 | **626.828 s** |
+| 补充 alignment 诊断 | 主路径 Y 在诊断 D 写回前单独通过检查；原样本未改 | 观测计费段 4.715 s；保守另计 120 s |
+| 总预算核算 | 含补充任务启动/收尾余量，固定同卡，无后台等待 | **上限 746.828 s / 1800 s** |
 
 这些是含 import、CPU 检查与收尾观察的进程墙钟，不能称为 GPU latency。没有故意制造 GPU hang；timeout/缺失资源等负路径主要是 CPU 回归，不能宣称 GPU hang 清理已穷尽验证。M4 历史超时根因依然 unresolved，本轮正常执行不解释旧故障。
 
 Correctness 依次 C1 后 C2，覆盖既有 37 fixtures、paired `(32,16,256)`、`(17,33,384)`、非零 z/变化 b、signed reconstruction、nearest-even、零行、FP16 subnormal、FP32 输出 underflow/tie、较大合法 outer scale。同 context/同 buffer 更新与换 W 后新 prepare 的受控 cases 通过；异常 run 后 release 完成，correctness 保持 not_measured，不计为 numerical pass。未增加所有私有 handle/W 配对的自动追踪承诺。
+
+最终审阅发现原 alignment 诊断只在可选 D 变体再次写 Y 后检查 Y，不能独立证明此前主路径输出正确。新增[只读观察脚本](../tools/milestone5_alignment_check.py)，在 D 调用前先保存并用独立 oracle 检查主路径 Y：四个非对齐 cases、569 个主路径输出全部通过，然后才运行原 D 诊断。脚本先经 CPU 正/负排序检查，再在同卡实际执行；GPU 执行与维护版本的 SHA256 均为 `2cd5c860efc00d70eb68302962bd0ead286bfa4965bdd0385f80e10b0667874f`。原 package、profile、比较 samples 和原 ledger 未改，补充证据使用独立 identity 并锚定原预算 hash。补充计费段不含父进程最初导入，因此为覆盖全部启动/收尾保守扣除整个 120 秒额度，不把 4.715 秒冒充完整启动成本。
 
 ## 3. 比较资格、正确性与可复现证据
 
@@ -124,11 +128,11 @@ compressed execution track 不改变数学 target：禁止 prepare/全局 worksp
 
 ## 7. CPU-only / GPU-verified 的区分与后续
 
-CPU 本地 **267 passed**；原 122 条 diagnostic 为 116 pass、6 个预期拒绝，全部 controls 符合预期。lazy import、mocked 编译计费、三策略排列/缺失证据、反馈/预算/隔离 receipt 等属于 CPU 回归；不冒充 GPU 实验。29 个受保护源码/文档 hashes 和 4475 个迁移历史 evidence hashes 不变。
+CPU 本地初版 267 passed，加入主路径观察顺序和默认不执行 GPU 的回归后为 **269 passed**；原 122 条 diagnostic 为 116 pass、6 个预期拒绝，全部 controls 符合预期。lazy import、mocked 编译计费、三策略排列/缺失证据、反馈/预算/隔离 receipt 等属于 CPU 回归；不冒充 GPU 实验。29 个受保护源码/文档 hashes 和 4475 个迁移历史 evidence hashes 不变。
 
 本轮 GPU 实际验证了 target Triton 编译与运行、INT8 dot / INT32 D、数值边界、生命周期、计量仪器及四组完整三策略比较。**没有 GPU 数值失败、未解释执行失败或资源异常；没有修补/放宽 gate。** 仍未验证完整合法输入域、完整 device footprint、跨会话稳定性、8192² 和实际 agent 隔离。
 
-证据位于新的 ignored `artifacts/milestone5/20261015T064243Z/`：原始 source/fixtures/outputs、IR/PTX/cubin、commands、environment、budget、资源/退出证据、samples、memory 和派生审计均保留。回传 **2644 个文件 hashes** 全部匹配；离线 audit 核对 **336 个 worker artifact 引用**。公开[索引](../provenance/milestone5.json)仅含脱敏摘要、配置/归档 hashes；历史文件未改写。
+证据位于新的 ignored `artifacts/milestone5/20261015T064243Z/`：原始 source/fixtures/outputs、IR/PTX/cubin、commands、environment、budget、资源/退出证据、samples、memory 和派生审计均保留。回传 **2644 个文件 hashes** 和另行归档的 **71 个补充文件 hashes** 全部匹配；离线 audit 核对 **336 个 worker artifact 引用**。补充 CPU 审阅首次因临时组装的 proof record 漏填 run_id 被既有谓词拒绝，补全独立 identity 后通过；原始资源附件、谓词和 GPU 结果未改，不为此重跑 GPU，说明保留在 ignored offline note。公开[索引](../provenance/milestone5.json)仅含脱敏摘要、配置/归档 hashes；历史文件未改写。
 
 复现 CPU 与已有证据分析：
 

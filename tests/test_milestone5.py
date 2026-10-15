@@ -210,3 +210,30 @@ def test_controller_default_never_executes_gpu_or_creates_output(tmp_path):
     result=subprocess.run([sys.executable,str(ROOT/'tools/milestone5_controller.py'),'--phase','correctness','--output',str(tmp_path/'no-output')],
         env=dict(os.environ,PYTHONPATH=str(ROOT/'src'),CUDA_VISIBLE_DEVICES=''),capture_output=True,text=True,check=True)
     assert 'Prepared only' in result.stdout and not (tmp_path/'no-output').exists()
+
+
+def test_alignment_observer_checks_main_before_diagnostic_can_overwrite_it(tmp_path):
+    from c1c2_prototype.fixtures import group_witness
+    from c1c2_prototype import reference
+    spec=importlib.util.spec_from_file_location('alignment_check',ROOT/'tools/milestone5_alignment_check.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    f=group_witness()
+    def offset(a):
+        t=torch.tensor(a);base=torch.empty(t.numel()+1,dtype=t.dtype)
+        r=base[1:].reshape(t.shape);r.copy_(t);return r
+    ctx={k:offset(v) for k,v in f.weight.arrays().items()}
+    a=offset(f.calls[0]['A']);sa=offset(f.calls[0]['sA'])
+    y=offset(reference.evaluate('C1',f.weight,f.calls[0]));checks=[];called=[]
+    original=lambda *args:called.append(True)
+    module.observe_main(None,ctx,a,sa,y,tmp_path,checks,original)
+    assert len(checks)==1 and called==[True]
+    y.fill_(999)
+    with pytest.raises(AssertionError,match='BEFORE diagnostic D'):
+        module.observe_main(None,ctx,a,sa,y,tmp_path,checks,original)
+    assert len(checks)==1 and called==[True]
+
+
+def test_alignment_tool_default_does_not_execute_gpu(tmp_path):
+    result=subprocess.run([sys.executable,str(ROOT/'tools/milestone5_alignment_check.py')],
+        env=dict(os.environ,PYTHONPATH=str(ROOT/'src'),CUDA_VISIBLE_DEVICES=''),capture_output=True,text=True,check=True)
+    assert 'no GPU execution' in result.stdout

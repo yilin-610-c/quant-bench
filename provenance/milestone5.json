@@ -10,7 +10,7 @@
   "package_sha256": "0431ed1c2687a0a72ec82bc9f99e6a03de83b2b67c15a739dc998ff66dffafbe",
   "protected_files_unchanged": 29,
   "cpu": {
-    "pytest_passed": 267,
+    "pytest_passed": 269,
     "diagnostic_records": 122,
     "positive_passes": 116,
     "expected_rejections": 6,
@@ -19,7 +19,9 @@
     "commands": [
       "PYTHONPATH=src python -m pytest -q",
       "PYTHONPATH=src python -m c1c2_prototype --device cpu --suite diagnostic"
-    ]
+    ],
+    "pytest_at_GPU_source_commit": 267,
+    "delivery_pytest_log_sha256": "5651315ef27259f78f1531966df17eca608421e00b67495fa641b00b1a1a4611"
   },
   "offline_compile": {
     "scope": "offline compile only; NOT H100 execution evidence",
@@ -216,7 +218,10 @@
     "remote_archive_sha256": "45531a10290f59fc6d59a20ccab6b6903cbe5faf5675f3764cb3c733176d89c6",
     "remote_files_verified": 2644,
     "archive_name": "evidence.tar.gz",
-    "offline_audit_sha256": "23864bb2222891b5af935c272775b7f643631f53a2499f54c45dbfd3b03c7574"
+    "offline_audit_sha256": "23864bb2222891b5af935c272775b7f643631f53a2499f54c45dbfd3b03c7574",
+    "supplement_manifest_sha256": "368c066917a637f2ad21c1db6f2ef7d024fa6efe9109fc602131e2e32ae617cb",
+    "supplement_files_verified": 71,
+    "supplement_audit_sha256": "bd5167c399fc8f6caa50e2202d03a5f0396f586574750564d63fbc0eaf686664"
   },
   "gpu": {
     "status": "verified_in_tested_scope; controlled comparisons complete",
@@ -234,7 +239,6 @@
     },
     "process_budget": {
       "authorized_seconds": 1800,
-      "actual_seconds": 626.8279975019395,
       "phases": [
         {
           "phase": "correctness",
@@ -254,7 +258,22 @@
           "wall_seconds": 346.0368825709447,
           "resource_clear_after": true
         }
-      ]
+      ],
+      "main_study_controller_seconds": 626.8279975019395,
+      "supplement": {
+        "status": "passed",
+        "files_verified": 71,
+        "main_Y_before_D_cases": 4,
+        "main_Y_elements": 569,
+        "full_independent_oracle": true,
+        "resource_exit_evidence_valid": true,
+        "source_wrapper_sha256": "2cd5c860efc00d70eb68302962bd0ead286bfa4965bdd0385f80e10b0667874f",
+        "parent_import_excluded_observed_seconds": 4.714589937590063,
+        "conservative_charged_seconds": 120,
+        "total_conservative_charged_seconds": 746.8279975019395,
+        "raw_artifacts_unchanged": true
+      },
+      "conservative_total_charged_seconds": 746.8279975019395
     },
     "correctness": {
       "positive_records": 48,
@@ -300,7 +319,8 @@
       "Triton import charged prepare; Torch backend initialization excluded",
       "allocator observations do not cover all driver/module/library allocations",
       "no 8192 extension or agent trajectories"
-    ]
+    ],
+    "diagnostic_coverage_fix": "separate source-hashed observer checked main misaligned Y before diagnostic D overwrites it; candidate and measurement package unchanged"
   },
   "agent_trajectories_executed": false,
   "agent_execution_readiness": false,
