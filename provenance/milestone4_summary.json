@@ -1,0 +1,3356 @@
+{
+  "mode": "exploratory",
+  "comparison_scope": "within-study; no formal benchmark score",
+  "comparisons": [
+    {
+      "axes": {
+        "M": 1,
+        "N": 4096,
+        "K": 4096
+      },
+      "task": "C1",
+      "complete_paired_blocks": 6,
+      "planned_paired_blocks": 6,
+      "complete": true,
+      "resource_boundary_checks_observed": false,
+      "memory": {
+        "int8_expanded": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 16809984,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 0,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42242560,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 59052544,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176493056,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 59052544,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 59052544,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 59707904,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 655360,
+              "transient_peak": {
+                "status": "derived",
+                "value": 655360,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 59052544,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 59052544,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 59707904,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 655360,
+              "transient_peak": {
+                "status": "derived",
+                "value": 655360,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        },
+        "int8_online": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 32768,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 8650752,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42242560,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 42275328,
+                "reserved": 56623104
+              },
+              "peak_allocated_bytes": 42275328,
+              "peak_reserved_bytes": 56623104,
+              "peak_increment_bytes": 32768,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42275328,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 42275328,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176525824,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134250496,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42275328,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 42275328,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176525824,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134250496,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        }
+      },
+      "latency": {
+        "gpu_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.6391360014677048,
+            "iqr": [
+              0.6388520002365112,
+              0.6409200057387352
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.6386240124702454,
+              0.6414960026741028
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.16210399940609932,
+            "iqr": [
+              0.1611999999731779,
+              0.16249199770390987
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.16021599993109703,
+              0.16283199936151505
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.4781839959323406,
+            "iqr": [
+              0.4770960081368685,
+              0.4788280166685581
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.4766560085117817,
+              0.4792640134692192
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 3.9489413171734955,
+            "iqr": [
+              3.933904976393162,
+              3.967401132081002
+            ],
+            "descriptive_95pct_bootstrap": [
+              3.9332322485918905,
+              3.986350941560868
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "wall_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.6567999999999999,
+            "iqr": [
+              0.65566825,
+              0.65841025
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.65535425,
+              0.659212
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.1786285,
+            "iqr": [
+              0.17703612500000002,
+              0.17915625000000002
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.175688,
+              0.1792965
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.47909925,
+            "iqr": [
+              0.4781656249999999,
+              0.48028
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.47768299999999997,
+              0.480971
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 3.6867502260281726,
+            "iqr": [
+              3.6685703137339125,
+              3.708058222434018
+            ],
+            "descriptive_95pct_bootstrap": [
+              3.666876780983331,
+              3.730324586948353
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "wall_amortization": [
+        {
+          "R": 1,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 58.498504499999996,
+            "iqr": [
+              53.36750575000001,
+              63.46872875
+            ],
+            "descriptive_95pct_bootstrap": [
+              49.1367235,
+              76.14545799999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 53.650886,
+            "iqr": [
+              49.539775,
+              62.53996125
+            ],
+            "descriptive_95pct_bootstrap": [
+              49.008333500000006,
+              66.4297945
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 10,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 6.4423911,
+            "iqr": [
+              5.9274857125,
+              6.937136299999999
+            ],
+            "descriptive_95pct_bootstrap": [
+              5.505028375,
+              8.204878749999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 5.5243568750000005,
+            "iqr": [
+              5.1135298375,
+              6.4141622625
+            ],
+            "descriptive_95pct_bootstrap": [
+              5.060520575,
+              6.804275649999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 100,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 1.2367797600000001,
+            "iqr": [
+              1.18348370875,
+              1.2839770550000003
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.1418588625000001,
+              1.410820825
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.7117039625000001,
+            "iqr": [
+              0.67090532125,
+              0.80158236375
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.6657392825,
+              0.841723765
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 1000,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 0.716218626,
+            "iqr": [
+              0.708825681875,
+              0.7189189570000001
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7055419112499999,
+              0.7314150325
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.23043867125000003,
+            "iqr": [
+              0.2273429185,
+              0.24032437387499997
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.22626115325,
+              0.24546857649999998
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      ]
+    },
+    {
+      "axes": {
+        "M": 1,
+        "N": 4096,
+        "K": 4096
+      },
+      "task": "C2",
+      "complete_paired_blocks": 6,
+      "planned_paired_blocks": 6,
+      "complete": true,
+      "resource_boundary_checks_observed": false,
+      "memory": {
+        "int8_expanded": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 16809984,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 0,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42246144,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 59056128,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176496640,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 59056128,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 59056128,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 59716096,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 659968,
+              "transient_peak": {
+                "status": "derived",
+                "value": 659968,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 59056128,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 59056128,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 59716096,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 659968,
+              "transient_peak": {
+                "status": "derived",
+                "value": 659968,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        },
+        "int8_online": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 32768,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 8650752,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42246144,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 42278912,
+                "reserved": 56623104
+              },
+              "peak_allocated_bytes": 42278912,
+              "peak_reserved_bytes": 56623104,
+              "peak_increment_bytes": 32768,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42278912,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 42278912,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176534016,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134255104,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134255104,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 42278912,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 42278912,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 176534016,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134255104,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134255104,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        }
+      },
+      "latency": {
+        "gpu_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.7249760031700134,
+            "iqr": [
+              0.7227960005402565,
+              0.7282840088009834
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7171600013971329,
+              0.7306720018386841
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.23809599876403809,
+            "iqr": [
+              0.23627999797463417,
+              0.24047600105404854
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.23500799760222435,
+              0.2433600015938282
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.48308800160884857,
+            "iqr": [
+              0.48063999600708485,
+              0.49055201187729836
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.4790000021457672,
+              0.49425600469112396
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 3.0301483486281304,
+            "iqr": [
+              3.0093903529483783,
+              3.076720804250785
+            ],
+            "descriptive_95pct_bootstrap": [
+              2.9793199791410627,
+              3.0906164296678966
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "wall_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.74317175,
+            "iqr": [
+              0.7408455,
+              0.7464775
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.734907,
+              0.7493505
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.25423825,
+            "iqr": [
+              0.252278375,
+              0.25665825
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.2508275,
+              0.259993
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.48507900000000004,
+            "iqr": [
+              0.481802125,
+              0.492824375
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.48040525000000006,
+              0.4968862500000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 2.9095178720987835,
+            "iqr": [
+              2.8908176632541442,
+              2.9542590467648044
+            ],
+            "descriptive_95pct_bootstrap": [
+              2.858779693242692,
+              2.968139800439152
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "wall_amortization": [
+        {
+          "R": 1,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 99.484701,
+            "iqr": [
+              95.334717,
+              101.6021625
+            ],
+            "descriptive_95pct_bootstrap": [
+              93.5463875,
+              101.8089455
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 93.8380735,
+            "iqr": [
+              92.79225449999998,
+              99.95411075
+            ],
+            "descriptive_95pct_bootstrap": [
+              92.7467245,
+              107.50616350000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 10,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 10.614859575,
+            "iqr": [
+              10.2022219875,
+              10.826450812500001
+            ],
+            "descriptive_95pct_bootstrap": [
+              10.024081025000001,
+              10.849749124999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 9.6155938,
+            "iqr": [
+              9.508547700000001,
+              10.223038175
+            ],
+            "descriptive_95pct_bootstrap": [
+              9.504097524999999,
+              10.977957700000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 100,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 1.7278754325000003,
+            "iqr": [
+              1.68897248625,
+              1.74887964375
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.6718503774999998,
+              1.7538294875
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 1.19492133,
+            "iqr": [
+              1.1794733949999998,
+              1.2499309175
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.1782593274999997,
+              1.32513712
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 1000,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 0.84141046725,
+            "iqr": [
+              0.8353889623749999,
+              0.844497825125
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.83218317,
+              0.8464482175000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.3502391265,
+            "iqr": [
+              0.346372129375,
+              0.35586689825
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.34504375775,
+              0.3631017685
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      ]
+    },
+    {
+      "axes": {
+        "M": 64,
+        "N": 4096,
+        "K": 4096
+      },
+      "task": "C1",
+      "complete_paired_blocks": 6,
+      "planned_paired_blocks": 6,
+      "complete": true,
+      "resource_boundary_checks_observed": false,
+      "memory": {
+        "int8_expanded": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 16809984,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 0,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43532800,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 60342784,
+                "reserved": 207618048
+              },
+              "peak_allocated_bytes": 177783296,
+              "peak_reserved_bytes": 207618048,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 60342784,
+                "reserved": 207618048
+              },
+              "after": {
+                "allocated": 60342784,
+                "reserved": 209715200
+              },
+              "peak_allocated_bytes": 65586176,
+              "peak_reserved_bytes": 209715200,
+              "peak_increment_bytes": 5243392,
+              "transient_peak": {
+                "status": "derived",
+                "value": 5243392,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 60342784,
+                "reserved": 209715200
+              },
+              "after": {
+                "allocated": 60342784,
+                "reserved": 209715200
+              },
+              "peak_allocated_bytes": 65586176,
+              "peak_reserved_bytes": 209715200,
+              "peak_increment_bytes": 5243392,
+              "transient_peak": {
+                "status": "derived",
+                "value": 5243392,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        },
+        "int8_online": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 32768,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 8650752,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43532800,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 43565568,
+                "reserved": 56623104
+              },
+              "peak_allocated_bytes": 43565568,
+              "peak_reserved_bytes": 56623104,
+              "peak_increment_bytes": 32768,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43565568,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 43565568,
+                "reserved": 209715200
+              },
+              "peak_allocated_bytes": 177816064,
+              "peak_reserved_bytes": 209715200,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134250496,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43565568,
+                "reserved": 209715200
+              },
+              "after": {
+                "allocated": 43565568,
+                "reserved": 209715200
+              },
+              "peak_allocated_bytes": 177816064,
+              "peak_reserved_bytes": 209715200,
+              "peak_increment_bytes": 134250496,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134250496,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        }
+      },
+      "latency": {
+        "gpu_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.6495039910078049,
+            "iqr": [
+              0.6487759947776794,
+              0.6502319872379303
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.6482319980859756,
+              0.652895987033844
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.1759679988026619,
+            "iqr": [
+              0.17497199773788452,
+              0.17676000110805035
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.17477599903941154,
+              0.17743200436234474
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.47383199632167816,
+            "iqr": [
+              0.47291198931634426,
+              0.4753879886120558
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.4713439904153347,
+              0.47727998718619347
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 3.705103699623412,
+            "iqr": [
+              3.679483575368577,
+              3.7140789712715865
+            ],
+            "descriptive_95pct_bootstrap": [
+              3.6565331102536387,
+              3.7183145980567724
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "wall_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.66660425,
+            "iqr": [
+              0.666315625,
+              0.66722025
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.665974,
+              0.67053425
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.19187775,
+            "iqr": [
+              0.190894625,
+              0.19303225000000002
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.19063850000000002,
+              0.19412675000000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.47564850000000003,
+            "iqr": [
+              0.473642125,
+              0.476427875
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.47184724999999994,
+              0.47897375
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 3.490897435811209,
+            "iqr": [
+              3.456989194850502,
+              3.498477593127159
+            ],
+            "descriptive_95pct_bootstrap": [
+              3.430691931164744,
+              3.500371894057749
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "wall_amortization": [
+        {
+          "R": 1,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 61.493502500000005,
+            "iqr": [
+              59.8142955,
+              72.79755924999999
+            ],
+            "descriptive_95pct_bootstrap": [
+              58.261186,
+              80.947203
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 53.358575,
+            "iqr": [
+              52.245365500000005,
+              58.460175
+            ],
+            "descriptive_95pct_bootstrap": [
+              51.228274,
+              71.179955
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 10,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 6.7490578249999995,
+            "iqr": [
+              6.5806876875,
+              7.880136025
+            ],
+            "descriptive_95pct_bootstrap": [
+              6.425731450000001,
+              8.698201125
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 5.5093534250000005,
+            "iqr": [
+              5.39726815,
+              6.0186405375
+            ],
+            "descriptive_95pct_bootstrap": [
+              5.295517375,
+              7.2907883
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 100,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 1.2746133575,
+            "iqr": [
+              1.2573269062499999,
+              1.3883937024999997
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.2421859949999998,
+              1.4733009375
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.7249836775,
+            "iqr": [
+              0.7119060050000001,
+              0.77448709125
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7016893025000001,
+              0.90187163
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 1000,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 0.7271689107500001,
+            "iqr": [
+              0.7249908281249999,
+              0.7392194702500001
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7238314495,
+              0.7508109187500001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.24682409275,
+            "iqr": [
+              0.2430924005,
+              0.250071746625
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.24202910525,
+              0.26297996300000004
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      ]
+    },
+    {
+      "axes": {
+        "M": 64,
+        "N": 4096,
+        "K": 4096
+      },
+      "task": "C2",
+      "complete_paired_blocks": 6,
+      "planned_paired_blocks": 6,
+      "complete": true,
+      "resource_boundary_checks_observed": false,
+      "memory": {
+        "int8_online": {
+          "canonical_bytes": {
+            "status": "measured",
+            "value": 8667136,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "canonical_nbytes"
+            },
+            "evidence": null
+          },
+          "owned_prepared_bytes": {
+            "status": "derived",
+            "value": 32768,
+            "unit": "bytes",
+            "reason": null,
+            "method": {
+              "id": "unique_prepared_storage_excluding_canonical",
+              "scope": "cuda owned context tensors"
+            },
+            "evidence": {
+              "kind": "storage_introspection",
+              "canonical_alias_bytes_excluded": 8650752,
+              "coverage": "context tensors only; not all allocator/library allocations"
+            }
+          },
+          "phases": {
+            "prepare": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43794432,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 43827200,
+                "reserved": 56623104
+              },
+              "peak_allocated_bytes": 43827200,
+              "peak_reserved_bytes": 56623104,
+              "peak_increment_bytes": 32768,
+              "transient_peak": {
+                "status": "not_measured",
+                "value": null,
+                "unit": "bytes",
+                "reason": "non-native/inconsistent stats or allocated changed across phase",
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "first_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43827200,
+                "reserved": 56623104
+              },
+              "after": {
+                "allocated": 43827200,
+                "reserved": 211812352
+              },
+              "peak_allocated_bytes": 178340352,
+              "peak_reserved_bytes": 211812352,
+              "peak_increment_bytes": 134513152,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134513152,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            },
+            "steady_run": {
+              "status": "measured",
+              "allocator_backend": "native",
+              "coverage": "PyTorch allocator only; excludes allocations outside this allocator",
+              "before": {
+                "allocated": 43827200,
+                "reserved": 211812352
+              },
+              "after": {
+                "allocated": 43827200,
+                "reserved": 211812352
+              },
+              "peak_allocated_bytes": 178340352,
+              "peak_reserved_bytes": 211812352,
+              "peak_increment_bytes": 134513152,
+              "transient_peak": {
+                "status": "derived",
+                "value": 134513152,
+                "unit": "bytes",
+                "reason": null,
+                "method": {
+                  "id": "phase_peak_minus_stable_allocated_baseline",
+                  "scope": "observable PyTorch transient allocations"
+                },
+                "evidence": null
+              }
+            }
+          }
+        }
+      },
+      "latency": {
+        "gpu_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.725503996014595,
+            "iqr": [
+              0.723408006131649,
+              0.7287280112504959
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7217520028352737,
+              0.7347519993782043
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.26159200072288513,
+            "iqr": [
+              0.2576560005545616,
+              0.26302000135183334
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.2525920011103153,
+              0.26387999951839447
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.46488799154758453,
+            "iqr": [
+              0.4622800052165985,
+              0.4663200080394745
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.46006400883197784,
+              0.4789919964969158
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 2.781374497141749,
+            "iqr": [
+              2.7610322741440076,
+              2.8021200514404154
+            ],
+            "descriptive_95pct_bootstrap": [
+              2.74440287044761,
+              2.8924382430802646
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "wall_ms": {
+          "online": {
+            "status": "derived",
+            "median": 0.74260975,
+            "iqr": [
+              0.740027375,
+              0.746299125
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.7382365000000001,
+              0.7527652499999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "expanded": {
+            "status": "derived",
+            "median": 0.27893275,
+            "iqr": [
+              0.27443724999999997,
+              0.280556875
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.26909399999999994,
+              0.28125999999999995
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_minus_expanded_ms": {
+            "status": "derived",
+            "median": 0.46481050000000007,
+            "iqr": [
+              0.4618792500000001,
+              0.466398125
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.45948550000000005,
+              0.48002875
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "online_over_expanded_ratio": {
+            "status": "derived",
+            "median": 2.6704525004253847,
+            "iqr": [
+              2.650132464961739,
+              2.6914926071090126
+            ],
+            "descriptive_95pct_bootstrap": [
+              2.634910788969945,
+              2.7797485191569806
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "wall_amortization": [
+        {
+          "R": 1,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 93.326363,
+            "iqr": [
+              90.8161055,
+              103.24165325000001
+            ],
+            "descriptive_95pct_bootstrap": [
+              89.162093,
+              118.663115
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 100.2746715,
+            "iqr": [
+              95.92278124999999,
+              139.838407
+            ],
+            "descriptive_95pct_bootstrap": [
+              94.02574299999999,
+              175.042854
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 10,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 10.0066778,
+            "iqr": [
+              9.756585012500002,
+              10.988001725
+            ],
+            "descriptive_95pct_bootstrap": [
+              9.586140050000001,
+              12.5325896
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 10.280413724999999,
+            "iqr": [
+              9.840225199999999,
+              14.225643812499998
+            ],
+            "descriptive_95pct_bootstrap": [
+              9.65052295,
+              17.74974825
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 100,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 1.67470928,
+            "iqr": [
+              1.6506329637500001,
+              1.7626365725000002
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.628544755,
+              1.9195370600000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 1.2809879475,
+            "iqr": [
+              1.2319695949999998,
+              1.6643674937499997
+            ],
+            "descriptive_95pct_bootstrap": [
+              1.2130009449999999,
+              2.020437675
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        {
+          "R": 1000,
+          "scope": "prepare + fresh-context first + (R-1)*steady wall; excludes init/load/staging",
+          "int8_online": {
+            "status": "derived",
+            "median": 0.83958773475,
+            "iqr": [
+              0.834687305375,
+              0.847375204
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.83123491175,
+              0.8617068129999998
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "int8_expanded": {
+            "status": "derived",
+            "median": 0.38104536975,
+            "iqr": [
+              0.37317686225,
+              0.408239861875
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.3692487445,
+              0.4475066175
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      ]
+    }
+  ],
+  "record_count": 55,
+  "planned_records": 84,
+  "missing_worker_results": [
+    {
+      "job": "random-m64-n4096-k4096-seed0-C2-b0-int8_expanded-memory",
+      "last_stage": "environment_initialization",
+      "status": "worker_result_missing; inspect supervisor failure evidence"
+    }
+  ],
+  "execution_complete": false,
+  "invalid_records": [],
+  "uncertainty": "descriptive paired-block bootstrap in one shared-node session; no cross-day inference",
+  "C2_minus_C1_is_quantization_cost": false,
+  "timing_difference_is_isolated_reconstruction_kernel_time": false,
+  "performance_claim_status": "diagnostic_only; GPU resource state unresolved after initialization timeout",
+  "execution_status": "55 completed; worker 56 environment-initialization timeout; 28 never started",
+  "phase_timings": {
+    "random-m1-n4096-k4096-seed0-C1": {
+      "int8_online": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 13.1124385,
+            "iqr": [
+              10.10651775,
+              15.88705025
+            ],
+            "descriptive_95pct_bootstrap": [
+              7.902658499999999,
+              16.5703645
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 13.06660795211792,
+            "iqr": [
+              10.065736293792725,
+              15.84370470046997
+            ],
+            "descriptive_95pct_bootstrap": [
+              7.862128257751465,
+              16.52833652496338
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 45.386066,
+            "iqr": [
+              43.1172945,
+              47.725372
+            ],
+            "descriptive_95pct_bootstrap": [
+              41.234065,
+              59.5750935
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 45.32891273498535,
+            "iqr": [
+              43.065656661987305,
+              47.67412853240967
+            ],
+            "descriptive_95pct_bootstrap": [
+              41.18300819396973,
+              59.521039962768555
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "int8_expanded": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 53.1476035,
+            "iqr": [
+              49.045418999999995,
+              62.044253749999996
+            ],
+            "descriptive_95pct_bootstrap": [
+              48.522669,
+              65.9272735
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 53.10505676269531,
+            "iqr": [
+              49.0077600479126,
+              62.002543449401855
+            ],
+            "descriptive_95pct_bootstrap": [
+              48.48769569396973,
+              65.88115119934082
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 0.495904,
+            "iqr": [
+              0.48267225,
+              0.503702
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.47393050000000003,
+              0.5216335
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 0.45019200444221497,
+            "iqr": [
+              0.4373200014233589,
+              0.45819199830293655
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.42897599935531616,
+              0.4739999920129776
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      }
+    },
+    "random-m1-n4096-k4096-seed0-C2": {
+      "int8_online": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 9.854224,
+            "iqr": [
+              8.90864375,
+              10.31905875
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.530620500000001,
+              14.2917785
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 9.812175750732422,
+            "iqr": [
+              8.867607831954956,
+              10.278304100036621
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.488880157470703,
+              14.25062370300293
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 86.9218775,
+            "iqr": [
+              84.31750825,
+              90.88683375
+            ],
+            "descriptive_95pct_bootstrap": [
+              83.67088749999999,
+              91.57064600000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 86.86542510986328,
+            "iqr": [
+              84.26257705688477,
+              90.83051490783691
+            ],
+            "descriptive_95pct_bootstrap": [
+              83.61756896972656,
+              91.52051162719727
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "int8_expanded": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 53.082584,
+            "iqr": [
+              51.53798,
+              60.7163825
+            ],
+            "descriptive_95pct_bootstrap": [
+              51.194662,
+              67.8264585
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 53.042335510253906,
+            "iqr": [
+              51.497135162353516,
+              60.673935890197754
+            ],
+            "descriptive_95pct_bootstrap": [
+              51.154911041259766,
+              67.77987098693848
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 40.871605,
+            "iqr": [
+              39.281988500000004,
+              41.69405775
+            ],
+            "descriptive_95pct_bootstrap": [
+              38.664518,
+              42.451133999999996
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 40.816240310668945,
+            "iqr": [
+              39.2288818359375,
+              41.64212894439697
+            ],
+            "descriptive_95pct_bootstrap": [
+              38.61457633972168,
+              42.39846420288086
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      }
+    },
+    "random-m64-n4096-k4096-seed0-C1": {
+      "int8_online": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 11.456027500000001,
+            "iqr": [
+              9.416477,
+              11.8252725
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.148215,
+              12.057159500000001
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 11.41054391860962,
+            "iqr": [
+              9.374391794204712,
+              11.779392004013062
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.104655981063843,
+              12.012351989746094
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 51.031203500000004,
+            "iqr": [
+              49.130186,
+              63.635906
+            ],
+            "descriptive_95pct_bootstrap": [
+              47.099445,
+              70.909841
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 50.97519874572754,
+            "iqr": [
+              49.081871032714844,
+              63.58145523071289
+            ],
+            "descriptive_95pct_bootstrap": [
+              47.04911994934082,
+              70.8552474975586
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "int8_expanded": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 51.579288500000004,
+            "iqr": [
+              51.45312025,
+              57.252050999999994
+            ],
+            "descriptive_95pct_bootstrap": [
+              50.474427500000004,
+              70.466174
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 51.53558349609375,
+            "iqr": [
+              51.42061519622803,
+              57.20755958557129
+            ],
+            "descriptive_95pct_bootstrap": [
+              50.43964767456055,
+              70.41751861572266
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 0.6964684999999999,
+            "iqr": [
+              0.68003125,
+              0.74035875
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.6749775,
+              1.875468
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 0.6467840075492859,
+            "iqr": [
+              0.630543977022171,
+              0.6828720271587372
+            ],
+            "descriptive_95pct_bootstrap": [
+              0.6248639822006226,
+              1.8218720257282257
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      }
+    },
+    "random-m64-n4096-k4096-seed0-C2": {
+      "int8_online": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 9.631486,
+            "iqr": [
+              8.76581875,
+              9.88513825
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.3165745,
+              10.675822499999999
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 9.593152046203613,
+            "iqr": [
+              8.723088264465332,
+              9.84543228149414
+            ],
+            "descriptive_95pct_bootstrap": [
+              8.271471977233887,
+              10.635824203491211
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 84.3136125,
+            "iqr": [
+              81.36911525000001,
+              93.418951
+            ],
+            "descriptive_95pct_bootstrap": [
+              80.22678300000001,
+              107.9872925
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 84.26006698608398,
+            "iqr": [
+              81.32099533081055,
+              93.37181854248047
+            ],
+            "descriptive_95pct_bootstrap": [
+              80.17940902709961,
+              107.9415054321289
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      },
+      "int8_expanded": {
+        "prepare": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 56.867948,
+            "iqr": [
+              53.838874249999996,
+              85.36545875
+            ],
+            "descriptive_95pct_bootstrap": [
+              52.3933825,
+              122.9398845
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 56.82356834411621,
+            "iqr": [
+              53.79564094543457,
+              85.32219314575195
+            ],
+            "descriptive_95pct_bootstrap": [
+              52.3503360748291,
+              122.89276885986328
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        },
+        "first_run": {
+          "wall_ms": {
+            "status": "derived",
+            "median": 43.4067235,
+            "iqr": [
+              42.083906999999996,
+              45.837233
+            ],
+            "descriptive_95pct_bootstrap": [
+              41.6323605,
+              52.1029695
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          },
+          "gpu_ms": {
+            "status": "derived",
+            "median": 43.35054397583008,
+            "iqr": [
+              42.02774524688721,
+              45.78005504608154
+            ],
+            "descriptive_95pct_bootstrap": [
+              41.576385498046875,
+              52.04644775390625
+            ],
+            "blocks": 6,
+            "unit_of_resampling": "paired block; not individual calls",
+            "seed": 0
+          }
+        }
+      }
+    }
+  },
+  "variability_per_worker": [
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.1597760021686554,
+        "p05": 0.16024639829993248,
+        "p50": 0.16254399716854095,
+        "p95": 0.17786560356616968,
+        "max": 0.2517760097980499
+      },
+      "wall_ms": {
+        "min": 0.175691,
+        "p05": 0.17615915,
+        "p50": 0.1791955,
+        "p95": 0.19653909999999988,
+        "max": 0.283839
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.6357439756393433,
+        "p05": 0.6365760058164597,
+        "p50": 0.6393600106239319,
+        "p95": 0.6486015975475311,
+        "max": 0.712448000907898
+      },
+      "wall_ms": {
+        "min": 0.653373,
+        "p05": 0.6536807,
+        "p50": 0.65716,
+        "p95": 0.6697986499999998,
+        "max": 0.748905
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.159743994474411,
+        "p05": 0.16022400557994843,
+        "p50": 0.161871999502182,
+        "p95": 0.17505600377917283,
+        "max": 0.24086399376392365
+      },
+      "wall_ms": {
+        "min": 0.176129,
+        "p05": 0.1765391,
+        "p50": 0.1782185,
+        "p95": 0.1932854999999999,
+        "max": 0.270623
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.638047993183136,
+        "p05": 0.639070400595665,
+        "p50": 0.6414400041103363,
+        "p95": 0.6499792098999022,
+        "max": 0.7209920287132263
+      },
+      "wall_ms": {
+        "min": 0.655861,
+        "p05": 0.6569237499999999,
+        "p50": 0.659597,
+        "p95": 0.6702466499999999,
+        "max": 0.754762
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.1579200029373169,
+        "p05": 0.15832319855690002,
+        "p50": 0.16233599931001663,
+        "p95": 0.17778080180287353,
+        "max": 0.2465600073337555
+      },
+      "wall_ms": {
+        "min": 0.173428,
+        "p05": 0.17352925,
+        "p50": 0.1790385,
+        "p95": 0.1968423499999999,
+        "max": 0.278362
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.6346240043640137,
+        "p05": 0.635902413725853,
+        "p50": 0.6388320028781891,
+        "p95": 0.6481311738491058,
+        "max": 0.7118399739265442
+      },
+      "wall_ms": {
+        "min": 0.651304,
+        "p05": 0.6526517,
+        "p50": 0.6564399999999999,
+        "p95": 0.6672531999999999,
+        "max": 0.74259
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.15932799875736237,
+        "p05": 0.1600880041718483,
+        "p50": 0.16097600013017654,
+        "p95": 0.17658719420433036,
+        "max": 0.24223999679088593
+      },
+      "wall_ms": {
+        "min": 0.174466,
+        "p05": 0.175544,
+        "p50": 0.17664200000000002,
+        "p95": 0.1944516999999999,
+        "max": 0.272516
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.636896014213562,
+        "p05": 0.6371456146240234,
+        "p50": 0.6389119923114777,
+        "p95": 0.648337584733963,
+        "max": 0.701088011264801
+      },
+      "wall_ms": {
+        "min": 0.6528,
+        "p05": 0.6532832000000001,
+        "p50": 0.655411,
+        "p95": 0.667213,
+        "max": 0.735777
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.1568319946527481,
+        "p05": 0.15791680291295052,
+        "p50": 0.15945599973201752,
+        "p95": 0.1719119951128959,
+        "max": 0.2332800030708313
+      },
+      "wall_ms": {
+        "min": 0.171924,
+        "p05": 0.17277759999999998,
+        "p50": 0.174734,
+        "p95": 0.18871494999999988,
+        "max": 0.265123
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.6344959735870361,
+        "p05": 0.6360383927822113,
+        "p50": 0.6384160220623016,
+        "p95": 0.6619327843189239,
+        "max": 0.7059199810028076
+      },
+      "wall_ms": {
+        "min": 0.650963,
+        "p05": 0.6529747,
+        "p50": 0.6552975,
+        "p95": 0.6801964999999999,
+        "max": 0.736876
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.16156800091266632,
+        "p05": 0.16219040527939796,
+        "p50": 0.16312000155448914,
+        "p95": 0.1757344022393226,
+        "max": 0.23955200612545013
+      },
+      "wall_ms": {
+        "min": 0.177109,
+        "p05": 0.17795215,
+        "p50": 0.1793975,
+        "p95": 0.19382874999999988,
+        "max": 0.268613
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.6376640200614929,
+        "p05": 0.6388608127832412,
+        "p50": 0.6415520012378693,
+        "p95": 0.6485088229179381,
+        "max": 0.7080960273742676
+      },
+      "wall_ms": {
+        "min": 0.654094,
+        "p05": 0.6558123,
+        "p50": 0.658827,
+        "p95": 0.6684835999999998,
+        "max": 0.739422
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.23071999847888947,
+        "p05": 0.2308752067387104,
+        "p50": 0.23387199640274048,
+        "p95": 0.2701119884848593,
+        "max": 0.37436801195144653
+      },
+      "wall_ms": {
+        "min": 0.246236,
+        "p05": 0.24652374999999999,
+        "p50": 0.2495625,
+        "p95": 0.2883392499999998,
+        "max": 0.405825
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.7042880058288574,
+        "p05": 0.7063088208436966,
+        "p50": 0.7119680047035217,
+        "p95": 0.7467439740896223,
+        "max": 0.8291839957237244
+      },
+      "wall_ms": {
+        "min": 0.720835,
+        "p05": 0.7228237500000001,
+        "p50": 0.7295210000000001,
+        "p95": 0.7661298999999998,
+        "max": 0.859919
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.23097600042819977,
+        "p05": 0.23223840296268464,
+        "p50": 0.23950400203466415,
+        "p95": 0.27401121258735633,
+        "max": 0.36742401123046875
+      },
+      "wall_ms": {
+        "min": 0.245923,
+        "p05": 0.2477748,
+        "p50": 0.2556405,
+        "p95": 0.29404234999999973,
+        "max": 0.395872
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.7120000123977661,
+        "p05": 0.7134464085102081,
+        "p50": 0.722351998090744,
+        "p95": 0.7520991921424864,
+        "max": 0.845695972442627
+      },
+      "wall_ms": {
+        "min": 0.728393,
+        "p05": 0.7301421499999999,
+        "p50": 0.740293,
+        "p95": 0.7720823499999998,
+        "max": 0.876786
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.23318399488925934,
+        "p05": 0.23719999566674232,
+        "p50": 0.24592000246047974,
+        "p95": 0.2936095952987669,
+        "max": 0.39952000975608826
+      },
+      "wall_ms": {
+        "min": 0.249369,
+        "p05": 0.25357165,
+        "p50": 0.26298849999999996,
+        "p95": 0.31304009999999977,
+        "max": 0.431447
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.7168319821357727,
+        "p05": 0.7176239967346192,
+        "p50": 0.7258239984512329,
+        "p95": 0.7624592125415801,
+        "max": 0.8525760173797607
+      },
+      "wall_ms": {
+        "min": 0.733426,
+        "p05": 0.73480925,
+        "p50": 0.7438405,
+        "p95": 0.7840130499999998,
+        "max": 0.885726
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.2321919947862625,
+        "p05": 0.23401919454336167,
+        "p50": 0.24080000072717667,
+        "p95": 0.278432013094425,
+        "max": 0.39321601390838623
+      },
+      "wall_ms": {
+        "min": 0.248553,
+        "p05": 0.25007975000000005,
+        "p50": 0.2569975,
+        "p95": 0.2971294999999997,
+        "max": 0.424268
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.7154880166053772,
+        "p05": 0.7175471872091294,
+        "p50": 0.724128007888794,
+        "p95": 0.7514848053455351,
+        "max": 0.8480640053749084
+      },
+      "wall_ms": {
+        "min": 0.733285,
+        "p05": 0.73505245,
+        "p50": 0.742503,
+        "p95": 0.7716392999999997,
+        "max": 0.882494
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.230880007147789,
+        "p05": 0.23254240453243255,
+        "p50": 0.23614399880170822,
+        "p95": 0.2715855956077574,
+        "max": 0.3814080059528351
+      },
+      "wall_ms": {
+        "min": 0.246681,
+        "p05": 0.2482432,
+        "p50": 0.2520925,
+        "p95": 0.28999509999999973,
+        "max": 0.410733
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.7138239741325378,
+        "p05": 0.7163151800632477,
+        "p50": 0.7291040122509003,
+        "p95": 0.762118375301361,
+        "max": 0.8543360233306885
+      },
+      "wall_ms": {
+        "min": 0.730708,
+        "p05": 0.73334365,
+        "p50": 0.7473565,
+        "p95": 0.7831289999999997,
+        "max": 0.887493
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.2322240024805069,
+        "p05": 0.23272480592131614,
+        "p50": 0.23668799549341202,
+        "p95": 0.277700801193714,
+        "max": 0.38979199528694153
+      },
+      "wall_ms": {
+        "min": 0.247693,
+        "p05": 0.24868455,
+        "p50": 0.25283599999999995,
+        "p95": 0.29576649999999977,
+        "max": 0.42118
+      }
+    },
+    {
+      "case": "random-m1-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.7253440022468567,
+        "p05": 0.7273680239915847,
+        "p50": 0.7322399914264679,
+        "p95": 0.7653440266847609,
+        "max": 0.8598080277442932
+      },
+      "wall_ms": {
+        "min": 0.743817,
+        "p05": 0.7460304,
+        "p50": 0.7513445000000001,
+        "p95": 0.7866453999999997,
+        "max": 0.894663
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.17235200107097626,
+        "p05": 0.17305440604686737,
+        "p50": 0.17481599748134613,
+        "p95": 0.1912496015429496,
+        "max": 0.2691839933395386
+      },
+      "wall_ms": {
+        "min": 0.187695,
+        "p05": 0.1887313,
+        "p50": 0.19054100000000002,
+        "p95": 0.20929699999999987,
+        "max": 0.304396
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.6443520188331604,
+        "p05": 0.6451775819063187,
+        "p50": 0.6493279933929443,
+        "p95": 0.6634320229291915,
+        "max": 0.7374079823493958
+      },
+      "wall_ms": {
+        "min": 0.660524,
+        "p05": 0.66157215,
+        "p50": 0.666394,
+        "p95": 0.6839650999999999,
+        "max": 0.772936
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.1736000031232834,
+        "p05": 0.17404160648584366,
+        "p50": 0.17684800177812576,
+        "p95": 0.19707519337534898,
+        "max": 0.28598400950431824
+      },
+      "wall_ms": {
+        "min": 0.18961,
+        "p05": 0.190219,
+        "p50": 0.193248,
+        "p95": 0.21672564999999985,
+        "max": 0.324594
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.6463680267333984,
+        "p05": 0.6471151739358902,
+        "p50": 0.6496799886226654,
+        "p95": 0.6624464243650435,
+        "max": 0.731552004814148
+      },
+      "wall_ms": {
+        "min": 0.662774,
+        "p05": 0.66349035,
+        "p50": 0.6662895,
+        "p95": 0.6816675499999999,
+        "max": 0.765434
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.17257599532604218,
+        "p05": 0.17317280694842338,
+        "p50": 0.1754399985074997,
+        "p95": 0.19703039526939387,
+        "max": 0.27487999200820923
+      },
+      "wall_ms": {
+        "min": 0.187843,
+        "p05": 0.1886092,
+        "p50": 0.1913705,
+        "p95": 0.2153004499999999,
+        "max": 0.307935
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.6457279920578003,
+        "p05": 0.6461311727762222,
+        "p50": 0.6485919952392578,
+        "p95": 0.6616064250469207,
+        "max": 0.7428479790687561
+      },
+      "wall_ms": {
+        "min": 0.663606,
+        "p05": 0.6641032,
+        "p50": 0.6668145,
+        "p95": 0.6830571999999998,
+        "max": 0.778784
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.17526400089263916,
+        "p05": 0.17583840489387512,
+        "p50": 0.17801600694656372,
+        "p95": 0.1962143957614898,
+        "max": 0.2762559950351715
+      },
+      "wall_ms": {
+        "min": 0.191327,
+        "p05": 0.19209584999999998,
+        "p50": 0.1950055,
+        "p95": 0.2148006999999999,
+        "max": 0.311209
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.6447039842605591,
+        "p05": 0.6453983753919601,
+        "p50": 0.6478720009326935,
+        "p95": 0.657182416319847,
+        "max": 0.7380160093307495
+      },
+      "wall_ms": {
+        "min": 0.662068,
+        "p05": 0.66273315,
+        "p50": 0.6656584999999999,
+        "p95": 0.6782633999999998,
+        "max": 0.775722
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.1722240000963211,
+        "p05": 0.17253120243549347,
+        "p50": 0.17473600059747696,
+        "p95": 0.19239840433001512,
+        "max": 0.2788800001144409
+      },
+      "wall_ms": {
+        "min": 0.187072,
+        "p05": 0.1878149,
+        "p50": 0.19073600000000002,
+        "p95": 0.21380919999999992,
+        "max": 0.313607
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.6470400094985962,
+        "p05": 0.6475744187831879,
+        "p50": 0.6504159867763519,
+        "p95": 0.6671232134103774,
+        "max": 0.7287039756774902
+      },
+      "wall_ms": {
+        "min": 0.66295,
+        "p05": 0.6637327,
+        "p50": 0.6673555,
+        "p95": 0.6868596499999998,
+        "max": 0.763223
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_expanded",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.1743360012769699,
+        "p05": 0.17452320232987403,
+        "p50": 0.1764959990978241,
+        "p95": 0.19500639885663978,
+        "max": 0.2795200049877167
+      },
+      "wall_ms": {
+        "min": 0.189422,
+        "p05": 0.18986945000000002,
+        "p50": 0.192385,
+        "p95": 0.21396569999999987,
+        "max": 0.31485
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C1",
+      "candidate": "int8_online",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.6523200273513794,
+        "p05": 0.6530480235815048,
+        "p50": 0.6553759872913361,
+        "p95": 0.6648752182722091,
+        "max": 0.7526400089263916
+      },
+      "wall_ms": {
+        "min": 0.670071,
+        "p05": 0.67103515,
+        "p50": 0.673713,
+        "p95": 0.6870700999999998,
+        "max": 0.790399
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.2563520073890686,
+        "p05": 0.2570191904902458,
+        "p50": 0.2646719962358475,
+        "p95": 0.3104655891656874,
+        "max": 0.4433920085430145
+      },
+      "wall_ms": {
+        "min": 0.273577,
+        "p05": 0.27394645,
+        "p50": 0.28185899999999997,
+        "p95": 0.33091504999999977,
+        "max": 0.477975
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 0,
+      "gpu_ms": {
+        "min": 0.7160639762878418,
+        "p05": 0.7167935758829117,
+        "p50": 0.723008006811142,
+        "p95": 0.7718623787164687,
+        "max": 0.8609920144081116
+      },
+      "wall_ms": {
+        "min": 0.732837,
+        "p05": 0.733329,
+        "p50": 0.7395175,
+        "p95": 0.7922715999999997,
+        "max": 0.89398
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.2500480115413666,
+        "p05": 0.2525727942585945,
+        "p50": 0.2603680044412613,
+        "p95": 0.308048005402088,
+        "max": 0.4418880045413971
+      },
+      "wall_ms": {
+        "min": 0.267042,
+        "p05": 0.2691092,
+        "p50": 0.277621,
+        "p95": 0.32936494999999977,
+        "max": 0.479937
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 1,
+      "gpu_ms": {
+        "min": 0.7188479900360107,
+        "p05": 0.7200703918933868,
+        "p50": 0.7263999879360199,
+        "p95": 0.7788592278957366,
+        "max": 0.8712639808654785
+      },
+      "wall_ms": {
+        "min": 0.735212,
+        "p05": 0.7369011,
+        "p50": 0.7436625,
+        "p95": 0.8003274999999999,
+        "max": 0.912696
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.25433599948883057,
+        "p05": 0.2555087938904762,
+        "p50": 0.26281599700450897,
+        "p95": 0.30882081389427163,
+        "max": 0.4391680061817169
+      },
+      "wall_ms": {
+        "min": 0.271229,
+        "p05": 0.272606,
+        "p50": 0.2802445,
+        "p95": 0.32955439999999975,
+        "max": 0.474049
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 2,
+      "gpu_ms": {
+        "min": 0.7180799841880798,
+        "p05": 0.720886406302452,
+        "p50": 0.7246080040931702,
+        "p95": 0.7587439775466918,
+        "max": 0.8493760228157043
+      },
+      "wall_ms": {
+        "min": 0.734265,
+        "p05": 0.73768205,
+        "p50": 0.741557,
+        "p95": 0.7784963999999999,
+        "max": 0.882142
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.24076800048351288,
+        "p05": 0.24110879600048066,
+        "p50": 0.2484320029616356,
+        "p95": 0.2910592123866078,
+        "max": 0.42214399576187134
+      },
+      "wall_ms": {
+        "min": 0.256271,
+        "p05": 0.25655995000000004,
+        "p50": 0.264812,
+        "p95": 0.31056879999999965,
+        "max": 0.466217
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 3,
+      "gpu_ms": {
+        "min": 0.7314879894256592,
+        "p05": 0.7348128199577332,
+        "p50": 0.7399999797344208,
+        "p95": 0.7827375829219817,
+        "max": 0.8775359988212585
+      },
+      "wall_ms": {
+        "min": 0.749165,
+        "p05": 0.7524793999999999,
+        "p50": 0.7583525,
+        "p95": 0.8033210999999998,
+        "max": 0.911966
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.2486400008201599,
+        "p05": 0.2502880126237869,
+        "p50": 0.25675199925899506,
+        "p95": 0.3084320098161696,
+        "max": 0.43750399351119995
+      },
+      "wall_ms": {
+        "min": 0.264016,
+        "p05": 0.2664808,
+        "p50": 0.27337599999999995,
+        "p95": 0.3287681999999998,
+        "max": 0.47374
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 4,
+      "gpu_ms": {
+        "min": 0.7146880030632019,
+        "p05": 0.7167871743440628,
+        "p50": 0.7204959988594055,
+        "p95": 0.7664271831512449,
+        "max": 0.8633599877357483
+      },
+      "wall_ms": {
+        "min": 0.731039,
+        "p05": 0.7335433499999999,
+        "p50": 0.7369555000000001,
+        "p95": 0.7866246499999998,
+        "max": 0.89665
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_expanded",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.2584640085697174,
+        "p05": 0.25939200073480606,
+        "p50": 0.26308800280094147,
+        "p95": 0.3184400007128714,
+        "max": 0.4545600116252899
+      },
+      "wall_ms": {
+        "min": 0.275956,
+        "p05": 0.27695645,
+        "p50": 0.280661,
+        "p95": 0.33911669999999977,
+        "max": 0.491366
+      }
+    },
+    {
+      "case": "random-m64-n4096-k4096-seed0-C2",
+      "candidate": "int8_online",
+      "block": 5,
+      "gpu_ms": {
+        "min": 0.7197759747505188,
+        "p05": 0.7223888099193573,
+        "p50": 0.7295040190219879,
+        "p95": 0.7674448162317274,
+        "max": 0.8609600067138672
+      },
+      "wall_ms": {
+        "min": 0.736197,
+        "p05": 0.7394991999999999,
+        "p50": 0.747178,
+        "p95": 0.7870825499999999,
+        "max": 0.893839
+      }
+    }
+  ]
+}

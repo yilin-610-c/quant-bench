@@ -18,6 +18,7 @@
 - [依赖与复现](docs/dependencies.md)、[本轮 CPU 验证](reports/repository_validation.md)。
 - [六个 GPU 数值差异](reports/numerical_differences.md)、[环境来源](reports/environment_reproducibility.md)、[下一步 baseline](reports/baseline_readiness.md)。
 - [Milestone 3：H100 INT8 验证](reports/milestone3_int8_validation.md)：online-staged / prepare-expanded 已通过所列 GPU correctness；尚未计量。
+- [Milestone 4：计量验证与部分比较](reports/milestone4_measurement_validation.md)：Phase A 通过；55/84 条比较完成后发生初始化超时，性能数据仅作诊断观察。
 - [原始证据与 SHA256 索引](provenance/archives.md)：旧工作区是外部历史快照，不是另一个当前 contract。
 
 ## 从 fresh clone 运行 CPU 验证
@@ -51,7 +52,21 @@ python tools/check_repository.py
 python -m c1c2_prototype --device cpu --suite smoke --candidate int8_online --candidate int8_expanded
 ```
 
-本地与远端 CPU suite 均为 205 passed。本轮没有 `--measure`，不将正确性通过表述为已有可信性能或完整内存比较。
+Milestone 3 的本地与远端 CPU suite 均为 205 passed，当轮没有 `--measure`；这些正确性验证不构成性能比较。
+
+Milestone 4 新增独立 study profile 和 CPU target preparation / instrument validation / comparison / offline summary 入口；当前完整 CPU suite 为 **226 passed**。latency 与内存使用独立 pass，大矩阵使用完整 exact reference 加显式抽样 scalar oracle。已测阶段保留 2880 个 timing samples，全部已核对输出为 0 ULP，但环境初始化超时后的 GPU 上下文无法归属，因此尚无可信完整 baseline 比较。原始记录未改写，监督器修补仅作 CPU 验证。
+
+```bash
+python -m c1c2_prototype.measurement_study --phase prepare-fixtures --output artifacts/m4-new-fixtures
+# CPU-only，保留原始 summary，输出目录必须是新的：
+python -m c1c2_prototype.measurement_study --phase summarize --comparison RAW_COMPARISON --output NEW_ANALYSIS_DIRECTORY
+# 不带 --execute-gpu 时，以下命令只打印就绪说明：
+python -m c1c2_prototype.measurement_study --phase validate-instruments --output artifacts/m4-new-validation
+```
+
+GPU 验证和比较必须另行提供明确 scope/合法资源、UUID、allocation note 和累计 budget ledger；不使用私有默认主机或自动等待空闲卡。旧 measurement profile、正式 workload、R 和资源政策保持原状态。
+
+旧 CLI 的 `--measure` 兼容入口保留；allocator phase peaks 不再与 latency 同采集，完整的分阶段内存观测使用 M4 的独立 memory pass。
 
 GPU 实验需要单独批准的 scope 和合法分配资源；本仓库没有默认空闲 GPU 轮询器或私有 HPC 配置。`tools/h100_readiness_probe.py` 默认仅说明就绪状态，不执行 GPU。energy 与 agent orchestration 均未实现。
 

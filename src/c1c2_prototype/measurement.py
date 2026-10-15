@@ -55,57 +55,80 @@ def cuda_allocator(candidate):
     return candidate.backend == "torch" and candidate.device == "cuda"
 
 
-def reset_peak(candidate):
+class FlowTimer:
+    """One reusable, primed event pair; never reset allocator stats in timing."""
+    def __init__(self, candidate):
+        self.candidate = candidate
+        self.events = None
+        if cuda_allocator(candidate) and getattr(candidate, 'event_stream_joined', False):
+            import torch
+            self.events = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+            # Events initialize lazily on first record, outside all candidate phases.
+            self.events[0].record()
+            self.events[1].record()
+            synchronize(candidate)
+
+    def call(self, action):
+        synchronize(self.candidate)
+        start = time.perf_counter_ns()
+        if self.events:
+            self.events[0].record()
+        value = action()
+        if self.events:
+            self.events[1].record()
+        synchronize(self.candidate)
+        wall = (time.perf_counter_ns() - start) / 1e6
+        gpu = self.events[0].elapsed_time(self.events[1]) if self.events else None
+        return value, {'wall_ms': wall, 'gpu_ms': gpu,
+                       'gpu_status': 'measured' if gpu is not None else 'not_measured',
+                       'gpu_reason': None if gpu is not None else 'no CUDA joined-flow event boundary'}
+
+
+def allocation_observation(before, after, peak_allocated, peak_reserved, backend='native'):
+    """Pure accounting: allocator quantities never mixed with storage inventory."""
+    valid = (peak_allocated >= max(before['allocated'], after['allocated'])
+             and peak_reserved >= max(before['reserved'], after['reserved'])
+             and min(*before.values(), *after.values(), peak_allocated, peak_reserved) >= 0)
+    stable = before['allocated'] == after['allocated']
+    reliable = valid and backend == 'native'
+    return {'status': 'measured' if reliable else 'invalid', 'allocator_backend': backend,
+            'coverage': 'PyTorch allocator only; excludes allocations outside this allocator',
+            'before': before, 'after': after,
+            'peak_allocated_bytes': peak_allocated, 'peak_reserved_bytes': peak_reserved,
+            'peak_increment_bytes': peak_allocated-before['allocated'] if reliable else None,
+            'transient_peak': metric(peak_allocated-before['allocated'] if reliable and stable else None,
+                'bytes', 'derived' if reliable and stable else 'not_measured',
+                None if reliable and stable else 'non-native/inconsistent stats or allocated changed across phase',
+                {'id': 'phase_peak_minus_stable_allocated_baseline', 'scope': 'observable PyTorch transient allocations'})}
+
+
+def allocation_phase(candidate, action):
     if not cuda_allocator(candidate):
-        return None
+        return action(), {'status': 'not_measured', 'reason': 'CPU; CUDA allocator instrumentation not executed'}
     import torch
     synchronize(candidate)
-    baseline = torch.cuda.memory_allocated()
+    before = {'allocated': torch.cuda.memory_allocated(), 'reserved': torch.cuda.memory_reserved()}
     torch.cuda.reset_peak_memory_stats()
-    return baseline
-
-
-def allocator_peaks(candidate, baseline, retained_bytes=0):
-    if baseline is None:
-        return {}
-    import torch
-    evidence = {"kind": "pytorch_allocator", "coverage": "partial",
-                "untracked_allocators": ["CUDA runtime and library-internal allocations"],
-                "baseline_allocated_bytes": baseline}
-    peak = (max(0, torch.cuda.max_memory_allocated() - baseline + retained_bytes)
-            if retained_bytes is not None else None)
-    return {
-        "live": (measured(int(peak), "bytes", {"id": "torch.max_memory_allocated-minus-baseline",
-                         "scope": "controlled phase PyTorch allocation increment + retained storage"}, evidence)
-                 if peak is not None else metric(unit="bytes", reason="opaque retained allocation scope unknown")),
-        "reserved": measured(int(torch.cuda.max_memory_reserved()), "bytes",
-                             {"id": "torch.max_memory_reserved", "scope": "process PyTorch allocator"}, evidence),
-    }
+    value = action()
+    synchronize(candidate)
+    after = {'allocated': torch.cuda.memory_allocated(), 'reserved': torch.cuda.memory_reserved()}
+    return value, allocation_observation(before, after, torch.cuda.max_memory_allocated(),
+                                        torch.cuda.max_memory_reserved(), torch.cuda.get_allocator_backend())
 
 
 def wall_prepare(candidate, w, static_spec, measure=False):
+    if measure:
+        ctx, sample = FlowTimer(candidate).call(lambda: candidate.prepare(w, static_spec))
+        metrics = {'prepare_wall': measured(sample['wall_ms'], 'ms', {'id': 'synchronized_perf_counter_ns', 'phase': 'prepare'})}
+        if sample['gpu_ms'] is not None:
+            metrics['prepare_gpu'] = measured(sample['gpu_ms'], 'ms', {'id': 'primed_cuda_events', 'scope': 'joined prepare flow'})
+        return ctx, metrics
     synchronize(candidate)
-    baseline = reset_peak(candidate) if measure else None
-    events = None
-    if measure and cuda_allocator(candidate) and getattr(candidate, "event_stream_joined", False):
-        import torch
-        events = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
     start = time.perf_counter_ns()
-    if events:
-        events[0].record()
     ctx = candidate.prepare(w, static_spec)
-    if events:
-        events[1].record()
     synchronize(candidate)
     ms = (time.perf_counter_ns() - start) / 1e6
     metrics = {"prepare_wall": measured(ms, "ms", {"id": "synchronized_perf_counter_ns", "phase": "prepare"})}
-    if events:
-        metrics["prepare_gpu"] = measured(events[0].elapsed_time(events[1]), "ms",
-                                           {"id": "cuda_events", "scope": "known joined stream flow"})
-    peaks = allocator_peaks(candidate, baseline)
-    if peaks:
-        metrics["peak_prepare_device_live_bytes"] = peaks["live"]
-        metrics["allocator_reserved_peak_bytes"] = peaks["reserved"]
     return ctx, metrics
 
 
@@ -119,35 +142,18 @@ def one_run(candidate, ctx, task, inputs, y):
 
 def repeated_runs(candidate, ctx, task, inputs, y, canonical=None):
     profile = MEASUREMENT_PROFILE
+    timer = FlowTimer(candidate)
     for _ in range(profile["warmup"]):
         one_run(candidate, ctx, task, inputs, y)
-    inventory = storage_inventory(ctx)
-    canonical_inventory=storage_inventory(canonical) if canonical is not None else []
-    borrowed={i['identity'] for i in canonical_inventory} if canonical_inventory is not None else set()
-    retained = (sum(i["bytes"] for i in inventory if i["device"].startswith("cuda") and i['identity'] not in borrowed)
-                if inventory is not None else None)
-    if canonical_inventory is None:retained=None
-    baseline = reset_peak(candidate)
     wall, gpu = [], []
     for trial in range(profile["rounds"]):
         for iteration in range(profile["iterations"]):
-            synchronize(candidate)
-            events = None
-            if cuda_allocator(candidate) and getattr(candidate, "event_stream_joined", False):
-                import torch
-                events = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
-            start = time.perf_counter_ns()
-            if events:
-                events[0].record()
-            candidate.run(ctx, task, inputs, y)
-            if events:
-                events[1].record()
-            synchronize(candidate)
+            _, sample = timer.call(lambda: candidate.run(ctx, task, inputs, y))
             wall.append({"round": trial, "iteration": iteration,
-                         "ms": (time.perf_counter_ns() - start) / 1e6})
-            if events:
+                         "ms": sample['wall_ms']})
+            if sample['gpu_ms'] is not None:
                 gpu.append({"round": trial, "iteration": iteration,
-                            "ms": events[0].elapsed_time(events[1])})
+                            "ms": sample['gpu_ms']})
     method = {"id": "synchronized_perf_counter_ns", "statistic": "median", "sample_count": len(wall),
               "profile": profile["id"], "scope": "complete run; host launch and completion included"}
     metrics = {"run_wall": measured(float(np.median([x["ms"] for x in wall])), "ms", method)}
@@ -156,8 +162,5 @@ def repeated_runs(candidate, ctx, task, inputs, y, canonical=None):
                                            dict(method, id="cuda_events", scope="known joined GPU flow"))
     elif cuda_allocator(candidate):
         metrics["run_gpu_flow"] = metric(reason="candidate has not supplied a joined event-stream boundary")
-    peaks = allocator_peaks(candidate, baseline, retained)
-    if peaks:
-        metrics["peak_run_device_live_bytes"] = peaks["live"]
-        metrics["allocator_reserved_peak_bytes"] = peaks["reserved"]
+    # Memory requires the separate allocation_phase pass, never co-timed here.
     return metrics, {"wall": wall, "gpu": gpu}

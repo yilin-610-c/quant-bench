@@ -2,6 +2,8 @@
 
 本页保留仓库整理阶段的方案与当时状态。**后续 Milestone 3 已实现两种 staged INT8 策略并完成 H100 correctness**，最新事实与限制见 [验证报告](milestone3_int8_validation.md)。下文“尚未执行”等表述描述该方案形成时的状态；compressed-W4 kernel 与正式性能比较仍未实施。数学 contract、2-ULP gate 和 OPEN runtime decisions 不变。
 
+后续 [Milestone 4](milestone4_measurement_validation.md) 已完成仪器验证及部分计量，但在环境初始化超时后停止，资源状态尚未闭环。该轮诊断数据不构成可信完整 baseline 比较；下一步先补齐验证，不直接推进 fused kernel。
+
 ## 分阶段 INT8，优先实现
 
 prepare 只做固定 packed W4 的合法转换/metadata 准备。run 内以足够宽的整数类型计算 `r=b(q-z)`，再写入 INT8 workspace；不能将 `b*q` 的 byte overflow 当成语义。C2 同次 run 内执行当前 X 的 A8 quantization，C1 直接消费外供 A/sA。随后 INT8 GEMM 得到 INT32 D，再执行 row/channel outer scaling 与 FP32 输出。
