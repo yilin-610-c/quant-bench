@@ -51,7 +51,8 @@ def validate_instruments(output,uuid):
         for stream in ['current','joined','unjoined']:
             candidate=AllocationProbe(stream=stream);ctx=None
             canonical=torch.zeros(MIB//2,dtype=torch.float32,device='cuda')  # 2 MiB
-            y=torch.zeros(1,device='cuda');timer=FlowTimer(candidate)
+            # Maintained diagnostic code, not an unknown submission declaration.
+            y=torch.zeros(1,device='cuda');timer=FlowTimer(candidate,trusted_stream_boundary=True)
             probe={'stream':stream,'timing_samples':[]};result['probes'].append(probe)
             try:
                 ctx,probe['prepare_timing']=timer.call(lambda:candidate.prepare(canonical))

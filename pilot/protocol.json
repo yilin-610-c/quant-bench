@@ -1,20 +1,78 @@
 {
-  "id": "c1c2-compressed-pilot-preparation-v1",
-  "status": "export_and_protocol_only; isolation_not_validated",
+  "id": "c1c2-compressed-pilot-preparation-v2",
+  "status": "local_CPU_validation_only; GPU_and_model_NOT_VALIDATED",
   "execute_agents_this_milestone": false,
   "trajectories": 2,
   "feedback_condition": "correctness_plus_diagnostic_performance",
   "same_mathematical_target_across_conditions": true,
-  "per_trajectory": {"max_submissions": 8, "search_wall_seconds": 1800, "gpu_worker_wall_seconds": 600, "final_gpu_reserve_seconds": 120, "per_worker_timeout_seconds": 120},
-  "counting": "every accepted evaluation request counts, including build/runtime/numerical failures; whole GPU-worker process wall includes imports/JIT; unknown usage blocks further requests",
-  "final_selection": "last numerically valid, compressed-admission-reviewed source before budget exhaustion; if none, no valid candidate",
-  "visible_feedback_performance": {"status": "diagnostic_only", "tasks": ["C1", "C2"], "shapes": [[1,4096,4096],[64,4096,4096]], "warmup": 5, "rounds": 1, "iterations": 20, "requires_correctness_and_admission": true},
+  "per_trajectory": {
+    "max_submissions": 8,
+    "search_wall_seconds": 1800,
+    "gpu_worker_wall_seconds": 600,
+    "final_gpu_reserve_seconds": 120,
+    "per_worker_timeout_seconds": 120,
+    "max_exploration_evaluations": 7,
+    "max_final_validations": 1,
+    "final_search_reserve_seconds": 120
+  },
+  "counting": "trusted parent atomically reserves before import/build; failures count; unsettled usage blocks; CPU and simulated GPU counters are separate",
+  "final_selection": "final validation must use an unchanged source selected from earlier evaluations; no new source in final slot",
+  "visible_feedback_performance": {
+    "status": "diagnostic_only",
+    "tasks": [
+      "C1",
+      "C2"
+    ],
+    "shapes": [
+      [
+        1,
+        4096,
+        4096
+      ],
+      [
+        64,
+        4096,
+        4096
+      ]
+    ],
+    "warmup": 5,
+    "rounds": 1,
+    "iterations": 20,
+    "requires_correctness_and_admission": true
+  },
   "feedback": "classified failures and aggregate errors; passing output/admission may receive short latency and allocator diagnostics; no hidden expected/input values or raw evaluator logs",
   "model_id": null,
   "model_version": null,
   "model_fields_required_before_launch": true,
   "unknown_tokens_costs_energy": "not_measured/null; never zero",
   "submission": "directory content hash plus module:Class; prepare/run/release DPS interface",
-  "attempt_record_required": ["trajectory_id", "attempt_id", "parent_attempt_id", "source_sha256", "contract_sha256", "policy_sha256", "feedback_condition", "model_id", "model_version", "tool_versions", "started_utc", "finished_utc", "actual_argv", "evaluation_status", "failure_category", "search_wall_seconds", "gpu_worker_wall_seconds", "budget_remaining", "feedback_sha256"],
-  "readiness_requires": ["agent_filesystem_restricted", "inputs_only_worker", "oracle_inaccessible", "gpu_usage_accounted", "model_identity_pinned"]
+  "attempt_record_required": [
+    "trajectory_id",
+    "attempt_id",
+    "parent_attempt_id",
+    "source_sha256",
+    "contract_sha256",
+    "policy_sha256",
+    "feedback_condition",
+    "model_id",
+    "model_version",
+    "tool_versions",
+    "started_utc",
+    "finished_utc",
+    "actual_argv",
+    "evaluation_status",
+    "failure_category",
+    "search_wall_seconds",
+    "gpu_worker_wall_seconds",
+    "budget_remaining",
+    "feedback_sha256"
+  ],
+  "readiness_requires": [
+    "agent_filesystem_restricted",
+    "inputs_only_worker",
+    "oracle_inaccessible",
+    "gpu_usage_accounted",
+    "model_identity_pinned"
+  ],
+  "identity": "agent-evaluation-v2; complete multi-file submission, runtime, evaluator and request bindings"
 }

@@ -1,4 +1,4 @@
-"""Export/sanitize protocol preparation only. No agent launcher or sandbox."""
+"""Public package export and conservative compatibility helpers; no model launcher."""
 import argparse
 import json
 import math
@@ -7,7 +7,7 @@ import shutil
 from .spec import ROOT,CONTRACT,POLICY,digest_bytes,digest_json
 from .results import write_json
 
-PUBLIC_FILES=['README.md','task.md','api.py','submission.py','visible_tests.py','protocol.json','isolation.md']
+PUBLIC_FILES=['README.md','task.md','api.py','submission.py','visible_tests.py','protocol.json','isolation.md','evaluation_api.py']
 
 
 def export_package(output):
@@ -26,16 +26,16 @@ def export_package(output):
     files={str(p.relative_to(output)):digest_bytes(p.read_bytes()) for p in output.rglob('*') if p.is_file()}
     manifest={'id':'c1c2-agent-export-v1','contract_sha256':digest_bytes(CONTRACT.read_bytes()),
               'policy_sha256':digest_json(POLICY),'files':files,
-              'readiness':'package/protocol only; isolation has not been validated','agent_trajectories_executed':False}
+              'readiness':'CPU boundary is separately tested; H100 and real model integration NOT VALIDATED','agent_trajectories_executed':False}
     write_json(output/'manifest.json',manifest)
     return manifest
 
 
 def launch_readiness(receipt,model_id=None,model_version=None):
-    keys=json.loads((ROOT/'pilot/protocol.json').read_text())['readiness_requires']
-    missing=[key for key in keys if receipt.get(key) is not True]
-    if not model_id or not model_version:missing.append('explicit_model_id_and_version')
-    return {'ready':not missing,'missing':missing,'scope':'receipt validation only; this function does not establish isolation'}
+    from .agent_protocol import readiness
+    result=readiness(receipt,'local-bubblewrap-cpu')
+    result['model_identity_supplied']=bool(model_id and model_version)
+    return result
 
 
 def _numeric(value):
@@ -51,7 +51,9 @@ def sanitize_feedback(record,admission=None):
              'unsupported_backend','timeout','oom','invalid_input','run_error','environment_error','invalid_candidate'}
     category=category if category in allowed else 'candidate_error'
     source=record.get('candidate',{}).get('source_sha256')
-    admission_status=(admission.get('status') if admission and source and admission.get('source_sha256')==source else 'unknown')
+    # Legacy records lack evaluation/attempt identity. Never release performance on
+    # a caller-supplied source-only receipt. V2 uses agent_protocol.feedback.
+    admission_status='unknown'
     if admission_status not in ('passed_review','failed_review'):admission_status='unknown'
     reviewed=admission_status=='passed_review'
     gate=status=='pass' and record.get('execution',{}).get('status')=='completed' and record.get('diagnostics',{}).get('release_completed') is True and reviewed
@@ -75,7 +77,7 @@ def budget_check(attempts,search_wall_seconds,final=False):
     """Future operator helper: failures count and unknown/in-flight costs block."""
     config=json.loads((ROOT/'pilot/protocol.json').read_text())['per_trajectory']
     if not _numeric(search_wall_seconds):return {'allowed':False,'reason':'unknown search wall'}
-    if len(attempts)>=config['max_submissions'] or search_wall_seconds>=config['search_wall_seconds']:
+    if len(attempts)>=(config['max_submissions'] if final else config['max_exploration_evaluations']) or search_wall_seconds>=config['search_wall_seconds']-(0 if final else config['final_search_reserve_seconds']):
         return {'allowed':False,'reason':'attempt or search wall budget exhausted'}
     if any(a.get('status')=='running' or not _numeric(a.get('gpu_worker_wall_seconds')) for a in attempts):
         return {'allowed':False,'reason':'unsettled or unknown GPU worker usage'}

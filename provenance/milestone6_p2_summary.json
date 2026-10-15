@@ -1,0 +1,175 @@
+{
+  "scope": "CPU_only",
+  "unit": "sequence",
+  "summary": [
+    {
+      "strategy": "random",
+      "candidate": "direct",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 0,
+      "detection_rate": null,
+      "false_reject_rate": 0.0,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.009070305997738615
+    },
+    {
+      "strategy": "random",
+      "candidate": "factorized",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 0,
+      "detection_rate": null,
+      "false_reject_rate": 0.0,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.009380660998431267
+    },
+    {
+      "strategy": "random",
+      "candidate": "wrong_group",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.007818013993528439
+    },
+    {
+      "strategy": "random",
+      "candidate": "missing_zero",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.00918240200553555
+    },
+    {
+      "strategy": "random",
+      "candidate": "swapped_nibbles",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.006067692000215175
+    },
+    {
+      "strategy": "random",
+      "candidate": "bypass_a8",
+      "sequences": 6,
+      "calls": 12,
+      "detected_sequences": 6,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.0021432579997053836
+    },
+    {
+      "strategy": "random",
+      "candidate": "stale_activation",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.005291407007462112
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "direct",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 0,
+      "detection_rate": null,
+      "false_reject_rate": 0.0,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.009335314996860689
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "factorized",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 0,
+      "detection_rate": null,
+      "false_reject_rate": 0.0,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.010912946996540995
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "wrong_group",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.007381850009551272
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "missing_zero",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.00919033999889507
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "swapped_nibbles",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.009060182001121575
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "bypass_a8",
+      "sequences": 6,
+      "calls": 12,
+      "detected_sequences": 6,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.003057021000131499
+    },
+    {
+      "strategy": "feature_aware",
+      "candidate": "stale_activation",
+      "sequences": 12,
+      "calls": 24,
+      "detected_sequences": 12,
+      "detection_rate": 1.0,
+      "false_reject_rate": null,
+      "execution_errors": 0,
+      "cpu_wall_seconds": 0.006974297004489927
+    }
+  ],
+  "total_cpu_wall_seconds": 1.3363655470020603,
+  "strategies": {
+    "random": {
+      "applicable_sequences": 78,
+      "calls": 156,
+      "candidate_lifecycle_wall_seconds": 0.04895374000261654,
+      "execution_errors": 0
+    },
+    "feature_aware": {
+      "applicable_sequences": 78,
+      "calls": 156,
+      "candidate_lifecycle_wall_seconds": 0.055911952007591026,
+      "execution_errors": 0
+    }
+  }
+}

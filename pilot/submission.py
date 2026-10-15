@@ -1,7 +1,7 @@
 """Replace this class. All activation-dependent work belongs in run."""
 class Candidate:
     backend='torch'
-    event_stream_joined=True  # retain only if all GPU work joins the caller's stream
+    event_stream_joined=False  # declaration only; independent evaluator validation required
 
     def __init__(self,device='cuda'):
         self.device=device

@@ -23,7 +23,7 @@ def test_events_are_primed_reused_and_enclose_action_and_sync(monkeypatch):
     monkeypatch.setattr(torch.cuda,'Event',Event)
     monkeypatch.setattr(measurement,'synchronize',lambda c:log.append('sync'))
     c=SimpleNamespace(backend='torch',device='cuda',event_stream_joined=True)
-    timer=measurement.FlowTimer(c)
+    timer=measurement.FlowTimer(c,trusted_stream_boundary=True)
     assert log==['event0','event1','sync']
     log.clear();times=iter([1_000_000,5_000_000])
     def clock():log.append('clock');return next(times)

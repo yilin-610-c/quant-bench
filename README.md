@@ -21,6 +21,7 @@
 - [Milestone 4：计量验证与部分比较](reports/milestone4_measurement_validation.md)：Phase A 通过；55/84 条比较完成后发生初始化超时，性能数据仅作诊断观察。
 - [Milestone 4 follow-up](reports/milestone4_followup.md)：已获本轮直连授权；245 项 CPU tests、Gate 1 和四组 4096² 的 56 个受控计量 workers 通过，历史超时原因仍未知。
 - [Milestone 5](reports/milestone5_compressed_w4.md)：固定配置 `triton_w4` 的 H100 correctness 与四组完整三策略比较通过；48 条 correctness、84 个计量 workers，保留 setup/resource 成本。独立 agent-facing 包已导出，实际隔离未验收，未运行 agents。
+- [M6 evaluator 使用说明](docs/agent_evaluator.md)：独立 inputs-only CPU worker、submission 身份与预算/反馈协议；本地隔离和 fake dry-run 单独验收，H100 与真实模型集成仍未验证。
 - [原始证据与 SHA256 索引](provenance/archives.md)：旧工作区是外部历史快照，不是另一个当前 contract。
 
 ## 从 fresh clone 运行 CPU 验证

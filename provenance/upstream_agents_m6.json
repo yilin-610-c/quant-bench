@@ -1,0 +1,228 @@
+{
+  "version": "upstream-agent-source-audit-v1",
+  "scope": "source/doc/license inspection only; no installation or model execution",
+  "files": [
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "LICENSE",
+      "returncode": 0,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/LICENSE"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "pyproject.toml",
+      "returncode": 0,
+      "sha256": "ef5a63e5aa3b369f1141657a8302cb1f07dcf13b2291294718dd461e0924a309",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/pyproject.toml"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "README.md",
+      "returncode": 0,
+      "sha256": "a44ab32292e4fbeb06c31ba4c476c8e5565878529ca94bab4168bff9d5e7ab0c",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/README.md"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "triton_kernel_agent/agent.py",
+      "returncode": 0,
+      "sha256": "6701fad482929c8f1948f03d5c728fcbf6fd89e36f575b17faec8152f22cb36c",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/triton_kernel_agent/agent.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "triton_kernel_agent/manager.py",
+      "returncode": 0,
+      "sha256": "d31544ae6a0069f392f079511cc6c7787566fd6e4e3c33a8e092abd0594b22c8",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/triton_kernel_agent/manager.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "triton_kernel_agent/worker.py",
+      "returncode": 0,
+      "sha256": "8cdb5b2cae868a3cfa8ffaadbce06707b82f6bb094e8528e52e8c1fd49f322ca",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/triton_kernel_agent/worker.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "utils/providers/base.py",
+      "returncode": 0,
+      "sha256": "52cba18b1476ea28e3715abdcefa7423d32f59970993d6a70bb542a5afef7cc2",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/utils/providers/base.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "utils/providers/openai_base.py",
+      "returncode": 0,
+      "sha256": "8b0391b4d18318d6cb5168a7641447941569aba03c0eaaf14fd5fe01acda7c26",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/utils/providers/openai_base.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "utils/providers/anthropic_provider.py",
+      "returncode": 0,
+      "sha256": "13764b01d512119b456becc904e9e9a2271e6ca0714c20bc866a4ee9019b0efc",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/utils/providers/anthropic_provider.py"
+    },
+    {
+      "repository": "meta-pytorch/KernelAgent",
+      "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+      "path": "utils/providers/__init__.py",
+      "returncode": 0,
+      "sha256": "7e48c93999be847d40e795be98220b540b51e9d542a1087c7c0945fa59cfe833",
+      "url": "https://github.com/meta-pytorch/KernelAgent/blob/e0647170da36ef9b059ac0bd3d60103aa4ed378b/utils/providers/__init__.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "LICENSE",
+      "returncode": 0,
+      "sha256": "f5a7af19fe180a03e3b27d00bf67236e93bad5bd3202cf0686269b24f29b0df3",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/LICENSE"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "README.md",
+      "returncode": 0,
+      "sha256": "df73a9005aac27ecb9d460036b38a8e547ea7928656dfde6a981d45b0f7f387e",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/README.md"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "orchestrator/optimize.py",
+      "returncode": 0,
+      "sha256": "bcc8b861ad2013b884a37ba09ec0fccbb2d50f4818d67d45cf6fe5a1c8d7e4c8",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/orchestrator/optimize.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "orchestrator/agent_runtime/adapter.py",
+      "returncode": 0,
+      "sha256": "74d15715f4cf4d0d65cd7eeed98e08b684679774e0cb44fc1e611f6c6b29e4e4",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/orchestrator/agent_runtime/adapter.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "orchestrator/agent_runtime/runtime.py",
+      "returncode": 0,
+      "sha256": "d93a6b6af6caa8a264490acd59aab0d8a817f7ea325fcc190d87fb3308dc0e09",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/orchestrator/agent_runtime/runtime.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/contracts/problem_provider.py",
+      "returncode": 0,
+      "sha256": "2a5f73c5b369c28b7627cfaeb7278a1ebc3f521df1f4317a33f88f45503b2b76",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/contracts/problem_provider.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "packages/atrex-aka-framework/pyproject.toml",
+      "returncode": 0,
+      "sha256": "2644e802952081c32972a4facf50f4916f2c18b4f989052b42afc0784697b682",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/packages/atrex-aka-framework/pyproject.toml"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "docs/quickstart.md",
+      "returncode": 0,
+      "sha256": "3c120d804efef06fbb5925816e009b640829e2736e2aff7443fe1eafaf574cb5",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/docs/quickstart.md"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "docs/design.md",
+      "returncode": 0,
+      "sha256": "38a9efae0bd9ea5e810579bf7ef1438dd8d4172485edf2d33d2b40341cf23406",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/docs/design.md"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/legacy/task/problem/evaluation.py",
+      "returncode": 0,
+      "sha256": "fcb8c28ebbf6f9707d22d28121b033a98c98e583318c7ab93581b973ddfbcb2e",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/legacy/task/problem/evaluation.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "tools/sandbox.py",
+      "returncode": 0,
+      "sha256": "27016263c99e511fd064a13fb6f869785f566aa9804f8a16ff4505f5087f8c98",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/tools/sandbox.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "orchestrator/environment_recovery.py",
+      "returncode": 0,
+      "sha256": "2e33a299fc1fb21d99b2de65e8921440a960e6d55f8cabf43d99bd4513c9e28b",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/orchestrator/environment_recovery.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/core/profiles/default.json",
+      "returncode": 0,
+      "sha256": "634ce5af11cc31c5a47a5723f07307fda3067a698f284e8bec45270c5aa95e84",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/core/profiles/default.json"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/contracts/problem.py",
+      "returncode": 0,
+      "sha256": "304d691c35c0335c18aba155e2ea6ff8bb16792997bc9ddc02da991994f26bc4",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/contracts/problem.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/legacy/task/problem/inputs.py",
+      "returncode": 0,
+      "sha256": "f1dcfc99c5cb3fba0d3ad332f14c55599ab1be58d64f869fc7a663e0e06aa688",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/legacy/task/problem/inputs.py"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/legacy/task/problem/legacy.py",
+      "returncode": 0,
+      "sha256": "cdcd09f229f4d4930a7dd6c378c232202929f8ece13b2d5f3b0d9eb0847ea643",
+      "url": "https://github.com/alibaba/atrex-kernel-agent/blob/7247206287ef2747342eccb89421fa4606368e2d/src/aka/legacy/task/problem/legacy.py"
+    }
+  ],
+  "absent_paths": [
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "pyproject.toml",
+      "status": "not_found_at_fixed_commit"
+    },
+    {
+      "repository": "alibaba/atrex-kernel-agent",
+      "commit": "7247206287ef2747342eccb89421fa4606368e2d",
+      "path": "src/aka/contracts/evaluation.py",
+      "status": "not_found_at_fixed_commit"
+    }
+  ]
+}

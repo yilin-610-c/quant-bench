@@ -12,6 +12,7 @@ from .measurement import (synchronize, storage_inventory, inventory_metric, wall
                           one_run, repeated_runs)
 from .results import new_record, write_json, add_artifact, compare_output
 from .environment import inspect_environment
+from .verdict import case_verdict
 
 
 def cpu_array(value):
@@ -159,13 +160,12 @@ def execute_job(job):
                         {"id": "synchronized_wall", "scope": "first correctness call, diagnostic only"})
                 actual = cpu_array(y)
                 outputs[f"call_{i}"] = actual
-                result = compare_output(actual, target)
+                numerical = compare_output(actual, target)
                 after = snapshot(w, buffers)
                 mutations = [k for k, digest in before.items() if after.get(k) != digest]
+                result = case_verdict(numerical, mutations)
                 result.update(call_index=i, input_buffer_identities=input_identities,
                               input_mutations=mutations, harness_input_staging_wall_ms=staging_ms)
-                if mutations:
-                    result.update(passed=False, failure_category="input_mutation")
                 record["correctness"]["cases"].append(result)
                 record["correctness"]["cases_completed"] += 1
                 record["correctness"]["cases_passed"] += int(result["passed"])

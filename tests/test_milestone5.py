@@ -154,10 +154,10 @@ def test_feedback_no_private_text_and_admission_is_independent_gate():
     assert 'SECRET' not in json.dumps(f) and f['max_ulps']==1
     assert f['metrics']['run_wall']['value'] is None
     f=sanitize_feedback(r,{'source_sha256':'candidate','status':'passed_review'})
-    assert f['metrics']['run_wall']['value']==2 and f['metrics']['persistent_extra_device_bytes']['value']==0
+    assert f['metrics']['run_wall']['value'] is None and f['compressed_admission']=='unknown'
     assert f['metrics']['run_gpu_flow']['value'] is None
     failed=sanitize_feedback(r,{'source_sha256':'candidate','status':'failed_review'})
-    assert failed['compressed_admission']=='failed_review' and failed['metrics']['run_wall']['value'] is None
+    assert failed['compressed_admission']=='unknown' and failed['metrics']['run_wall']['value'] is None
     r['diagnostics']['release_completed']=False
     assert sanitize_feedback(r,{'source_sha256':'candidate','status':'passed_review'})['metrics']['run_wall']['value'] is None
 
@@ -196,7 +196,7 @@ def test_isolation_receipt_is_not_silently_approved():
     assert not launch_readiness({})['ready']
     keys=json.loads((ROOT/'pilot/protocol.json').read_text())['readiness_requires']
     assert not launch_readiness(dict.fromkeys(keys,True))['ready']
-    assert launch_readiness(dict.fromkeys(keys,True),'explicit-model','pinned-version')['ready']
+    assert not launch_readiness(dict.fromkeys(keys,True),'explicit-model','pinned-version')['ready']
 
 
 def test_new_cases_all_match_independent_oracle_without_modifying_old_fixtures():

@@ -1,0 +1,115 @@
+{
+  "version": "milestone6-evidence-v1",
+  "base_commit": "019f7bf0f7d5f13bb8bbedd85d7de1586048a833",
+  "branch": "milestone-6-agent-readiness",
+  "pr_base": "milestone-5-compressed-w4",
+  "scope": "local CPU only",
+  "gpu_executed": false,
+  "HPC_connected": false,
+  "model_executed": false,
+  "ready": false,
+  "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+  "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+  "package_sha256": "70768eb07eee03c8b71ecf9a59e3b589f4f156d4371cec68f381c27177125e2d",
+  "evaluator_sha256": "ec96a8329cba9f9e0b8caabdc6f89e46290b033a1b2e3186f2d50501b9cffac7",
+  "source_snapshot_manifest_sha256": "911e05263146e789c02d9ca49866d5d8ac9c2601eeb55f9e03502a91ce9eb2b9",
+  "cpu": {
+    "pytest_passed": 300,
+    "real_namespace_cases_executed": 13,
+    "default_CI_namespace_status": "skipped unless opt-in; not evidence of real boundary",
+    "diagnostic_records": 122,
+    "positive_passes": 116,
+    "expected_rejections": 6,
+    "fake_scripted_requests": 4,
+    "fake_final_unchanged_source": true,
+    "p2_applicable_sequences": 156,
+    "p2_calls": 312,
+    "p2_not_applicable": 12
+  },
+  "environment": {
+    "python": "3.11.15",
+    "numpy": "2.3.5",
+    "torch": "2.13.0+cu130",
+    "triton_installed_not_executed": "3.7.1",
+    "bubblewrap": "0.9.0"
+  },
+  "phases": [
+    {
+      "phase": "isolation",
+      "returncode": 0,
+      "wall_seconds": 5.660644989999128,
+      "argv_role": "exact private argv retained in commands.json"
+    },
+    {
+      "phase": "pytest",
+      "returncode": 0,
+      "wall_seconds": 61.31469760500113,
+      "argv_role": "exact private argv retained in commands.json"
+    },
+    {
+      "phase": "diagnostic",
+      "returncode": 0,
+      "wall_seconds": 113.50458506799987,
+      "argv_role": "exact private argv retained in commands.json"
+    },
+    {
+      "phase": "fake-agent",
+      "returncode": 0,
+      "wall_seconds": 1.519566309001675,
+      "argv_role": "exact private argv retained in commands.json"
+    },
+    {
+      "phase": "p2",
+      "returncode": 0,
+      "wall_seconds": 1.6195177369991143,
+      "argv_role": "exact private argv retained in commands.json"
+    },
+    {
+      "phase": "repository",
+      "returncode": 0,
+      "wall_seconds": 0.2658268980012508,
+      "argv_role": "exact private argv retained in commands.json"
+    }
+  ],
+  "protection": {
+    "tracked_files_unchanged": 37,
+    "historical_manifest_hash_entries_verified": 4797,
+    "legacy_archive_entries_verified": 4475
+  },
+  "evidence": {
+    "run_identity": "validation-04",
+    "run_manifest_sha256": "1be74d6117e1b432bf8653ff7fe30e72763c80066e11991de16979072c856af1",
+    "run_manifest_entries_verified": 3617,
+    "final_audit_sha256": "72b54d3e5022076dfa9f3326b2c505c9cbbd74be55128fa6f6fe0c1a36653760",
+    "historical_audit_sha256": "4cf2bb7b24323cfcd407dfd39a54aa41527c448674195710cc390f355dbc1f84",
+    "pytest_xml_sha256": "163d781154f970b8e05c770989e3fd2c3da42b6c920202bcea623f56c677030a",
+    "commands_sha256": "23366dd230dc9687db138559f0e690fe601dffc0d3f1647f9b9eeb7597d36fac",
+    "fake_summary_sha256": "45500a12351e9b38bbedce4ac14ac538829a863fde69c83aaaeb620a4b3fcc3f",
+    "p2_results_sha256": "f1080d5986f344b8c4c02b48b95b37910501bc5042ae38d840e6060b9a7514ea"
+  },
+  "earlier_attempts": [
+    {
+      "run": "validation-01",
+      "status": "failed",
+      "reason": "new C2 test omitted second hardcoded expectation"
+    },
+    {
+      "run": "validation-02",
+      "status": "failed",
+      "reason": "fake final exit boundary observed transient live helper"
+    },
+    {
+      "run": "validation-03",
+      "status": "passed",
+      "scope": "before final maintained-probe callsite and distinct C1 sequence refinement"
+    }
+  ],
+  "GPU_verified_changes": [],
+  "NOT_VALIDATED": [
+    "H100 isolation",
+    "real GPU accounting",
+    "unknown-candidate stream/performance eligibility",
+    "real model/upstream runtime integration",
+    "complete native resource containment"
+  ]
+}

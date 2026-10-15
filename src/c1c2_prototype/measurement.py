@@ -57,10 +57,11 @@ def cuda_allocator(candidate):
 
 class FlowTimer:
     """One reusable, primed event pair; never reset allocator stats in timing."""
-    def __init__(self, candidate):
+    def __init__(self, candidate, *, trusted_stream_boundary=False):
         self.candidate = candidate
         self.events = None
-        if cuda_allocator(candidate) and getattr(candidate, 'event_stream_joined', False):
+        # A candidate's own boolean is a declaration, not independent evidence.
+        if trusted_stream_boundary and cuda_allocator(candidate) and getattr(candidate, 'event_stream_joined', False):
             import torch
             self.events = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
             # Events initialize lazily on first record, outside all candidate phases.
@@ -81,7 +82,7 @@ class FlowTimer:
         gpu = self.events[0].elapsed_time(self.events[1]) if self.events else None
         return value, {'wall_ms': wall, 'gpu_ms': gpu,
                        'gpu_status': 'measured' if gpu is not None else 'not_measured',
-                       'gpu_reason': None if gpu is not None else 'no CUDA joined-flow event boundary'}
+                       'gpu_reason': None if gpu is not None else 'no independently accepted joined-flow event boundary'}
 
 
 def allocation_observation(before, after, peak_allocated, peak_reserved, backend='native'):
@@ -118,7 +119,7 @@ def allocation_phase(candidate, action):
 
 def wall_prepare(candidate, w, static_spec, measure=False):
     if measure:
-        ctx, sample = FlowTimer(candidate).call(lambda: candidate.prepare(w, static_spec))
+        ctx, sample = FlowTimer(candidate, trusted_stream_boundary=controlled_stream(candidate)).call(lambda: candidate.prepare(w, static_spec))
         metrics = {'prepare_wall': measured(sample['wall_ms'], 'ms', {'id': 'synchronized_perf_counter_ns', 'phase': 'prepare'})}
         if sample['gpu_ms'] is not None:
             metrics['prepare_gpu'] = measured(sample['gpu_ms'], 'ms', {'id': 'primed_cuda_events', 'scope': 'joined prepare flow'})
@@ -142,7 +143,7 @@ def one_run(candidate, ctx, task, inputs, y):
 
 def repeated_runs(candidate, ctx, task, inputs, y, canonical=None):
     profile = MEASUREMENT_PROFILE
-    timer = FlowTimer(candidate)
+    timer = FlowTimer(candidate, trusted_stream_boundary=controlled_stream(candidate))
     for _ in range(profile["warmup"]):
         one_run(candidate, ctx, task, inputs, y)
     wall, gpu = [], []
@@ -161,6 +162,14 @@ def repeated_runs(candidate, ctx, task, inputs, y, canonical=None):
         metrics["run_gpu_flow"] = measured(float(np.median([x["ms"] for x in gpu])), "ms",
                                            dict(method, id="cuda_events", scope="known joined GPU flow"))
     elif cuda_allocator(candidate):
-        metrics["run_gpu_flow"] = metric(reason="candidate has not supplied a joined event-stream boundary")
+        metrics["run_gpu_flow"] = metric(reason="no independently accepted joined-flow boundary for this candidate")
     # Memory requires the separate allocation_phase pass, never co-timed here.
     return metrics, {"wall": wall, "gpu": gpu}
+
+
+def controlled_stream(candidate):
+    """Exact maintained classes only. This legacy research path is not a sandbox."""
+    from .torch_candidate import TorchCandidate
+    from .int8_candidate import OnlineInt8, ExpandedInt8
+    from .triton_w4_candidate import TritonW4
+    return type(candidate) in (TorchCandidate, OnlineInt8, ExpandedInt8, TritonW4)

@@ -6,11 +6,12 @@ import traceback
 import numpy as np
 from .candidates import load_candidate
 from .fixtures import load_fixture, validate_fixture
-from .measurement import FlowTimer, allocation_phase, synchronize, inventory_metric
+from .measurement import FlowTimer, allocation_phase, synchronize, inventory_metric, controlled_stream
 from .worker import stage_weight, update_inputs, output_buffer, snapshot, cpu_array
 from .results import new_record, write_json, compare_output, add_artifact
 from .spec import digest_bytes, digest_json, measured, UnsupportedBackend
 from .environment import inspect_environment, same_gpu_uuid
+from .verdict import case_verdict
 
 
 class CheckFailure(RuntimeError):
@@ -68,13 +69,18 @@ def execute_study_job(job):
 
     def check(name,y,target,w,buffers,before,verify_inputs=True):
         actual=cpu_array(y);outputs[name]=actual
-        result=compare_output(actual,target);result['label']=name
+        numerical=compare_output(actual,target)
+        snapshot_after=snapshot(w,buffers) if verify_inputs else None
+        mutations=([k for k,v in before.items() if snapshot_after.get(k)!=v]
+                   if snapshot_after is not None else None)
+        result=case_verdict(numerical,mutations,scope=(
+            'series boundary snapshot; not proof of every intermediate invocation' if verify_inputs
+            else 'not checked at this boundary; deferred series snapshot'))
+        result['label']=name
         record['correctness']['cases'].append(result)
         record['correctness']['cases_completed']+=1
         record['correctness']['cases_passed']+=int(result['passed'])
         if not result['passed']:raise CheckFailure(result['failure_category'],name+' output rejected by unchanged gate')
-        if verify_inputs and snapshot(w,buffers)!=before:
-            raise CheckFailure('input_mutation',name+' changed canonical/current inputs')
 
     try:
         phase('input_validation')
@@ -100,7 +106,7 @@ def execute_study_job(job):
         before=snapshot(w,buffers)
         record['metrics']['canonical_weight_bytes']=measured(sum(v.nbytes for v in fixture.weight.arrays().values()),'bytes',{'id':'canonical_nbytes'})
         if mode=='latency':
-            timer=FlowTimer(candidate)  # prime once, before prepare and first call
+            timer=FlowTimer(candidate, trusted_stream_boundary=controlled_stream(candidate))
             phase('prepare')
             ctx,sample=timer.call(lambda:candidate.prepare(w,job['axes']))
             record['timings']['prepare']=sample
