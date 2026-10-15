@@ -20,7 +20,7 @@
 - [Milestone 3：H100 INT8 验证](reports/milestone3_int8_validation.md)：online-staged / prepare-expanded 已通过所列 GPU correctness；尚未计量。
 - [Milestone 4：计量验证与部分比较](reports/milestone4_measurement_validation.md)：Phase A 通过；55/84 条比较完成后发生初始化超时，性能数据仅作诊断观察。
 - [Milestone 4 follow-up](reports/milestone4_followup.md)：已获本轮直连授权；245 项 CPU tests、Gate 1 和四组 4096² 的 56 个受控计量 workers 通过，历史超时原因仍未知。
-- [Milestone 5](reports/milestone5_compressed_w4.md)：固定配置 `triton_w4`、三策略 study 和独立 agent-facing 导出包；本轮 H100 执行与压缩准入尚未验证，未运行 agents。
+- [Milestone 5](reports/milestone5_compressed_w4.md)：固定配置 `triton_w4` 的 H100 correctness 与四组完整三策略比较通过；48 条 correctness、84 个计量 workers，保留 setup/resource 成本。独立 agent-facing 包已导出，实际隔离未验收，未运行 agents。
 - [原始证据与 SHA256 索引](provenance/archives.md)：旧工作区是外部历史快照，不是另一个当前 contract。
 
 ## 从 fresh clone 运行 CPU 验证

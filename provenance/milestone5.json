@@ -212,20 +212,95 @@
   "raw_evidence": {
     "ignored_root": "artifacts/milestone5/20261015T064243Z",
     "cpu_artifact_manifest_sha256": "9b2ce4981fbcb95cad100ccafdad799e46b561f1e35f751c2832dafec3aea678",
-    "files_in_manifest": 1087
+    "files_in_manifest": 1087,
+    "remote_archive_sha256": "45531a10290f59fc6d59a20ccab6b6903cbe5faf5675f3764cb3c733176d89c6",
+    "remote_files_verified": 2644,
+    "archive_name": "evidence.tar.gz",
+    "offline_audit_sha256": "23864bb2222891b5af935c272775b7f643631f53a2499f54c45dbfd3b03c7574"
   },
   "gpu": {
-    "status": "not_executed; explicit M5 authorization pending",
-    "records": 0,
-    "latency": {
-      "status": "not_measured",
-      "value": null
+    "status": "verified_in_tested_scope; controlled comparisons complete",
+    "source_commit": "bd0470c44521aff0bf575036b368329c7f1f26b5",
+    "package_sha256": "0431ed1c2687a0a72ec82bc9f99e6a03de83b2b67c15a739dc998ff66dffafbe",
+    "environment": {
+      "device": "NVIDIA H100 80GB HBM3",
+      "driver": "595.58.03",
+      "python": "3.10.16",
+      "numpy": "1.26.4",
+      "torch": "2.11.0+cu128",
+      "triton": "3.6.0",
+      "pytest": "9.0.2",
+      "inherited_site_packages": true
     },
-    "memory": {
-      "status": "not_measured",
-      "value": null
+    "process_budget": {
+      "authorized_seconds": 1800,
+      "actual_seconds": 626.8279975019395,
+      "phases": [
+        {
+          "phase": "correctness",
+          "status": "passed",
+          "wall_seconds": 210.8949158322066,
+          "resource_clear_after": true
+        },
+        {
+          "phase": "validate-instruments",
+          "status": "passed",
+          "wall_seconds": 69.8961990987882,
+          "resource_clear_after": true
+        },
+        {
+          "phase": "compare",
+          "status": "passed",
+          "wall_seconds": 346.0368825709447,
+          "resource_clear_after": true
+        }
+      ]
     },
-    "compressed_execution_admission": "unknown"
+    "correctness": {
+      "positive_records": 48,
+      "positive_calls": 52,
+      "case_max_ulp_histogram": {
+        "0": 52
+      },
+      "all_inputs_readonly_and_release_passed": true,
+      "all_prepare_kernel_matches": true,
+      "owned_context_tensor_bytes": [
+        0
+      ],
+      "diagnostic_D_elements": 569,
+      "diagnostic_D_records": 4,
+      "all_diagnostic_pointers_non16_aligned": true
+    },
+    "measurement": {
+      "status": "complete",
+      "records": 84,
+      "latency_samples": 4320,
+      "full_Y_checks": 324,
+      "ulp_histogram": {
+        "0": 43130880
+      },
+      "worker_artifact_hashes_verified": 336,
+      "target_assurance": "full chunked exact reference plus sampled independent scalar oracle, complete K",
+      "independent_scalar_target_elements": 288,
+      "memory_coverage": "owned context tensors and PyTorch allocator observations only; not complete device footprint",
+      "agent_execution_readiness": false
+    },
+    "compressed_main_path_evidence": [
+      "reviewed source: tile-local reconstruction, no full W8/D output",
+      "retained main TTIR: only Y global store; diagnostic D separate",
+      "hash-matched PTX signed INT8 MMA",
+      "actual independent integer D checks",
+      "borrowed canonical inventory, zero owned context tensors",
+      "observed compiler metadata: 48 registers, 6144 shared bytes, zero spills for comparison kernels"
+    ],
+    "compressed_admission_scope": "maintained candidate main path supported by source, compiler and runtime evidence; future agent admission remains separately reviewed",
+    "limitations": [
+      "single shared-node session and one seed",
+      "natural warmed cache, no controlled L2 residency",
+      "Triton import charged prepare; Torch backend initialization excluded",
+      "allocator observations do not cover all driver/module/library allocations",
+      "no 8192 extension or agent trajectories"
+    ]
   },
   "agent_trajectories_executed": false,
   "agent_execution_readiness": false,
@@ -234,8 +309,11 @@
     "value": null
   },
   "delivery_ci": {
-    "status": "pending_initial_push",
-    "commit": null,
-    "url": null
-  }
+    "status": "success_for_GPU_source_commit",
+    "commit": "bd0470c44521aff0bf575036b368329c7f1f26b5",
+    "url": "https://github.com/yilin-610-c/quant-bench/actions/runs/38696583737",
+    "draft_pr": "https://github.com/yilin-610-c/quant-bench/pull/2",
+    "note": "final documentation commit CI is checked separately at delivery"
+  },
+  "external_archive_hashes_verified": 4475
 }
