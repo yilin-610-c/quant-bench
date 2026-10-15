@@ -19,7 +19,7 @@
 - [六个 GPU 数值差异](reports/numerical_differences.md)、[环境来源](reports/environment_reproducibility.md)、[下一步 baseline](reports/baseline_readiness.md)。
 - [Milestone 3：H100 INT8 验证](reports/milestone3_int8_validation.md)：online-staged / prepare-expanded 已通过所列 GPU correctness；尚未计量。
 - [Milestone 4：计量验证与部分比较](reports/milestone4_measurement_validation.md)：Phase A 通过；55/84 条比较完成后发生初始化超时，性能数据仅作诊断观察。
-- [Milestone 4 follow-up](reports/milestone4_followup.md)：严格资源证据、supervisor 再验证与新的受控比较入口；新 GPU scope 需本轮单独授权。
+- [Milestone 4 follow-up](reports/milestone4_followup.md)：已获本轮直连授权；245 项 CPU tests、Gate 1 和四组 4096² 的 56 个受控计量 workers 通过，历史超时原因仍未知。
 - [原始证据与 SHA256 索引](provenance/archives.md)：旧工作区是外部历史快照，不是另一个当前 contract。
 
 ## 从 fresh clone 运行 CPU 验证

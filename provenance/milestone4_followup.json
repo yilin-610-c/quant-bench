@@ -1,53 +1,148 @@
 {
   "schema_version": "milestone4-followup-evidence-v1",
   "mode": "exploratory",
-  "starting_commit": "772100e09076c96f5d3ada5828c431696f307ff1",
   "draft_pr": 1,
-  "GPU_execution": "not_executed; explicit new scope and allocation confirmation pending",
-  "prior_timeout_cause": "unresolved",
-  "resource_health": "read-only surface checks only; scheduler did not recognize node; kernel journal permission denied",
+  "starting_commit": "772100e09076c96f5d3ada5828c431696f307ff1",
+  "GPU_source_commit": "126d2eccaf48cd678c55c6c466043a6ab463b3e3",
+  "GPU_package_sha256": "645e3a6e65726682f85e5d3e96e142d9afa5df0ab61e55e0353e39b1f547d902",
+  "GPU_source_cpu_CI": [
+    {
+      "conclusion": "success",
+      "databaseId": 38686761349,
+      "event": "pull_request",
+      "status": "completed",
+      "url": "https://github.com/yilin-610-c/quant-bench/actions/runs/38686761349"
+    },
+    {
+      "conclusion": "success",
+      "databaseId": 38686757023,
+      "event": "push",
+      "status": "completed",
+      "url": "https://github.com/yilin-610-c/quant-bench/actions/runs/38686757023"
+    }
+  ],
+  "profile_sha256": "afe55fea33d217134940252497e990a7bf9f83c822c36a2368ff14cd38fb93c6",
+  "authorization": "User explicitly confirmed direct resource use after this turn requested the bounded single-device scope; aggregate <=1800 seconds, 4096 only",
+  "historical_timeout_cause": "unresolved",
+  "historical_artifacts_modified": false,
   "historical_reassessment": {
     "records": 55,
     "valid_diagnostic_records": 55,
-    "strictly_eligible_records": 0,
-    "historical_artifacts_modified": false
+    "strictly_eligible_records": 0
   },
-  "protected_source_and_evidence_files_unchanged": 3465,
-  "legacy_archive_hashes_verified": 4475,
-  "cpu_diagnostic": {
-    "records": 122,
-    "pass": 116,
+  "first_followup_attempt": {
+    "run_id": "20261015T051100Z",
+    "commit": "0fee8bcc661cd9941be83216cfd15fe4d4ca1103",
+    "status": "failed",
+    "cause": "New worker-boundary guard incorrectly required zero sampled utilization after normal exit; 0 MiB and no contexts, historical utilization 2 percent",
+    "smoke_numerical_pass_records": 9,
+    "seconds": 25.560054432600737,
+    "archive_sha256": "85bffb83ed2bb6edcc38ec39306efccb4edf91c058943ee8eb1216d803deba3a",
+    "retrospectively_promoted_to_success": false
+  },
+  "final_run": {
+    "run_id": "20261015T052541Z-revalidation",
+    "Gate1": "passed",
+    "Gate2": "passed",
+    "archive_sha256": "ddcc1f0930901499770a0d9a61665cf25fc4dc3d910d89ed7de9936f4bc7f3b0",
+    "raw_evidence_files_verified": 838,
+    "deployed_source_and_fixture_files_unchanged": 82,
+    "records": 56,
+    "timed_samples": 2880,
+    "full_output_checks": 216,
+    "ulp_histogram": {
+      "0": 28753920
+    },
+    "worker_artifact_references_verified": 112,
+    "resource_boundaries_verified": true,
+    "resource_schema": "worker-boundary-v2",
+    "before_after_snapshots": 112,
+    "snapshot_utilization_nonzero_count": 29,
+    "snapshot_utilization_max_percent": 3,
+    "snapshot_utilization_semantics": "past sampling-window percentage; retained separately from live context/memory/exit evidence",
+    "workloads": [
+      [
+        1,
+        4096,
+        4096
+      ],
+      [
+        64,
+        4096,
+        4096
+      ]
+    ],
+    "tasks": [
+      "C1",
+      "C2"
+    ],
+    "paired_blocks_per_workload_task": 6,
+    "memory_passes": 8,
+    "memory_scope": "PyTorch allocator observations; not complete VRAM footprint",
+    "new_8192_GPU_executed": false
+  },
+  "budget": {
+    "maximum_seconds": 1800,
+    "actual_controller_wall_seconds": 305.08695390820503,
+    "Gate1_total_seconds": 72.04667396005243,
+    "attempts": [
+      {
+        "phase": "validate-instruments",
+        "status": "failed",
+        "process_wall_seconds": 25.560054432600737
+      },
+      {
+        "phase": "validate-instruments",
+        "status": "passed",
+        "process_wall_seconds": 46.486619527451694
+      },
+      {
+        "phase": "compare",
+        "status": "passed",
+        "process_wall_seconds": 233.0402799481526
+      }
+    ]
+  },
+  "cpu_validation": {
+    "pytest_passed": 245,
+    "measurement_supervisor_tests": 40,
+    "diagnostic_records": 122,
+    "diagnostic_pass": 116,
     "expected_rejections": 6,
-    "all_expected_controls_met": true
+    "protected_source_and_evidence_files_unchanged": 3465,
+    "legacy_archive_hashes_verified": 4475
   },
-  "GPU_verified_changes": [],
-  "CPU_only_changes": [
-    "strict raw resource and exit evidence",
-    "incomplete-comparison gating",
-    "failure-path boundary observation",
-    "bounded four-worker supervisor validation entrypoint",
-    "explicit 4096 comparison selection"
+  "GPU_verified": [
+    "positive instrumentation and resource/exit evidence paths",
+    "initialization substage checkpoints",
+    "known allocation/alias and joined/unjoined stream probes",
+    "normal and injected-run-error release",
+    "four small study workers and complete 56-worker controlled comparison"
   ],
-  "new_measurements": null,
-  "energy": "not_measured",
-  "raw_archive": "ignored artifacts/milestone4_followup/20261015T051100Z",
-  "health_evidence_hashes": {
-    "gate0_device_snapshot.log": "4a4cd2138b7f7d73ff65b4acc358c85d9fdf2a8ce15ae7af0b6e334f67a9f9cb",
-    "gate0_readonly.log": "06bf15d71577a62b40f561f6509bd17bafc6ca055e3017db6455b20b98471b81"
+  "CPU_only_negative_paths": [
+    "deliberate timeout and checkpoint cleanup",
+    "unfinished budget rejection",
+    "missing/corrupt/unknown context proof rejection",
+    "mismatched measurement identities and incomplete comparison refusal"
+  ],
+  "independent_scalar_assurance": {
+    "prepared_fixtures": 6,
+    "sampled_target_elements_all_prepared": 320,
+    "compared_target_elements": 288,
+    "full_K": true,
+    "full_output_reference": true,
+    "full_output_independent_scalar_oracle": false
   },
-  "cpu_pytest": {
-    "passed": 243,
-    "GPU_executed": false
+  "energy": {
+    "status": "not_measured",
+    "value": null
   },
-  "measurement_supervisor_cpu_tests": 38,
-  "fixture_copy_rechecked": {
-    "fixtures": 6,
-    "independent_scalar_target_elements": 320,
-    "no_historical_gpu_samples_reused": true
+  "full_device_memory_compliance": {
+    "status": "not_assessed",
+    "value": null
   },
-  "validation_log_sha256": {
-    "pytest_final_identity.log": "50bae1f3b60babe7f133bb48a24cc31a51272d3dd7efa0ae7ec239b13e3d8f4b",
-    "diagnostic_src.log": "31a41deabc665d738ffa47fdfb724376c8326ab616b122c99dc35722667fcdec",
-    "fixture_copy_manifest.json": "e3696e14093f874076c103cb90ea16dbe7f02c80d275ddd4462e8de13036e171"
-  }
+  "archival_root": "ignored artifacts/milestone4_followup/",
+  "reused_historical_GPU_samples": false,
+  "derived_summary_sha256": "ec2baf6f8ca79b85d8c98cd6c75fbf91e6427667e9b4d8e9dc23ba1a32619cec",
+  "local_pytest_log_sha256": "5984bf26b913eb5a22814590b727db5579eab1e9b4a8ef42b2f20da060aaf0a4"
 }
