@@ -1,0 +1,162 @@
+{
+  "schema_version": "0.1",
+  "mode": "exploratory",
+  "date": "2026-10-15",
+  "base_commit": "e5cba20adc37291f0d5c3a85f91af3cbe6a365ef",
+  "development_branch": "milestone-3-int8-baseline",
+  "base_cpu_ci": {
+    "conclusion": "success",
+    "head_branch": "main",
+    "head_sha": "e5cba20adc37291f0d5c3a85f91af3cbe6a365ef",
+    "html_url": "https://github.com/yilin-610-c/quant-bench/actions/runs/38673402335",
+    "id": 38673402335,
+    "status": "completed"
+  },
+  "artifact_root": "artifacts/milestone3/20261015T031624Z",
+  "artifacts_in_git": false,
+  "private_host_account_and_uuid": "retained in ignored evidence only",
+  "source_snapshots": [
+    {
+      "phase": "phase1",
+      "archive_sha256": "e2fcb13b29c0fac059d672bed74224b2862c60ae3762dadc722617e33ac19c12",
+      "source_manifest_sha256": "b697e4c91dc5ab9d8bfca3729c6c49331b15d74e8c804f637879e921f477d224"
+    },
+    {
+      "phase": "phase2",
+      "archive_sha256": "3e9c0f03cc21bc6298f1e18fe188d56dd2264f77e3b7c9576c3498e376427294",
+      "source_manifest_sha256": "c0f4b98d36958b7f65a9b29b062db2e57cb63e56661fe0b002a7d7a484a92a8e"
+    },
+    {
+      "phase": "phase2_fixed",
+      "archive_sha256": "be0616bba996de9011b40de02868d2a2115f42a3ee20a1463e2765a084324ac6",
+      "source_manifest_sha256": "ac302843a4875f05598fa74fbce0f3c8543b20e7c47c7fe0add22ed9c976f92a"
+    }
+  ],
+  "tested_package_sha256": "5db1fca41574dec029677a05b4a46f27330eab9df4b6c4709723993e239c28eb",
+  "protected_file_sha256": {
+    "contracts/c1_c2_semantic_contract_v0.1.md": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+    "configs/exploratory_policy.json": "9d84c71b43bc6a57916e101f7e99002958d34c5e07f4e7a1d792a79edc2b4a84",
+    "configs/measurement_profile.json": "d26ee173d0c41618f6751f6bc43ac396552872a1302e7fa1aa52a8e6e6078429",
+    "src/c1c2_prototype/oracle.py": "dc60cd9009b865fb73ead99fe82725cbf4b5e89581a01c0a577eba7a79f9eaee",
+    "src/c1c2_prototype/reference.py": "63ac643e6f20bf2ea36228cc2fdda185abc2306346d118ffb522118b9a65819a",
+    "src/c1c2_prototype/fixtures.py": "0e0b68643909d4f7f538cf4567798cf1394462003e6079d496ba9966e2504a70",
+    "src/c1c2_prototype/torch_candidate.py": "1ec26a3882ca328a6fcf3dd63cddb6f1afe3a1c06d153cdacbd6691daaf4817b",
+    "provenance/archive_files.json": "07e21305d08387fa8584fbf14ce159051e207eade1f53f7375a16ee9bc55eceb"
+  },
+  "GPU": {
+    "name": "NVIDIA H100 80GB HBM3",
+    "count": 1,
+    "serial": true,
+    "same_uuid_verified": true,
+    "authorization_seconds": 1800,
+    "validation_process_wall_seconds": 272.97512606624514,
+    "attempts": [
+      {
+        "phase": "probe",
+        "status": "passed",
+        "process_wall_seconds": 11.817695687524974
+      },
+      {
+        "phase": "candidates",
+        "status": "failed",
+        "process_wall_seconds": 4.406792427413166
+      },
+      {
+        "phase": "candidates",
+        "status": "passed",
+        "process_wall_seconds": 256.750637951307
+      }
+    ]
+  },
+  "software": {
+    "python": "3.10.16",
+    "torch": "2.11.0+cu128",
+    "torch_git_version": "70d99e998b4955e0049d13a98d77ae1b14db1f45",
+    "cuda_build": "12.8",
+    "numpy": "1.26.4",
+    "triton": "3.6.0",
+    "pytest": "9.0.2",
+    "inherits_system_site_packages": true
+  },
+  "result_summary": {
+    "status": "passed",
+    "measure_requested": false,
+    "strategies": {
+      "int8_online": {
+        "positive_records": 42,
+        "positive_calls": 46,
+        "ulp_histogram": {
+          "0": 1944
+        },
+        "max_absolute_error": 0.0,
+        "native_gemm_calls": 47,
+        "reconstruction_calls": 47,
+        "GPU_validated": true,
+        "H100_validated": true
+      },
+      "int8_expanded": {
+        "positive_records": 42,
+        "positive_calls": 46,
+        "ulp_histogram": {
+          "0": 1944
+        },
+        "max_absolute_error": 0.0,
+        "native_gemm_calls": 47,
+        "reconstruction_calls": 43,
+        "GPU_validated": true,
+        "H100_validated": true
+      }
+    },
+    "records": 86,
+    "expected_run_errors": 2,
+    "failure": null
+  },
+  "CPU_tests": {
+    "local_passed": 205,
+    "remote_cpu_passed": 205,
+    "diagnostic_records": 122,
+    "diagnostic_passed": 116,
+    "diagnostic_expected_rejections": 6
+  },
+  "evidence": {
+    "evidence.tar.gz": "d2a0305aecabbc3b26d73603ad4dcd618f097643e9241e530345dc6cb430156b",
+    "remote_evidence/evidence_manifest.json": "1eddf717971c2d8aaab647c0ec5eb11d52ab4e90a22351fa77204f44925fc8ac",
+    "remote_evidence/gpu_budget.json": "836f04bb38bf55d9cdc14c555f71654c2aac7acc9f4713543e5a860506c6d5c7",
+    "remote_evidence/validation/phase2_fixed/candidates/summary.json": "4648bb580742b96984e3d6f84a2f2dcb517019cadcf257c093f72a75a8bee992",
+    "final_cpu_audit.json": "bb10c254d0ca7a7f4eb4d8c1446a2023293935f972f677dfe9aeb579782e7715",
+    "phase1_cpu_reaudit.json": "e1f7125bdc9caf290cb594cd271ea0b1e32c639742e98fd5a5aa410cd5d74a7b",
+    "cpu-pytest-final.log": "a80162dc717d7b5471e69aceeb5f91d7c676ab10bfb38620278937a6f387f4fd",
+    "remote_evidence/remote_cpu_pytest.stdout.log": "ca3faf4150966a3796dd161abc0d3010b2bc154c9c5fd70dd5cf602ac38cf93c",
+    "local_commands.json": "98cbbe299d70705b1ded648d8a08cf6e43863ab1cc9474594d11b2ea532fe56d"
+  },
+  "audit": {
+    "status": "passed",
+    "remote_manifest_files": 780,
+    "worker_artifact_references_verified": 514,
+    "independently_recomputed_fixture_records": 86,
+    "positive_calls": 92,
+    "ulp_histogram": {
+      "0": 3888
+    },
+    "gpu_budget_seconds_used": 272.97512606624514,
+    "package_sha256": "5db1fca41574dec029677a05b4a46f27330eab9df4b6c4709723993e239c28eb",
+    "protected_files_unchanged": 8,
+    "owned_prepared_byte_ranges": {
+      "int8_online": [
+        8,
+        128
+      ],
+      "int8_expanded": [
+        1032,
+        4224
+      ]
+    },
+    "unmeasured_metrics_remain_null": true,
+    "same_allocated_uuid": true,
+    "no_measure_requested": true
+  },
+  "performance_comparison_ready": false,
+  "reason": "Correctness prerequisite satisfied; timing and memory instrumentation still require an authorized smoke and explicit comparison boundaries.",
+  "policy_canonical_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+  "measurement_profile_canonical_sha256": "a966a32614ba9d889430a29b079949304bd8bbe8fdec069e038f4bd2c8642ac3"
+}

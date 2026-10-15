@@ -45,6 +45,10 @@ class InvalidInput(ValueError):
     pass
 
 
+class UnsupportedBackend(RuntimeError):
+    """A legal task input may exceed a particular candidate backend's support."""
+
+
 def _array(value, dtype, shape, name):
     if not isinstance(value, np.ndarray) or value.dtype != np.dtype(dtype):
         raise InvalidInput(f"{name}: expected {np.dtype(dtype)} NumPy array")

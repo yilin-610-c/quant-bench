@@ -35,14 +35,20 @@ def storage_inventory(ctx):
     return list(found.values())
 
 
-def inventory_metric(ctx, device):
+def inventory_metric(ctx, device, canonical=None):
     inventory = storage_inventory(ctx)
     if inventory is None:
         return metric(unit="bytes", reason="opaque prepared state; storage not observable")
-    total = sum(a["bytes"] for a in inventory if a["device"].startswith(device))
+    exclusions=storage_inventory(canonical) if canonical is not None else []
+    if exclusions is None:
+        return metric(unit='bytes',reason='canonical allocation ownership not observable')
+    borrowed={item['identity'] for item in exclusions}
+    total = sum(a["bytes"] for a in inventory if a["device"].startswith(device) and a['identity'] not in borrowed)
+    alias_bytes=sum(a['bytes'] for a in inventory if a['device'].startswith(device) and a['identity'] in borrowed)
     return metric(total, "bytes", "derived", None,
-                  {"id": "unique_prepared_storage", "scope": f"{device} context tensors"},
-                  {"kind": "storage_introspection", "coverage": "context tensors only; not all allocator/library allocations"})
+                  {"id": "unique_prepared_storage_excluding_canonical", "scope": f"{device} owned context tensors"},
+                  {"kind": "storage_introspection", "canonical_alias_bytes_excluded":alias_bytes,
+                   "coverage": "context tensors only; not all allocator/library allocations"})
 
 
 def cuda_allocator(candidate):
@@ -111,13 +117,16 @@ def one_run(candidate, ctx, task, inputs, y):
     return (time.perf_counter_ns() - start) / 1e6
 
 
-def repeated_runs(candidate, ctx, task, inputs, y):
+def repeated_runs(candidate, ctx, task, inputs, y, canonical=None):
     profile = MEASUREMENT_PROFILE
     for _ in range(profile["warmup"]):
         one_run(candidate, ctx, task, inputs, y)
     inventory = storage_inventory(ctx)
-    retained = (sum(i["bytes"] for i in inventory if i["device"].startswith("cuda"))
+    canonical_inventory=storage_inventory(canonical) if canonical is not None else []
+    borrowed={i['identity'] for i in canonical_inventory} if canonical_inventory is not None else set()
+    retained = (sum(i["bytes"] for i in inventory if i["device"].startswith("cuda") and i['identity'] not in borrowed)
                 if inventory is not None else None)
+    if canonical_inventory is None:retained=None
     baseline = reset_peak(candidate)
     wall, gpu = [], []
     for trial in range(profile["rounds"]):

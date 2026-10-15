@@ -5,7 +5,7 @@ from pathlib import Path
 import time
 import traceback
 import numpy as np
-from .spec import Weight, InvalidInput, buffer_hash, metric, measured, digest_bytes
+from .spec import Weight, InvalidInput, UnsupportedBackend, buffer_hash, metric, measured, digest_bytes
 from .fixtures import load_fixture, validate_fixture
 from .candidates import load_candidate
 from .measurement import (synchronize, storage_inventory, inventory_metric, wall_prepare,
@@ -210,7 +210,7 @@ def execute_job(job):
                     raise RuntimeError("fresh measurement context failed output spot check")
                 phase("measurement")
                 category = "measurement_error"
-                mm, samples = repeated_runs(candidate, ctx, fixture.task, buffers, y)
+                mm, samples = repeated_runs(candidate, ctx, fixture.task, buffers, y, canonical=w.arrays())
                 record["metrics"].update(mm)
                 write_json(directory / "samples.json", samples)
                 record["lifecycle"]["observed_reuse_count"] = 1 + 5 + 20 * 3
@@ -225,12 +225,15 @@ def execute_job(job):
                     raise RuntimeError("measurement input/output spot check failed")
         if ctx is not None:
             record["diagnostics"]["prepared_storage_inventory"] = storage_inventory(ctx)
+            record['diagnostics']['canonical_storage_inventory']=storage_inventory(w.arrays())
             memkey = "persistent_extra_device_bytes" if job["device"] == "cuda" else "host_persistent_bytes"
-            record["metrics"][memkey] = inventory_metric(ctx, job["device"])
+            record["metrics"][memkey] = inventory_metric(ctx, job["device"], canonical=w.arrays())
     except Exception as exc:
         traceback.print_exc()
         if isinstance(exc, InvalidInput):
             category = "invalid_input"
+        elif isinstance(exc,UnsupportedBackend):
+            category='unsupported_backend'
         elif "out of memory" in str(exc).lower():
             category = "oom"
         fail(category or "run_error", f"{type(exc).__name__}: {exc}")
@@ -245,6 +248,10 @@ def execute_job(job):
     finally:
         record["diagnostics"]["release_attempted"] = candidate is not None
         if candidate is not None:
+            diagnostic=getattr(candidate,'diagnostics',None)
+            if callable(diagnostic):
+                try:record['diagnostics']['candidate_telemetry']=diagnostic()
+                except Exception as exc:record['diagnostics']['telemetry_error']=str(exc)
             try:
                 candidate.release(ctx)
                 synchronize(candidate)

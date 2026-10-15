@@ -17,6 +17,7 @@
 - [实验 policy](configs/exploratory_policy.json)：固定最多 2 FP32 ULP；未放宽。
 - [依赖与复现](docs/dependencies.md)、[本轮 CPU 验证](reports/repository_validation.md)。
 - [六个 GPU 数值差异](reports/numerical_differences.md)、[环境来源](reports/environment_reproducibility.md)、[下一步 baseline](reports/baseline_readiness.md)。
+- [Milestone 3：H100 INT8 验证](reports/milestone3_int8_validation.md)：online-staged / prepare-expanded 已通过所列 GPU correctness；尚未计量。
 - [原始证据与 SHA256 索引](provenance/archives.md)：旧工作区是外部历史快照，不是另一个当前 contract。
 
 ## 从 fresh clone 运行 CPU 验证
@@ -42,7 +43,15 @@ python tools/check_repository.py
 
 ## GPU 边界与协作
 
-历史 H100 验证通过 43 条正向记录、47 次调用，最大 2 ULP；原始汇总脚本的额外 bitwise 断言失败与离线修正均有记录。迁移后的代码本轮仅在 CPU 验证；没有新增 H100 执行。
+历史 H100 验证通过 43 条正向记录、47 次调用，最大 2 ULP；原始汇总脚本的额外 bitwise 断言失败与离线修正均有记录。Milestone 3 另行授权后完成迁移 smoke、实际 INT8 后端探针及两种策略验证：每种策略 46 次正向调用、1944 个输出元素均为 0 ULP，两个受控异常 release 也符合预期。原始记录和一次 UUID 格式 harness 失败均保留，见上方报告。
+
+新增 `int8_online` / `int8_expanded` 共用 INT8×INT8→INT32 `_int_mm`，分别在 run / prepare 重建 W8，随后采用 FP64 epilogue；不含 compressed-W4 fused kernel。CUDA 路径针对现有 PyTorch 2.11 验证，保守 INT32 支持界限超出时报告 `unsupported_backend`。默认 diagnostic 的既有 122 条组织不变；可单独选择新 candidate：
+
+```bash
+python -m c1c2_prototype --device cpu --suite smoke --candidate int8_online --candidate int8_expanded
+```
+
+本地与远端 CPU suite 均为 205 passed。本轮没有 `--measure`，不将正确性通过表述为已有可信性能或完整内存比较。
 
 GPU 实验需要单独批准的 scope 和合法分配资源；本仓库没有默认空闲 GPU 轮询器或私有 HPC 配置。`tools/h100_readiness_probe.py` 默认仅说明就绪状态，不执行 GPU。energy 与 agent orchestration 均未实现。
 

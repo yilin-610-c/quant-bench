@@ -33,5 +33,15 @@ def inspect_environment():
             "packages": packages, "scope": "Python metadata/import locations only; no CUDA operations"}
 
 
+def same_gpu_uuid(actual, requested):
+    """NVML prefixes UUIDs with GPU-; Torch may return the same bare UUID."""
+    from uuid import UUID
+    def normalized(value):
+        if not isinstance(value,str):raise ValueError('GPU UUID must be a string')
+        return UUID(value[4:] if value.startswith('GPU-') else value)
+    try:return normalized(actual)==normalized(requested)
+    except (ValueError,AttributeError):return False
+
+
 if __name__ == "__main__":
     print(json.dumps(inspect_environment(), indent=2))

@@ -1,6 +1,6 @@
 # H100 baseline：最小实施顺序与下一次实验
 
-状态：方案与诊断入口已准备；**没有实现 INT8 性能 baseline、compressed-W4 kernel，未运行新 GPU 实验**。数学 contract、2-ULP gate 和 OPEN runtime decisions 不变。
+本页保留仓库整理阶段的方案与当时状态。**后续 Milestone 3 已实现两种 staged INT8 策略并完成 H100 correctness**，最新事实与限制见 [验证报告](milestone3_int8_validation.md)。下文“尚未执行”等表述描述该方案形成时的状态；compressed-W4 kernel 与正式性能比较仍未实施。数学 contract、2-ULP gate 和 OPEN runtime decisions 不变。
 
 ## 分阶段 INT8，优先实现
 
