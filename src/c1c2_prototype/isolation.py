@@ -38,7 +38,7 @@ def command(runtime,submission,public,data,bootstrap):
 
 
 class Worker:
-    def __init__(self,args,log,timeout=15):
+    def __init__(self,args,log,timeout=15,*,pass_fds=()):
         self.started=time.monotonic();self.deadline=self.started+timeout
         self.args=args;self.log=Path(log);self.total_log_bytes=0
         # resource limits apply to this process tree only; no host/global changes.
@@ -46,7 +46,7 @@ class Worker:
         if not launcher:raise IsolationUnavailable('prlimit unavailable')
         self.process=subprocess.Popen([launcher,'--cpu=30','--fsize=67108864','--nofile=128','--']+args,
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-            env={'PATH':os.defpath},start_new_session=True,bufsize=0)
+            env={'PATH':os.defpath},start_new_session=True,bufsize=0,pass_fds=tuple(pass_fds))
         self.reader=threading.Thread(target=self._logs,daemon=True);self.reader.start()
         self.pending=bytearray()
 

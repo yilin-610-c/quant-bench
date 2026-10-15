@@ -27,9 +27,9 @@ def validate_gate(options, identity):
     receipt=json.loads(Path(options.receipt).read_text())
     if receipt.get('scope')!=identity:raise ValueError('precondition identity mismatch')
     required={'namespace','inputs_only','device_mapping','native_execution_policy','resource_limits'}
-    if set(receipt.get('checks',{}))!=required:raise IsolationUnavailable('incomplete GPU preconditions')
+    if not isinstance(receipt.get('checks'),dict) or set(receipt['checks'])!=required:raise IsolationUnavailable('incomplete GPU preconditions')
     for key,entry in receipt['checks'].items():
-        if entry.get('status')!='passed_review' or not entry.get('evidence'):
+        if not isinstance(entry,dict) or entry.get('status')!='passed_review' or not entry.get('evidence'):
             raise IsolationUnavailable('GPU precondition not reviewed: '+key)
         for item in entry['evidence']:
             if digest_bytes(Path(item['path']).read_bytes())!=item['sha256']:
@@ -89,14 +89,18 @@ def resource_snapshot(gpu_uuid,output=None):
     commands=[['nvidia-smi','-i',gpu_uuid,'--query-gpu=uuid,minor_number,memory.used,utilization.gpu','--format=csv,noheader,nounits'],
         ['nvidia-smi','-i',gpu_uuid,'--query-compute-apps=gpu_uuid,pid,used_gpu_memory','--format=csv,noheader,nounits']]
     records=[]
-    for argv in commands:
-        r=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=10)
-        records.append({'argv':argv,'returncode':r.returncode,'stdout':r.stdout,'stderr':r.stderr})
-    if output:write_json(output,{'records':records,'status':'raw_observation_before_validation','monotonic':time.monotonic()})
+    try:
+        for argv in commands:
+            item={'argv':argv,'returncode':None,'stdout':None,'stderr':None,'status':'query_started'};records.append(item)
+            r=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=10)
+            item.update(returncode=r.returncode,stdout=r.stdout,stderr=r.stderr,status='query_completed')
+    finally:
+        if output:write_json(output,{'records':records,'status':'raw_observation_before_validation','monotonic':time.monotonic()})
     if any(r['returncode'] for r in records):raise IsolationUnavailable('resource query unavailable')
     fields=[v.strip() for v in records[0]['stdout'].strip().split(',')]
     if len(fields)!=4 or fields[0].lower()!=gpu_uuid.lower():raise IsolationUnavailable('resource device mismatch')
-    if records[1]['stdout'].strip() or int(fields[2])>64:raise IsolationUnavailable('GPU contexts or memory not clear')
+    if records[1]['stdout'].strip() or not 0<=int(fields[2])<=64 or int(fields[1])<0 or not 0<=int(fields[3])<=100:
+        raise IsolationUnavailable('GPU contexts/memory/status not clear')
     return {'records':records,'device_minor':int(fields[1]),'clear_context_and_memory':True,
             'historical_utilization_percent':int(fields[3]),'monotonic':time.monotonic()}
 
@@ -189,10 +193,15 @@ def evaluate_gpu(fixture,snapshot,manifest,options):
         if not record['release_reported']:record['failure_category']='release_error'
         if buffers.hashes(all_names)!=before_hash:record['failure_category']='input_mutation'
     except TimeoutError:record['failure_category']='timeout'
-    except (ValueError,OSError,ProtocolError,IsolationUnavailable):
+    except (ValueError,OSError,ProtocolError,IsolationUnavailable,subprocess.SubprocessError):
         record['failure_category']=record['failure_category'] or 'isolation_unavailable'
     finally:
-        process=worker.close() if worker else None;record['process']=process
+        try:process=worker.close() if worker else None
+        except Exception:
+            process={'returncode':None,'timeout':None,'unexpected_trailing_data':None,
+                'live_observed_descendants_after_cleanup':None,'output_pipe_closed':None,'wall_seconds':None}
+            record['failure_category']=record['failure_category'] or 'run_error'
+        record['process']=process
         if process and (process['returncode'] or process['timeout'] or process['unexpected_trailing_data']
                        or process['live_observed_descendants_after_cleanup'] or not process['output_pipe_closed']):
             record['failure_category']=record['failure_category'] or 'run_error'
@@ -200,6 +209,10 @@ def evaluate_gpu(fixture,snapshot,manifest,options):
             after=resource_snapshot(options.gpu_uuid,out/'resource-after.json');write_json(out/'resource-after.json',after);clean=True
         except (ValueError,OSError,IsolationUnavailable,subprocess.SubprocessError):
             record['cleanup_status']='unresolved; ledger stays reserved; stop all GPU requests'
+        if worker and (process['returncode'] is None or process['live_observed_descendants_after_cleanup']
+                       or process['output_pipe_closed'] is not True):
+            clean=False
+            record['cleanup_status']='unresolved exit/descendants; ledger stays reserved; stop all GPU requests'
         buffers.close()
         try:verify_snapshot(snapshot,manifest)
         except ValueError:record['failure_category']='invalid_submission'
@@ -232,11 +245,15 @@ def main():
     if not a.submission or not a.fixture or not a.fixture_metadata:
         raise ValueError('explicit reviewed submission, parent fixture and metadata required')
     # Complete identity and evidence are verified before resource queries or CUDA.
-    from .submission import identity as source_identity
+    from .submission import identity as source_identity,snapshot as source_snapshot,runtime_identity
     from .fixtures import load_fixture
     manifest=source_identity(a.submission,a.entrypoint)
+    profile=json.loads(a.profile.read_text())
+    validate_gate(a,gpu_identity(manifest,runtime_identity(),profile,a.gpu_uuid))
+    frozen=a.output.with_name(a.output.name+'-reviewed-source')
+    manifest=source_snapshot(a.submission,frozen,a.entrypoint)
     fixture,_=load_fixture(a.fixture,json.loads(a.fixture_metadata.read_text()))
-    result=evaluate_gpu(fixture,a.submission,manifest,a)
+    result=evaluate_gpu(fixture,frozen,manifest,a)
     print(json.dumps({'execution_valid':result['execution_valid'],'correctness':result['correctness']}))
     return 0 if result['execution_valid'] else 1
 

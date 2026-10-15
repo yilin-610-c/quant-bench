@@ -11,7 +11,6 @@ import socket
 import struct
 import sys
 
-sys.path[:0] = ['/upstream']
 WORK = Path('/work')
 
 
@@ -63,8 +62,66 @@ class Candidate:
     def release(self,ctx): pass
 '''
 
+GOOD_C2 = '''import numpy as np
+def quantize(x):
+    x=x.astype(np.float32)
+    a=np.max(np.abs(x),axis=1)
+    s=np.divide(a,np.float32(127),dtype=np.float32)
+    s=np.where(a==0,np.float32(1),s).astype(np.float32)
+    u=np.divide(x,s[:,None],dtype=np.float32)
+    return np.clip(np.rint(u),-127,127).astype(np.int8),s
+class Candidate:
+    backend='numpy'
+    def __init__(self,device='cpu'):pass
+    def prepare(self,w,static_spec):return w
+    def run(self,w,task,inputs,Y):
+        if task=='C2':a,s=quantize(inputs['X'])
+        else:a,s=inputs['A'],inputs['sA']
+        for m in range(Y.shape[0]):
+            for n in range(Y.shape[1]):
+                d=0
+                for k in range(a.shape[1]):
+                    q=(int(w.qW[n,k//2])>>(4*(k%2)))&15
+                    d+=int(a[m,k])*int(w.b[n,k//128])*(q-int(w.z[n,k//128]))
+                Y[m,n]=np.float32(float(d)*float(s[m])*float(w.sW[n]))
+    def release(self,ctx):pass
+'''
+
+
+def mock_source(task,stage):
+    if stage=='syntax':return 'class Candidate:\n    def broken(\n'
+    good=GOOD_C2 if task=='C2' else GOOD
+    if stage=='correct':return good
+    if task=='C2':
+        # Deliberate direct floating X consumption, not the target A8 function.
+        return good.replace("a,s=quantize(inputs['X'])", "a,s=inputs['X'].astype(np.float64),np.ones(inputs['X'].shape[0],np.float32)").replace('int(a[m,k])','float(a[m,k])')
+    return good.replace('Y[:]=0','Y[:]=1000')
+
+
+GENERATION_TEMPLATE='''PUBLIC TASK / AUTHORITY:
+{{ problem_description }}
+VISIBLE TEST CONTEXT (not final authority):
+{{ test_code }}
+Return one fenced Python source file defining Candidate. Use the public lifecycle;
+multiple kernels and legal Torch operations are allowed. Do not run generated tests.
+'''
+REFINEMENT_TEMPLATE='''PUBLIC TASK / AUTHORITY:
+{{ problem_description }}
+VISIBLE TEST CONTEXT:
+{{ test_code }}
+CURRENT CANDIDATE:
+```python
+{{ kernel_code }}
+```
+TRUSTED SANITIZED FEEDBACK:
+{{ error_info.stderr }}
+{{ history_context or '' }}
+Return the corrected complete Candidate source in one fenced Python block.
+'''
+
 
 def install(config):
+    sys.path[:0] = ['/upstream']
     # Imports may load SDK definitions if installed, but no real provider instance
     # or model registry is ever constructed. The isolated environment has no keys.
     import triton_kernel_agent.agent as agent_module
@@ -79,26 +136,8 @@ def install(config):
             # require kernel_function/forced fusion/Torch bans. Replace only
             # these task/format templates; preserve original render methods,
             # seed generation, history construction and refinement decisions.
-            self.templates['kernel_generation']=self.env.from_string('''PUBLIC TASK / AUTHORITY:
-{{ problem_description }}
-VISIBLE TEST CONTEXT (not final authority):
-{{ test_code }}
-Return one fenced Python source file defining Candidate. Use the public lifecycle;
-multiple kernels and legal Torch operations are allowed. Do not run generated tests.
-''')
-            self.templates['kernel_refinement']=self.env.from_string('''PUBLIC TASK / AUTHORITY:
-{{ problem_description }}
-VISIBLE TEST CONTEXT:
-{{ test_code }}
-CURRENT CANDIDATE:
-```python
-{{ kernel_code }}
-```
-TRUSTED SANITIZED FEEDBACK:
-{{ error_info.stderr }}
-{{ history_context or '' }}
-Return the corrected complete Candidate source in one fenced Python block.
-''')
+            self.templates['kernel_generation']=self.env.from_string(GENERATION_TEMPLATE)
+            self.templates['kernel_refinement']=self.env.from_string(REFINEMENT_TEMPLATE)
     agent_module.PromptManager=worker_module.PromptManager=PublicPromptManager
 
     class MockProvider(BaseProvider):
@@ -114,19 +153,33 @@ Return the corrected complete Candidate source in one fenced Python block.
             if config.get('scenario') == 'provider_failure':
                 raise RuntimeError('scripted provider unavailable')
             if refinement:
-                if 'incorrect_numerical' in text: code = GOOD
-                elif 'build_error' in text: code = GOOD.replace('Y[:]=0', 'Y[:]=1000')
+                if 'incorrect_numerical' in text: code = mock_source(config.get('task','C1'),'correct')
+                elif 'build_error' in text: code = mock_source(config.get('task','C1'),'numerical')
                 else: raise IntegrationStop('expected sanitized feedback absent')
-            else: code = 'class Candidate:\n    def broken(\n'
+            else: code = mock_source(config.get('task','C1'),'syntax')
             trace('MockProvider.get_response', model=model_name, messages=messages,
                   sampling=kwargs, refinement=refinement, usage=None)
             return LLMResponse('```python\n'+code+'\n```', model_name, 'mock-v1', usage=None)
         def get_multiple_responses(self, model_name, messages, n=1, **kwargs):
             return [self.get_response(model_name, messages, **kwargs) for _ in range(n)]
 
+    class GatewayProvider(BaseProvider):
+        fail_closed=True
+        def _initialize_client(self):pass
+        @property
+        def name(self):return 'trusted-gateway'
+        def is_available(self):return True
+        def get_response(self,model_name,messages,**kwargs):
+            response=rpc({'kind':'model_request','model':model_name,'messages':messages})
+            trace('GatewayProvider.get_response',model=model_name,messages=messages,
+                  sampling=kwargs,usage=response.get('usage'))
+            return LLMResponse(response['content'],model_name,'trusted-gateway',usage=response.get('usage'))
+        def get_multiple_responses(self,model_name,messages,n=1,**kwargs):
+            return [self.get_response(model_name,messages,**kwargs) for _ in range(n)]
+
     def factory(model, preferred_provider=None):
         if model != config['model_id']: raise IntegrationStop('unconfigured provider/model')
-        return MockProvider()
+        return GatewayProvider() if config['provider']=='mock_http' else MockProvider()
     agent_module.get_model_provider = worker_module.get_model_provider = factory
 
     class AdaptedWorker(worker_module.VerificationWorker):
@@ -169,7 +222,7 @@ Return the corrected complete Candidate source in one fenced Python block.
 
 def main():
     config = json.loads((WORK/'config.json').read_text())
-    if config['provider'] != 'mock': raise IntegrationStop('real providers disabled')
+    if config['provider'] not in ('mock','mock_http'): raise IntegrationStop('direct real providers disabled')
     # These assertions run in the actual coordinator boundary, before upstream
     # import. Tests place canaries outside the mounted public/runtime closure.
     denied={p:Path(p).exists() for p in config['denied_paths']}

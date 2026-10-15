@@ -1,0 +1,269 @@
+{
+  "version": "milestone8-evidence-v1",
+  "baseline_commit": "cd0ae62c5d418be48d388a095024e9983a851a13",
+  "upstream": {
+    "commit": "e0647170da36ef9b059ac0bd3d60103aa4ed378b",
+    "upstream_sha256": "63a87a658af579d3e7a3ffa8ba5e3536581262c8fb1742e2d00e2c9e93b9383b",
+    "adapted_sha256": "9dd099df9b2fb7e53e15af5fa774d8ab0cff3bc1a2c07cd7a36d1068181960e3",
+    "patch_sha256": "6bc69bb69e358e234de532538866747d63dd2698ad76e49b8c1f22a543ab28ee"
+  },
+  "package_sha256": "a00244672cdb87a7ea0884de7ff41cc52dd056a028a1ce3c4f69ad5d2e27de84",
+  "evaluator_sha256": "87254f725652fa16e3f00efde18010ffb725008b7566e960651a08ab3ca18026",
+  "sdk": {
+    "openai": "2.53.0",
+    "httpx": "0.28.1",
+    "pydantic": "2.14.1"
+  },
+  "sdk_lock_sha256": "4fc29fcfd7ce99534dc05e4b093ca76b2e6bd46c97d321d2a2b6f998910093bd",
+  "validation": {
+    "cpu_pytest_passed": 361,
+    "actual_namespace_cases": 23,
+    "m6_cases": 13,
+    "m7_cases": 4,
+    "m8_cases": 6,
+    "ci_expected_namespace_skips": 23,
+    "diagnostic_records": 122,
+    "diagnostic_pass": 116,
+    "expected_rejections": 6
+  },
+  "c1_mock_regression": "actual upstream namespace pass",
+  "c2_trajectories": [
+    {
+      "provider_mode": "mock",
+      "status": "pass",
+      "actual_upstream_calls": [
+        "AdaptedWorker._log_round",
+        "AdaptedWorker._refine_kernel",
+        "AdaptedWorker.run",
+        "MockProvider.get_response",
+        "TritonKernelAgent._generate_kernel_seeds",
+        "TritonKernelAgent.generate_kernel",
+        "WorkerManager.run_verification",
+        "coordinator_boundary",
+        "trusted_feedback_consumed",
+        "worker_process"
+      ],
+      "integration_sha256": "cb12dc1fb514d393748a6d433111c67f0977291c34e2eef7cde2361f2d0ef452",
+      "attempts": [
+        {
+          "source_sha256": "e321812db442bc9dbcc346589bbd84e3608cd312e913b4eb1b5a66973693924f",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-cb12dc1fb514d393-0",
+            "task": "C2",
+            "submission_sha256": "e321812db442bc9dbcc346589bbd84e3608cd312e913b4eb1b5a66973693924f",
+            "evaluation_sha256": "033c6946c8a5e001c3829eb4e626d60c51bc429c8be30a96bf06151e5866cc1d",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "1b3394f9e381961e5d0dec7f30d5ba406d43037fdebbcbfbefc4504096c2ea66",
+          "failure_category": "build_error",
+          "cases_passed": 0,
+          "max_ulps": null,
+          "final": false
+        },
+        {
+          "source_sha256": "4c6654bdaa018c40f71905b4b61b20aac510c2620a19b63bebcddd187d7be537",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-cb12dc1fb514d393-1",
+            "task": "C2",
+            "submission_sha256": "4c6654bdaa018c40f71905b4b61b20aac510c2620a19b63bebcddd187d7be537",
+            "evaluation_sha256": "bb2915074329c751549ecc0e5de5e4052c5664d46631f13483cca5ac87343d97",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "657b6c6bab7fc6f868b35cd471abb1bc65aa7196b3f5b7fda6a9f243c0b69f69",
+          "failure_category": "incorrect_numerical",
+          "cases_passed": 0,
+          "max_ulps": 2248330,
+          "final": false
+        },
+        {
+          "source_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-cb12dc1fb514d393-2",
+            "task": "C2",
+            "submission_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+            "evaluation_sha256": "b860d9eb5dae7fc4920241613c881485591efe576b81b31cef3f41acda8e5132",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "48abd30468356cbd7cdd289373dc8f3a1a5403a0b1f4a9bf39bd25763fd1a6bc",
+          "failure_category": null,
+          "cases_passed": 3,
+          "max_ulps": 0,
+          "final": false
+        },
+        {
+          "source_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-cb12dc1fb514d393-3",
+            "task": "C2",
+            "submission_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+            "evaluation_sha256": "b860d9eb5dae7fc4920241613c881485591efe576b81b31cef3f41acda8e5132",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": true
+          },
+          "feedback_sha256": "3eb095cf00d847eb1a8be47e85d41593db124e2c4401344ebb82f9a28a59203a",
+          "failure_category": null,
+          "cases_passed": 3,
+          "max_ulps": 0,
+          "final": true
+        }
+      ]
+    },
+    {
+      "provider_mode": "mock_http",
+      "status": "pass",
+      "actual_upstream_calls": [
+        "AdaptedWorker._log_round",
+        "AdaptedWorker._refine_kernel",
+        "AdaptedWorker.run",
+        "GatewayProvider.get_response",
+        "TritonKernelAgent._generate_kernel_seeds",
+        "TritonKernelAgent.generate_kernel",
+        "WorkerManager.run_verification",
+        "coordinator_boundary",
+        "trusted_feedback_consumed",
+        "worker_process"
+      ],
+      "integration_sha256": "228e7f2737df2442182d027aa3409a7820868dab1a84ca199fb0a7421211154c",
+      "attempts": [
+        {
+          "source_sha256": "e321812db442bc9dbcc346589bbd84e3608cd312e913b4eb1b5a66973693924f",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-228e7f2737df2442-0",
+            "task": "C2",
+            "submission_sha256": "e321812db442bc9dbcc346589bbd84e3608cd312e913b4eb1b5a66973693924f",
+            "evaluation_sha256": "033c6946c8a5e001c3829eb4e626d60c51bc429c8be30a96bf06151e5866cc1d",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "b1065b385b13fa883915023e269dd657701ef16482191e0d06dbe9cb8ecaad2a",
+          "failure_category": "build_error",
+          "cases_passed": 0,
+          "max_ulps": null,
+          "final": false
+        },
+        {
+          "source_sha256": "4c6654bdaa018c40f71905b4b61b20aac510c2620a19b63bebcddd187d7be537",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-228e7f2737df2442-1",
+            "task": "C2",
+            "submission_sha256": "4c6654bdaa018c40f71905b4b61b20aac510c2620a19b63bebcddd187d7be537",
+            "evaluation_sha256": "bb2915074329c751549ecc0e5de5e4052c5664d46631f13483cca5ac87343d97",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "fc53d1b1f86bcc4cace9be5bce66656354844069c2d549cc2d62f402695f7170",
+          "failure_category": "incorrect_numerical",
+          "cases_passed": 0,
+          "max_ulps": 2248330,
+          "final": false
+        },
+        {
+          "source_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-228e7f2737df2442-2",
+            "task": "C2",
+            "submission_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+            "evaluation_sha256": "b860d9eb5dae7fc4920241613c881485591efe576b81b31cef3f41acda8e5132",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": false
+          },
+          "feedback_sha256": "acf74180e6c58568bb211d1b5b5e1e4a2bc97cb5f175d27bb14b0302af2a9f54",
+          "failure_category": null,
+          "cases_passed": 3,
+          "max_ulps": 0,
+          "final": false
+        },
+        {
+          "source_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+          "request": {
+            "version": "agent-evaluation-v2",
+            "trajectory_id": "meta-m7-run",
+            "attempt_id": "attempt-228e7f2737df2442-3",
+            "task": "C2",
+            "submission_sha256": "475c765df61af87fc2fadd000bd6590512c1d5941296cf673ece6138a3ed1546",
+            "evaluation_sha256": "b860d9eb5dae7fc4920241613c881485591efe576b81b31cef3f41acda8e5132",
+            "contract_sha256": "8724ff59539bf416dd0e5c870eee931d94cbd07100a76356c5eeb8f71c9c5189",
+            "policy_sha256": "409b8415b72667702e7dbd60269ce35fdf9ff8856971e3425893f9e425bad55c",
+            "final": true
+          },
+          "feedback_sha256": "77bc0be2800748ae1b84641f643140558e16ee9202a214066e395acf0cc0ed9e",
+          "failure_category": null,
+          "cases_passed": 3,
+          "max_ulps": 0,
+          "final": true
+        }
+      ]
+    }
+  ],
+  "credential_tests": "synthetic only; actual key never read; stdout/log/status leak checks passed",
+  "real_api_http_requests": 0,
+  "gpu_workloads_executed": 0,
+  "hpc_connected_this_milestone": false,
+  "synthetic_http_dispatches_in_qualified_c2_trajectory": 3,
+  "real_model_token_usage": {
+    "status": "not_measured",
+    "value": null
+  },
+  "actual_api_cost": {
+    "status": "not_measured",
+    "value": null
+  },
+  "preservation": {
+    "status": "pass",
+    "unchanged_baseline_tracked_files": 154,
+    "modified_existing_files": [
+      ".github/workflows/cpu.yml",
+      "src/c1c2_prototype/gpu_agent.py",
+      "src/c1c2_prototype/isolation.py",
+      "src/c1c2_prototype/meta_agent_bootstrap.py",
+      "src/c1c2_prototype/meta_integration.py"
+    ],
+    "sealed_history_entries_verified": {
+      "milestone6": 13318,
+      "milestone7": 11725
+    }
+  },
+  "retained_failed_run": "c2-http-01; parent path/identity mismatch; not numerical failure",
+  "raw_evidence": {
+    "root": "artifacts/milestone8/",
+    "sealed_regular_files": 7217,
+    "seal_sha256": "82a00b4e082f0bb68c1f4d8c3ba3526e7d432d792830ba7c34479e2027a63c91",
+    "junit_sha256": "279760431f6503ce052961fd2aebe938bdae105de34fb71cdd2dcbe447fd8382"
+  },
+  "readiness": {
+    "real_api_smoke": "CODE_TESTED_MOCK_AWAITING_EXPLICIT_PARAMETERS_COST_AND_FD_AUTHORIZATION",
+    "known_source_h100_smoke": "PREPARED_NOT_GPU_VALIDATED_REQUIRES_NEW_AUTHORIZATION",
+    "unknown_candidate_gpu_execution": "BLOCKED_POLICY_AND_ISOLATION",
+    "full_real_agent_pilot": "NO_GO"
+  },
+  "production_authorization_receipts_created": false,
+  "unit_approval_fixtures": "synthetic only, not execution permission",
+  "delivery": {
+    "base": "milestone-7-agent-integration",
+    "exact_head_ci": "see PR and private delivery receipt"
+  }
+}
