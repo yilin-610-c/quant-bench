@@ -56,7 +56,9 @@ def validate_luna_payload(config,payload):
 
 
 class GatewayError(Exception):
-    def __init__(self,category):self.category=category
+    def __init__(self,category,diagnostics=None):
+        self.category=category
+        self.diagnostics=diagnostics
 
 
 def safe_config(value):
@@ -67,6 +69,20 @@ def safe_config(value):
     if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise GatewayError('endpoint_required')
     if parsed.path.rstrip('/')!='/v1':raise GatewayError('unsupported_endpoint_path')
+    # Explicit, scope-hashed local transport only. Never inherit ambient proxy
+    # variables, accept proxy credentials, or change the authorized API origin.
+    if 'transport_proxy_url' in value:
+        try:
+            if not isinstance(value['transport_proxy_url'],str) or any(c.isspace() for c in value['transport_proxy_url']):
+                raise ValueError
+            proxy=urlsplit(value['transport_proxy_url'])
+            if (proxy.scheme!='http' or proxy.hostname not in ('127.0.0.1','::1')
+                or proxy.username is not None or proxy.password is not None
+                or proxy.path or proxy.query or proxy.fragment
+                or proxy.port is None or not 1<=proxy.port<=65535):
+                raise ValueError
+        except (TypeError,ValueError,AttributeError):
+            raise GatewayError('invalid_explicit_proxy') from None
     for key,lo,hi in [('max_output_tokens',1,4096),('max_response_bytes',1,8192),('max_requests',1,7)]:
         if type(value.get(key))!=int or not lo<=value[key]<=hi:raise GatewayError('invalid_limits')
     timeout=value.get('request_timeout_seconds')
@@ -105,7 +121,9 @@ class Gateway:
         owner=self
         self._httpx=httpx
         class Transport(httpx.BaseTransport):
-            def __init__(self):self.network=httpx.HTTPTransport(retries=0,trust_env=False) if mode=='live' else None
+            def __init__(self):
+                self.network=(httpx.HTTPTransport(retries=0,trust_env=False,
+                    proxy=owner.config.get('transport_proxy_url')) if mode=='live' else None)
             def handle_request(self,request):
                 if str(request.url)!=owner.config['base_url'].rstrip('/')+'/chat/completions':
                     raise GatewayError('endpoint_changed')
@@ -211,7 +229,18 @@ class Gateway:
             from openai import APITimeoutError,APIStatusError,APIConnectionError
             category=('api_timeout' if isinstance(exc,APITimeoutError) else 'api_rate_limit' if isinstance(exc,APIStatusError) and exc.status_code==429 else 'api_http_error' if isinstance(exc,APIStatusError)
                 else 'api_connection_error' if isinstance(exc,APIConnectionError) else 'api_response_error')
-            raise GatewayError(category) from None
+            # Fixed enums and an HTTP status only; never stringify an exception
+            # (a server/proxy message may contain the credential or other data).
+            diagnostics={}
+            if isinstance(exc,APIStatusError):diagnostics['http_status']=exc.status_code
+            cause=exc;seen=set()
+            while cause is not None and id(cause) not in seen:
+                seen.add(id(cause))
+                for cls,phase in ((self._httpx.ConnectTimeout,'connect'),(self._httpx.ReadTimeout,'read'),
+                    (self._httpx.WriteTimeout,'write'),(self._httpx.PoolTimeout,'pool')):
+                    if isinstance(cause,cls):diagnostics['timeout_phase']=phase
+                cause=cause.__cause__
+            raise GatewayError(category,diagnostics or None) from None
 
     def close(self):self.client.close()
 
@@ -256,7 +285,8 @@ def main():
     except EOFError:pass
     except Exception as exc:
         category=exc.category if isinstance(exc,GatewayError) else 'gateway_failure'
-        reply('error',category=category,http_requests=gateway.sent if gateway else 0)
+        reply('error',category=category,http_requests=gateway.sent if gateway else 0,
+            diagnostics=exc.diagnostics if isinstance(exc,GatewayError) else None)
     finally:
         if gateway:
             try:gateway.close()

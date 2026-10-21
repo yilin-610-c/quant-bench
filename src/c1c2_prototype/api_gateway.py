@@ -115,8 +115,15 @@ class GatewayClient:
         self.worker.send({'token':self.token,'kind':'query','messages':messages})
         message=self.worker.receive(self.token)
         if message.get('status')!='response':
+            raw=message.get('diagnostics');diagnostics={}
+            if isinstance(raw,dict):
+                if raw.get('timeout_phase') in ('connect','read','write','pool'):
+                    diagnostics['timeout_phase']=raw['timeout_phase']
+                if type(raw.get('http_status'))==int and 100<=raw['http_status']<=599:
+                    diagnostics['http_status']=raw['http_status']
             self.responses.append({'failure_category':message.get('category','gateway_protocol_error'),
-                'http_requests':message.get('http_requests'),'scope':self.mode})
+                'http_requests':message.get('http_requests'),'scope':self.mode,
+                'diagnostics':diagnostics or None})
             write_json(self.output/'responses.json',self.responses)
             raise RuntimeError('gateway request failed; no fallback')
         result=message['result'];self.responses.append(result)
