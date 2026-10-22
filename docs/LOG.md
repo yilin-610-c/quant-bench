@@ -6,3 +6,9 @@
 - 结果文件：`artifacts/h100_smoke_preflight_fixes/20261022T054558Z/`；简报见 `reports/h100_smoke_preflight_fixes.md`。
 - 问题与决定：旧工具不能禁止嵌套 user namespace，兼容模式只用于已审核源码；不把本地测试当远端 GPU 验收。首次假 runtime 路径失败原样保留。
 - 下一步：review Draft PR，单独确认 GPU7 上的执行范围后先验证远端导入/设备，再执行已审核 C1/C2；本轮未连接 HPC 或运行 GPU/Agent/API。
+
+## 2026-10-22  方向调整：计划、规则与任务书（Claude）
+- 做了什么：审阅仓库与 PR #7；新增 `AGENTS.md`、`docs/PLAN.md`、`docs/primer_zh.md`、`docs/tasks/T01–T05`；给旧分支打 `archive/*` tag，main 本地快进到 0df8ca5。
+- 结果/数字：CPU 测试 424 passed / 35 skipped；本机 4060 上 C2 M=1：激活量化约 115 μs（launch 开销为主），triton_w4 kernel 约 225 μs，带宽下界约 34 μs；只改 tile 配置约快 1.4 倍。
+- 问题与决定：定位为诊断型 benchmark；bwrap/API 网关/账本等基础设施从 main 移除（T01），旧代码保存在 `archive/pre-cleanup`；ATReX 通过 SOL-ExecBench 格式接入（T05）。
+- 下一步：用户执行工作区整理和 git 远端脚本；Codex 从 T01 开始。
