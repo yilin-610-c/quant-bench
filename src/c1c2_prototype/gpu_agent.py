@@ -13,6 +13,7 @@ import stat
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from .spec import ROOT,PACKAGE,digest_bytes,digest_json
 from .results import write_json
 from .isolation import IsolationUnavailable
@@ -46,47 +47,53 @@ def gpu_identity(manifest,runtime,profile,gpu_uuid):
     value={'source_sha256':manifest['sha256'],'contract_sha256':digest_bytes(CONTRACT.read_bytes()),
         'policy_sha256':digest_json(POLICY),'evaluator_sha256':evaluator_identity(),
         'profile_sha256':digest_json(profile),'runtime_sha256':runtime['sha256'],'gpu_uuid':gpu_uuid,
-        'isolation_adapter_sha256':digest_bytes((PACKAGE/'gpu_agent_bootstrap.py').read_bytes())}
+        'isolation_adapter_sha256':digest_bytes((PACKAGE/'gpu_agent_bootstrap.py').read_bytes()),
+        'namespace_planner_sha256':digest_bytes((PACKAGE/'gpu_namespace.py').read_bytes())}
     return dict(value,sha256=digest_json(value))
 
 
 def namespace_command(manifest, runtime, submission, public, data, gpu_uuid):
-    """Exact device nodes and reviewed runtime mounts; no wildcard /dev bind."""
-    import shutil
-    bwrap=shutil.which('bwrap')
-    if not bwrap:raise IsolationUnavailable('bubblewrap absent; no fallback')
+    """Exact device nodes; shared layout is also exercised by CPU-only probes."""
+    from .gpu_namespace import namespace_plan
     selected=manifest['device_node']
     if not re.fullmatch(r'/dev/nvidia[0-9]+',selected):raise ValueError('one physical GPU node required')
     nodes=[selected,'/dev/nvidiactl','/dev/nvidia-uvm']
     for p in nodes:
         if not stat.S_ISCHR(Path(p).stat().st_mode):raise IsolationUnavailable('GPU device node unavailable')
-    libs=manifest['driver_libraries']
-    if not libs or any(not Path(p).is_absolute() or not Path(p).is_file() for p in libs):
-        raise IsolationUnavailable('explicit driver library closure required')
-    args=[bwrap,'--unshare-all','--unshare-user','--disable-userns','--die-with-parent','--new-session','--cap-drop','ALL',
-        '--ro-bind','/usr','/usr','--symlink','usr/lib','/lib','--symlink','usr/lib64','/lib64',
-        '--ro-bind',str(Path(runtime).resolve()),'/opt/runtime',
-        '--ro-bind',str(Path(submission).resolve()),'/submission','--ro-bind',str(Path(public).resolve()),'/public',
-        '--ro-bind',str(PACKAGE/'gpu_agent_bootstrap.py'),'/bootstrap.py','--bind',str(Path(data).resolve()),'/data',
-        '--proc','/proc','--dev','/dev','--tmpfs','/tmp','--dir','/driver']
-    for p in nodes:args+=['--dev-bind',p,p]
-    for p in libs:args+=['--ro-bind',str(Path(p).resolve()),'/driver/'+Path(p).name]
-    # Runtime mount closure is operator reviewed. Reject broad host filesystem
-    # mounts: adding /home or the research checkout would expose hidden content.
-    for mount in manifest.get('runtime_mounts',[]):
-        p=Path(mount).resolve()
-        if p in (Path('/'),Path('/home'),ROOT) or not p.is_dir():raise ValueError('unsafe runtime mount')
-        if ROOT.is_relative_to(p) or p.is_relative_to(ROOT):raise ValueError('runtime mount exposes research checkout')
-        args+=['--ro-bind',str(p),str(p)]
-    args+=['--clearenv','--setenv','PATH','/opt/runtime/bin:/usr/bin','--setenv','HOME','/tmp',
-        '--setenv','CUDA_VISIBLE_DEVICES',gpu_uuid,'--setenv','LD_LIBRARY_PATH','/driver',
-        '--setenv','PYTHONDONTWRITEBYTECODE','1','--chdir','/submission','--','/opt/runtime/bin/python','-I','/bootstrap.py']
-    return args
+    plan=namespace_plan(manifest,runtime,submission,public,data,PACKAGE/'gpu_agent_bootstrap.py',
+                        gpu_uuid=gpu_uuid,device_nodes=nodes)
+    return plan['argv']
+
+
+def parse_resource_xml(raw, gpu_uuid, processes):
+    """Pure parser for the observed -q -x format; missing/N/A is never idle."""
+    try:
+        root=ET.fromstring(raw)
+        gpus=root.findall('gpu')
+        if root.tag!='nvidia_smi_log' or len(gpus)!=1:raise ValueError('one targeted GPU required')
+        gpu=gpus[0]
+        if (gpu.findtext('uuid') or '').lower()!=gpu_uuid.lower():raise ValueError('device mismatch')
+        if 'H100' not in (gpu.findtext('product_name') or ''):raise ValueError('H100 required')
+        def integer(path,suffix=''):
+            text=(gpu.findtext(path) or '').strip()
+            match=re.fullmatch(r'(\d+)'+(r'\s+'+re.escape(suffix) if suffix else ''),text)
+            if not match:raise ValueError('unknown device field')
+            return int(match.group(1))
+        minor=integer('minor_number');memory=integer('fb_memory_usage/used','MiB')
+        utilization=integer('utilization/gpu_util','%')
+        xml_processes=gpu.find('processes')
+        if (xml_processes is None or list(xml_processes) or (xml_processes.text or '').strip()
+            or processes.strip() or not 0<=memory<=64 or not 0<=utilization<=100):
+            raise ValueError('GPU contexts/memory/status not clear')
+        return {'device_minor':minor,'memory_used_MiB':memory,'clear_context_and_memory':True,
+                'historical_utilization_percent':utilization,'mapping_source':'targeted nvidia-smi -q -x'}
+    except (ET.ParseError,TypeError,ValueError,AttributeError) as exc:
+        raise IsolationUnavailable('invalid or non-clear targeted GPU resource evidence') from exc
 
 
 def resource_snapshot(gpu_uuid,output=None):
     """Read-only targeted NVML CLI evidence, never an allocation or card search."""
-    commands=[['nvidia-smi','-i',gpu_uuid,'--query-gpu=uuid,minor_number,memory.used,utilization.gpu','--format=csv,noheader,nounits'],
+    commands=[['nvidia-smi','-i',gpu_uuid,'-q','-x'],
         ['nvidia-smi','-i',gpu_uuid,'--query-compute-apps=gpu_uuid,pid,used_gpu_memory','--format=csv,noheader,nounits']]
     records=[]
     try:
@@ -97,12 +104,8 @@ def resource_snapshot(gpu_uuid,output=None):
     finally:
         if output:write_json(output,{'records':records,'status':'raw_observation_before_validation','monotonic':time.monotonic()})
     if any(r['returncode'] for r in records):raise IsolationUnavailable('resource query unavailable')
-    fields=[v.strip() for v in records[0]['stdout'].strip().split(',')]
-    if len(fields)!=4 or fields[0].lower()!=gpu_uuid.lower():raise IsolationUnavailable('resource device mismatch')
-    if records[1]['stdout'].strip() or not 0<=int(fields[2])<=64 or int(fields[1])<0 or not 0<=int(fields[3])<=100:
-        raise IsolationUnavailable('GPU contexts/memory/status not clear')
-    return {'records':records,'device_minor':int(fields[1]),'clear_context_and_memory':True,
-            'historical_utilization_percent':int(fields[3]),'monotonic':time.monotonic()}
+    parsed=parse_resource_xml(records[0]['stdout'],gpu_uuid,records[1]['stdout'])
+    return dict(parsed,records=records,monotonic=time.monotonic())
 
 
 def evaluate_gpu(fixture,snapshot,manifest,options):
@@ -161,9 +164,11 @@ def evaluate_gpu(fixture,snapshot,manifest,options):
         # do not grant a fresh full timeout after that setup.
         timeout-=time.monotonic()-start
         if timeout<=0:raise TimeoutError('prelaunch budget exhausted')
-        worker=Worker(command,out/'worker.stderr.log',timeout=timeout)
+        worker=Worker(command,out/'worker.stderr.log',timeout=timeout,pass_fds=())
         write_json(out/'invocation.json',{'argv':worker.process.args,'allocation_note':options.allocation_note,
-            'device_manifest_sha256':digest_json(device_manifest),'identity':identity})
+            'device_manifest_sha256':digest_json(device_manifest),'identity':identity,
+            'namespace_policy':device_manifest.get('bwrap_policy','modern-v1'),
+            'candidate_scope':'known_reviewed_source_only','gpu_environment_validated_by_this_record':False})
         worker.send({'kind':'prepare','token':token,'entrypoint':manifest['entrypoint'],
             'task':fixture.task,'gpu_uuid':options.gpu_uuid,'weight':desc,
             'static_spec':{'M':targets[0].shape[0],'N':fixture.weight.n,'K':fixture.weight.k,'G':128}})
