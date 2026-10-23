@@ -35,7 +35,7 @@
 ## 2026-10-23  PR #10 修复计时、缓存与 hidden 研究记录
 - 做了什么：性能输入预置、循环内仅排队 run/事件/输出快照与清 L2，stop 后再同步；设备预热 200 ms，新增 stream_escape 与空调用校准。性能每次 FP64/4-ULP 筛查，随机 3 次加最后一次精确 2-ULP，父进程按源码版本缓存答案并提前生成。
 - 做了什么：hidden JSON 保留 seed、逐用例细节及完整报错，只在 feedback 隐藏/截断；子进程运行包不包含 tasks，公开类型移至 qkbench.types，动态 importlib 导入 reference 被拒绝。合同、reference、oracle、fixture 与正确性阶段 2-ULP 不变。
-- 结果/数字：完整 CUDA 可用测试 210 passed（`results/t02-review/pytest-final.log`）；长报错保存补测通过（`raw-error-regression.log`）；四 baseline × C1/C2 × dev/hidden 共 16 组、260 个用例通过（`results/t02-review/matrix.json`）。
+- 结果/数字：完整 CUDA 可用测试 210 passed（`results/t02-review/pytest-final.log`）；长报错保存补测通过（`results/t02-review/raw-error-regression.log`）；四 baseline × C1/C2 × dev/hidden 共 16 组、260 个用例通过（`results/t02-review/matrix.json`）。
 - 结果/数字：干净代码提交 eb3b5dc 的 C2 dev CLI 总耗时 20.94 秒（缓存命中），24 用例及两组各 60 次稳态全部通过；首次建缓存的评测内部耗时 29.85 秒，不含 Python 启动。环境、原始样本、校准值及路径由结果自动汇总至 `results/t02-review/acceptance.json`。
 - 问题与决定：results/.cache 也只供研究者，不能置于 agent 可读目录；GPU 预热排除初始升频干扰，稳态墙钟逐调用指标为 null；PyTorch/CPU 兜底政策、memory.py 接线与更多未见 shape 记录在 DECISIONS，留待后续任务。
 - 下一步：更新同分支 PR #10，请用户复审；不合并。

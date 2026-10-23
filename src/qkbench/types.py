@@ -24,4 +24,3 @@ class Weight:
 
 class UnsupportedBackend(RuntimeError):
     """A legal task input may exceed a particular candidate backend's support."""
-
