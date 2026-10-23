@@ -1,11 +1,11 @@
 from fractions import Fraction
 import numpy as np
 import pytest
-from c1c2_prototype import oracle, reference
-from c1c2_prototype.fixtures import (SHAPES, SEEDS, random_pair, group_witness, zero_witness,
+from qkbench.tasks.c1c2 import oracle, reference
+from qkbench.tasks.c1c2.fixtures import (SHAPES, SEEDS, random_pair, group_witness, zero_witness,
     a8_witness, boundary_witness, insensitive_control, weight_from_codes)
-from c1c2_prototype.runner import verified_expectations
-from c1c2_prototype.spec import InvalidInput, validate_inputs
+from qkbench.tasks.c1c2.expectations import verified_expectations
+from qkbench.tasks.c1c2.spec import InvalidInput, validate_inputs
 
 
 @pytest.mark.parametrize("shape", SHAPES)

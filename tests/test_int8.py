@@ -1,14 +1,15 @@
 import numpy as np
 import pytest
 import torch
-from c1c2_prototype import int8_ops,oracle
-from c1c2_prototype.int8_candidate import OnlineInt8,ExpandedInt8
-from c1c2_prototype.int8_cases import positive_cases,lifecycle_cases,extra_witness_cases
-from c1c2_prototype.worker import execute_job,stage_weight,update_inputs,output_buffer,snapshot
-from c1c2_prototype.runner import fixture_job,verified_expectations
-from c1c2_prototype.fixtures import boundary_witness,weight_from_codes,Fixture,group_witness
-from c1c2_prototype.measurement import inventory_metric
-from c1c2_prototype.spec import UnsupportedBackend
+from qkbench.baselines.c1c2 import int8_ops
+from qkbench.tasks.c1c2 import oracle
+from qkbench.baselines.c1c2.int8_candidate import OnlineInt8,ExpandedInt8
+from qkbench.tasks.c1c2.int8_cases import positive_cases,lifecycle_cases,extra_witness_cases
+from tests.support import execute_job,stage_weight,update_inputs,output_buffer,snapshot,fixture_job
+from qkbench.tasks.c1c2.expectations import verified_expectations
+from qkbench.tasks.c1c2.fixtures import boundary_witness,weight_from_codes,Fixture,group_witness
+from qkbench.harness.memory import inventory_metric
+from qkbench.tasks.c1c2.spec import UnsupportedBackend
 
 
 def test_new_cases_all_match_independent_oracle_without_modifying_old_fixtures():
@@ -118,16 +119,6 @@ def test_no_float_gemm_fallback_and_int32_guard(monkeypatch):
     int8_ops.check_accumulation_bound(132096)
     with pytest.raises(UnsupportedBackend):int8_ops.check_accumulation_bound(132224)
     with pytest.raises(UnsupportedBackend):int8_ops.integer_gemm(a.float(),b)
-
-
-def test_gpu_uuid_format_preserves_identity():
-    from c1c2_prototype.environment import same_gpu_uuid
-    bare='00000000-0000-0000-0000-000000000001'
-    assert same_gpu_uuid(bare,'GPU-'+bare)
-    assert same_gpu_uuid('GPU-'+bare,bare)
-    assert not same_gpu_uuid(bare,'00000000-0000-0000-0000-000000000002')
-    assert not same_gpu_uuid('unknown','unknown')
-    assert not same_gpu_uuid(None,bare)
 
 
 class FailingOnline(OnlineInt8):

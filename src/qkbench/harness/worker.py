@@ -1,0 +1,127 @@
+"""Trusted execution loop. No task data generators, checker or expected outputs."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import traceback
+import numpy as np
+import torch
+from .timing import Timer
+
+
+def snapshot(arrays):
+    result = {}
+    for name, tensor in arrays.items():
+        data = tensor.detach().cpu().numpy()
+        result[name] = hashlib.sha256(str(data.dtype).encode()+str(data.shape).encode()+data.tobytes()).hexdigest()
+    return result
+
+
+def changed(before, after):
+    return sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+
+
+class Worker:
+    def __init__(self, device):
+        self.device = device
+        self.module = self.ctx = None
+        self.weights = self.inputs = None
+        self.timer = Timer(device)
+        torch.set_num_threads(1)
+
+    def prepare(self, request):
+        if self.module is None:
+            spec = importlib.util.spec_from_file_location('solution', Path('solution.py').resolve())
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+            for name in ('prepare', 'run', 'release'):
+                if not callable(getattr(module, name, None)):
+                    raise ValueError(f'Solution needs callable {name}')
+            self.module = module
+        self.timer = Timer(self.device, request['measure'])
+        with np.load('weights.npz', allow_pickle=False) as arrays:
+            self.weights = {k: torch.tensor(arrays[k], device=self.device) for k in arrays.files}
+        self.weight_before = snapshot(self.weights)
+        self.inputs = None
+        self.static = request['static_spec']
+        self.ctx, sample = self.timer.call(lambda: self.module.prepare(self.weights, self.static))
+        mutations = changed(self.weight_before, snapshot(self.weights))
+        return {'ok': True, 'timing': sample, 'mutations': mutations,
+                'device_warmup_ms': self.timer.device_warmup_ms,
+                'flush_bytes': self.timer.flush.numel() if self.timer.flush is not None else 0}
+
+    def run(self, request):
+        with np.load('inputs.npz', allow_pickle=False) as values:
+            if self.inputs is None:
+                self.inputs = {k: torch.empty(values[k].shape, dtype=torch.from_numpy(values[k]).dtype,
+                                               device=self.device) for k in values.files}
+            for k in values.files:
+                self.inputs[k].copy_(torch.from_numpy(values[k]))
+        before = snapshot(self.inputs)
+        out = torch.full(self.static['output_shape'], float('nan'), dtype=getattr(torch, self.static['output_dtype']),
+                         device=self.device)
+        _, sample = self.timer.call(lambda: self.module.run(self.ctx, self.inputs, out), request['evict'])
+        mutations = changed(self.weight_before, snapshot(self.weights))
+        mutations += changed(before, snapshot(self.inputs))
+        np.save('output.npy', out.detach().cpu().numpy(), allow_pickle=False)
+        Path('inputs.npz').unlink()
+        return {'ok': True, 'timing': sample, 'mutations': mutations,
+                'input_identities': {k: v.data_ptr() for k, v in self.inputs.items()}}
+
+    def release(self, request):
+        if self.module is not None:
+            self.module.release(self.ctx)
+            self.timer.sync()
+        self.ctx = self.inputs = self.weights = None
+        return {'ok': True}
+
+    def batch(self, request):
+        # Inputs arrive only after prepare; stage/hash/allocate everything now.
+        with np.load('batch.npz', allow_pickle=False) as values:
+            inputs = [{k: torch.tensor(values[f'{i}/{k}'], device=self.device)
+                       for k in request['keys']} for i in range(request['count'])]
+        before = [snapshot(values) for values in inputs]
+        outputs = [torch.full(self.static['output_shape'], float('nan'),
+                              dtype=getattr(torch, self.static['output_dtype']), device=self.device)
+                   for _ in inputs]
+        samples, captures, empty = self.timer.batch(
+            lambda values, out: self.module.run(self.ctx, values, out), inputs, outputs, request['warmup'])
+        # All diagnostics and output serialization follow the entire timing loop.
+        weight_changes = changed(self.weight_before, snapshot(self.weights))
+        checks, arrays = [], {}
+        for i, (values, out, capture) in enumerate(zip(inputs, outputs, captures, strict=True)):
+            final = out.detach().cpu().numpy()
+            early = capture.numpy()
+            checks.append({'mutations': weight_changes + changed(before[i], snapshot(values)),
+                           'stream_escape': self.timer.cuda and (bool(np.isnan(early).any())
+                               or not np.array_equal(early, final, equal_nan=True)),
+                           'input_identities': {k: v.data_ptr() for k, v in values.items()}})
+            arrays[str(i)] = final
+        np.savez('outputs.npz', **arrays)
+        Path('batch.npz').unlink()
+        return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty}
+
+
+def main():
+    control = sys.stdout
+    sys.stdout = sys.stderr  # Candidate prints are diagnostics, never protocol messages.
+    worker = None
+    for line in sys.stdin:
+        request = json.loads(line)
+        action = request['action']
+        try:
+            if worker is None:
+                worker = Worker(sys.argv[1])
+            response = getattr(worker, action)(request)
+        except Exception as exc:
+            build = (action == 'prepare' or isinstance(exc, (SyntaxError, ImportError))
+                     or type(exc).__module__.startswith('triton.compiler.'))
+            response = {'ok': False, 'failure_category': 'build_error' if build else 'runtime_error',
+                        'error': traceback.format_exc()}
+        control.write(json.dumps(response)+'\n'); control.flush()
+
+
+if __name__ == '__main__':
+    main()

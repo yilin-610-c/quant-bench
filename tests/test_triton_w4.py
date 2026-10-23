@@ -4,22 +4,22 @@ import sys
 from types import SimpleNamespace
 import pytest
 import torch
-from c1c2_prototype.spec import ROOT, UnsupportedBackend
-from c1c2_prototype.triton_w4_candidate import TritonW4, check_shape
-from c1c2_prototype.measurement import inventory_metric
-from c1c2_prototype.fixtures import random_pair
+from qkbench.tasks.c1c2.spec import ROOT, UnsupportedBackend
+from qkbench.baselines.c1c2.triton_w4_candidate import TritonW4, check_shape
+from qkbench.harness.memory import inventory_metric
+from qkbench.tasks.c1c2.fixtures import random_pair
 
 
 def test_cpu_candidate_rejection_does_not_import_triton():
     script="""
 import sys
-from c1c2_prototype.candidates import load_candidate
-from c1c2_prototype.spec import UnsupportedBackend
+from qkbench.baselines.c1c2.triton_w4_candidate import TritonW4
+from qkbench.tasks.c1c2.spec import UnsupportedBackend
 sys.modules['triton']=None
-try:load_candidate('triton_w4','cpu')
+try:TritonW4('cpu')
 except UnsupportedBackend:pass
 else:raise AssertionError('No CPU fallback allowed')
-assert 'c1c2_prototype.triton_w4_kernel' not in sys.modules
+assert 'qkbench.baselines.c1c2.triton_w4_kernel' not in sys.modules
 """
     subprocess.run([sys.executable,'-c',script],env=dict(os.environ,PYTHONPATH=str(ROOT/'src'),CUDA_VISIBLE_DEVICES=''),check=True)
 
@@ -42,8 +42,8 @@ def test_prepare_only_borrows_weights_and_compiles_static_descriptors(monkeypatc
         def warmup(self,*args,**kwargs):seen.append((args,kwargs));return compiled
     monkeypatch.setitem(sys.modules,'triton',SimpleNamespace(__version__='3.6.0'))
     monkeypatch.setitem(sys.modules,'triton.runtime.jit',SimpleNamespace(MockTensor=MockTensor))
-    monkeypatch.setitem(sys.modules,'c1c2_prototype.triton_w4_kernel',SimpleNamespace(packed_w4_dot=Kernel()))
-    from c1c2_prototype.spec import Weight
+    monkeypatch.setitem(sys.modules,'qkbench.baselines.c1c2.triton_w4_kernel',SimpleNamespace(packed_w4_dot=Kernel()))
+    from qkbench.tasks.c1c2.spec import Weight
     f=random_pair((17,33,384),0)[0];w=Weight(*(torch.as_tensor(v) for v in f.weight.arrays().values()))
     c=TritonW4();ctx=c.prepare(w,{'M':17,'N':33,'K':384})
     assert all(ctx[k] is v for k,v in w.arrays().items())

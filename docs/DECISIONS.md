@@ -4,3 +4,28 @@
 - 决定：默认保留现代参数；显式兼容模式用外层 `env -i` 清空环境，保持 user/PID/network namespace，记录旧版不能禁止嵌套 user namespace 的限制。
 - 原因：复用现有执行入口适配已有工具，不安装系统依赖，不改变数学计算；此次验收仅覆盖已审核源码，不能替代未来未知代码的运行政策。
 - 范围：本地 CPU 导入测试与命令构造；远端设备、driver、清理及计量仍需实际验证。
+
+## 2026-10-23  通用提交与父进程判定
+- 决定：qkbench 使用单文件的 prepare/run/release 接口，父进程持有 expected；子进程只执行、采样和导出输出，判定由父进程完成。
+- 原因：支持多题目和多来源提交，避免把答案与候选放在同一输入文件；只采用超时、临时目录及凭据清理，不添加容器隔离。
+- 范围：数值合同与 2-ULP 不变；旧 worker/result schema 和 pilot 协议由新接口替代，历史材料从归档 tag 查询。
+
+## 2026-10-23  清缓存计时与最小 SOL
+- 决定：5 次 warmup、60 次样本，每次新激活、计时前写入 2×L2；CUDA 停止事件前同步所有 stream，prepare/first run 单列。
+- 原因：排除暖 L2 和异步未完成导致的虚假加速；同步也会引入开销，计时口径在结果中自动记录。
+- 范围：T02 实现 max(bytes/带宽, 2MNK/稠密 INT8 峰值)，0.8×下界以下不可计分；设备参数是理论峰值而非实测持续吞吐，T03 负责后续分析与优化。
+
+## 2026-10-23  正确性与性能 workload 的 oracle 成本
+- 决定：小型 dev/hidden 正确性用例完整交叉验证 reference/oracle；4096×4096 性能 workload 每次比较完整 reference 输出，并用独立 oracle 核对随机至多 2 行×4 列。
+- 原因：Python 标量 oracle 的完整大矩阵点积成本过高；抽样只限制大 workload 的独立交叉验证范围，不减少候选输出比较范围或放宽容差。
+- 范围：hidden 使用新 seed 和不同 shape，返回 JSON 与反馈均只给汇总；四个 baseline 的旧版本限制替换为当前环境实际验证，Torch FP64 的 C2 量化复用正确的 tensor/tensor 除法。
+
+## 2026-10-23  PR #10：连续计时与性能答案缓存（替代上述计时口径）
+- 决定：正确性和性能分阶段；性能输入预置，stop 在 run 返回后立即记录，随后排队拷回输出，循环后同步/检查；记录空调用校准和 stream_escape；first run 后清缓存预热设备 200 ms，避免初始升频污染稳态。
+- 原因：停止事件前同步、逐次 IPC/hash 的空闲会放大计时并让 GPU 降频；排队快照与最终输出比较可发现未加入当前 stream 的工作。
+- 范围：性能每次 FP64/4-ULP 筛查，随机 3 次及最后一次精确 2-ULP；按 task/seed/shape/reference hash 等缓存答案与随机下标。正确性合同、reference、oracle 和全部用例的 2-ULP 不变。
+
+## 2026-10-23  PR #10：研究记录和 agent 反馈分离
+- 决定：hidden 的 seed、逐用例细节和错误完整保存；仅 feedback 隐藏细节。results 及缓存必须在 agent 读不到的位置。
+- 原因：研究者需要失败分类和复现；子进程运行包不包含 tasks，公开 Weight/UnsupportedBackend 移到 qkbench.types，避免 baseline 依赖题目实现。
+- 待定：PyTorch/CPU 兜底政策由用户后续决定；T03 接入或删除当前未接入评测的 memory.py；后续扩大 hidden 未见 shape 覆盖。

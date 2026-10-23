@@ -1,0 +1,32 @@
+# Harness v1 使用说明
+
+在仓库根目录设置 `PYTHONPATH=src`，使用已有 Python 环境：
+
+```bash
+python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
+python -m qkbench.harness.evaluate --task c1 --solution src/qkbench/baselines/c1c2/torch_fp64.py --split hidden --device cpu --no-timing
+```
+
+Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, timeout=120, measure=True, output_dir="results")`；task 可为 c1/c2 或实现 Task 接口的对象。CPU 不跑 GPU workload。hidden 默认现场随机 seed，也可显式传 seed 复现。
+提交导出 `prepare(weights, static_spec)`、`run(ctx, inputs, out)`、`release(ctx)`；输入是目标设备上的 tensor 字典，run 写满 out。题面和模板在 `src/qkbench/tasks/`。
+
+父进程保留答案；子进程在 prepare 后才收到激活，使用环境变量白名单、临时目录和超时进程组清理。子进程的独立运行包只含 worker/timing、公开数据类型和 baseline，不含 tasks 或父进程评测器，直接及 importlib 动态导入 reference/oracle 均失败。这是常见误用缓解，不是文件系统隔离。
+失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing。父进程 oracle 分歧直接报错。
+
+每次运行生成 `results/<时间>/result.json` 和 `feedback.txt`：
+
+| 字段 | 含义 |
+|---|---|
+| task / split / seed / environment | 任务、分区、复现 seed、commit/dirty、GPU/驱动和软件版本 |
+| summary / elapsed_seconds | 通过状态、用例数、失败类别计数、评测耗时 |
+| cases | dev **和 hidden** 的名称、tags、shape、逐调用检查、报错、prepare/first_run |
+| workloads | 检查结果、原始 GPU 样本、median/IQR、calibration_empty_call_us、SOL、score_eligible |
+| workloads[].verification | 缓存命中、源码版本、精确检查的调用下标和两档检查口径 |
+
+**result.json、API 返回值和 CLI JSON 是研究者的完整记录；只有 feedback.txt / feedback(result, level) 给 agent。** hidden 原始记录保留 seed、逐用例细节及错误，反馈只给汇总。`results/`（包括 `.cache/`）不能放在 agent 能读取的位置；部署 agent 时应通过 `--output` 指向研究者私有目录，不能把 CLI JSON 直接交给 agent。
+
+正确性阶段保持全部 reference/oracle 精确核验和 2-ULP（FP32 相邻可表示数之间的步数）检查。性能默认 M∈{1,64}、N=K=4096：预先在 worker 准备所有输入、NaN 输出和 hash；first run 单列，之后写 L2 缓冲区预热设备至少 200 ms（device_warmup_ms），再执行 5 次 warmup、60 次稳态。循环内每轮清 2×L2，用当前 stream 的 start/run/stop 事件计时；stop 后立即排队拷回主机，循环后同步并与最终输出比较，NaN 或不一致记 stream_escape。正确等待当前 stream 的旁路工作可通过；IO/hash/输出检查都在循环外。记录一次空调用作为测量下限；稳态逐调用墙钟时间为 null，避免把排队时间误当执行时间。IQR 为第 75 与第 25 百分位之差。
+性能每次输出做有限值及 FP64 向量化结果的 4-ULP 筛查；随机 3 次加最后一次另做精确 2-ULP 检查，其答案仍用独立 oracle 抽样交叉验证。答案按 task/seed/shape/reference 源码 hash 缓存至输出根目录 `.cache/`，还纳入调用数和生成器版本；命中后复用完整输入与答案，随机精确下标随该缓存保留；父进程后台生成与正确性阶段重叠，计时前全部等待完成，避免 CPU 争用。dev seed 固定，重复评测可复用；正确性阶段不使用此放宽筛查。
+SOL 为 max(外部字节数/带宽, 2MNK/稠密 INT8 峰值)，参数来源见 `devices.json`；低于 0.8×下界不计分。未知设备/CPU 的 GPU 指标为 null。
+
+standard 反馈展示 dev 名称、shape、最大 ULP、误差行列、截断报错和计时；minimal 只给状态和失败类别。hidden 两档都过滤名称、shape、seed、输出和报错细节。

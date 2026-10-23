@@ -21,3 +21,5 @@ build/
 dist/
 .coverage
 htmlcov/
+
+/results/

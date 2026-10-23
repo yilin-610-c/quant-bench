@@ -1,0 +1,19 @@
+"""C1/C2 module-level solution interface."""
+from qkbench.baselines.c1c2.triton_w4_candidate import TritonW4
+from qkbench.types import Weight
+
+
+def prepare(weights, static_spec):
+    candidate = TritonW4(device=weights['qW'].device.type)
+    state = candidate.prepare(Weight(**weights), static_spec)
+    return candidate, state, static_spec['task_id'].upper()
+
+
+def run(ctx, inputs, out):
+    candidate, state, task = ctx
+    candidate.run(state, task, inputs, out)
+
+
+def release(ctx):
+    if ctx is not None:
+        ctx[0].release(ctx[1])

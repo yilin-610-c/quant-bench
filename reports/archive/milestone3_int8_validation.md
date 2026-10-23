@@ -6,7 +6,7 @@
 
 从 GitHub main `e5cba20adc37291f0d5c3a85f91af3cbe6a365ef` 的干净状态创建 `milestone-3-int8-baseline`。起点的 [CPU CI 成功](https://github.com/yilin-610-c/quant-bench/actions/runs/38673402335)；本分支的新增改动完成下述实际测试，不将起点 CI 当作新分支 CI。contract、S1–S5、固定 2-ULP policy、oracle、reference、既有 fixtures、FP64 Torch candidate 与历史 evidence 清单均保持原 hash。
 
-新增 [共享计算模块](../../src/c1c2_prototype/int8_ops.py) 和 [两个 candidate](../../src/c1c2_prototype/int8_candidate.py)：
+新增 [共享计算模块](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/int8_ops.py) 和 [两个 candidate](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/int8_candidate.py)：
 
 | 路径 | prepare | 每次 run |
 |---|---|---|
