@@ -25,13 +25,13 @@ def test_dynamic_reference_import_cannot_see_parent_package(tmp_path):
 
 
 def test_hidden_raw_results_survive_and_feedback_redacts(tmp_path):
-    p = solution(tmp_path, 'raise RuntimeError("private-error-secret")')
+    p = solution(tmp_path, 'raise RuntimeError("private-error-secret" + "x"*3000)')
     result = evaluate('c1', p, 'hidden', 'cpu', seed=73917, output_dir=tmp_path, measure=False)
     saved = json.loads(Path(result['result_path']).read_text())
     assert saved['seed'] == 73917 and saved['cases']
     case = saved['cases'][0]
     assert case['name'] and case['shape'] and case['tags']
-    assert 'private-error-secret' in case['error']
+    assert 'private-error-secret' in case['error'] and 'x'*3000 in case['error']
     for text in (feedback(saved), feedback(saved, 'minimal'), Path(result['result_path']).with_name('feedback.txt').read_text()):
         for detail in ('73917', case['name'], str(case['shape']), 'private-error-secret'):
             assert detail not in text

@@ -70,7 +70,7 @@ class Session:
         line = self.process.stdout.readline()
         if not line:
             self.log.flush(); self.log.seek(0)
-            raise RuntimeError('Worker exited: '+self.log.read()[-2000:])
+            raise RuntimeError('Worker exited: '+self.log.read())
         return json.loads(line)
 
     def prepare(self, weights, static_spec, measure=False):

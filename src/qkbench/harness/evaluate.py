@@ -74,7 +74,7 @@ def run_case(session, task, case, measure=False, warmup=5):
         result['passed'] = bool(result['checks']) and all(c['passed'] for c in result['checks'])
     except (TimeoutError, BrokenPipeError, RuntimeError) as exc:
         alive = False
-        result.update(failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc)[:2000])
+        result.update(failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc))
     finally:
         if alive:
             try:
@@ -84,7 +84,7 @@ def run_case(session, task, case, measure=False, warmup=5):
                     result.update(passed=False, failure_category='runtime_error', error=release['error'])
             except (TimeoutError, BrokenPipeError, RuntimeError) as exc:
                 result.update(passed=False, release_completed=False,
-                              failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc)[:2000])
+                              failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc))
     if measure:
         result['timing'] = summarize(result['samples'])
         result['timing_method'] = {'warmup': warmup, 'samples': len(result['samples']),
@@ -139,7 +139,7 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                 future.cancel()
     except (SyntaxError, ValueError, OSError) as exc:
         result['cases'].append({'name': 'solution-load', 'shape': None, 'passed': False,
-                                'failure_category': 'build_error', 'error': str(exc)[:2000]})
+                                'failure_category': 'build_error', 'error': str(exc)})
     records = result['cases'] + result['workloads']
     result['summary'] = {'passed': len(result['cases']) == len(cases) and all(c['passed'] for c in records),
                          'cases': len(cases), 'passed_cases': sum(c['passed'] for c in result['cases']),

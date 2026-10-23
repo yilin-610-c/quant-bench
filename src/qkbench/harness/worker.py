@@ -119,7 +119,7 @@ def main():
             build = (action == 'prepare' or isinstance(exc, (SyntaxError, ImportError))
                      or type(exc).__module__.startswith('triton.compiler.'))
             response = {'ok': False, 'failure_category': 'build_error' if build else 'runtime_error',
-                        'error': traceback.format_exc()[-2000:]}
+                        'error': traceback.format_exc()}
         control.write(json.dumps(response)+'\n'); control.flush()
 
 
