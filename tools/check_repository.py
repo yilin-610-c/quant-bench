@@ -1,54 +1,38 @@
-"""Check tracked/eligible text, local links, contract migration and optional archives."""
-import argparse
-import hashlib
-import json
+"""Check local file links in repository Markdown (excluding code examples)."""
 from pathlib import Path
 import re
 import subprocess
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--legacy-root',type=Path,help='Explicit local root for immutable original evidence; never inferred from the clone')
-    args=parser.parse_args()
-    files=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=ROOT).decode().split('\0')
-    forbidden=[r'\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b',r'/(?:home|Users)/[^\s<>]+',
-               r'GPU-[a-fA-F0-9-]{36}',r'-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----',
-               r'(?i)(?:password|passwd|api_key)\s*=\s*[\x22\x27][^\x22\x27\s<>]{4,}']
-    checked=0
-    for name in filter(None,files):
-        path=ROOT/name
-        assert path.is_file() and not path.is_symlink(),name
-        assert path.stat().st_size<2*1024*1024,('large file',name)
-        assert path.suffix not in {'.npz','.npy','.whl','.pdf','.pt','.gz'},('binary evidence',name)
-        text=path.read_text()
-        assert not any(re.search(pattern,text) for pattern in forbidden),('private content',name)
-        if path.suffix=='.md':
-            targets=re.findall(r'\]\(([^\s)]+)\)',text)+re.findall(r'(?m)^\[[^\]]+\]:\s*(\S+)',text)
-            for target in targets:
-                if target.startswith(('http:','https:','mailto:','#')):continue
-                assert (path.parent/target.split('#')[0]).exists(),('broken link',name,target)
-        checked+=1
-    migration=json.loads((ROOT/'provenance/migration.json').read_text())
-    entry=next(d for d in migration['documents'] if d['destination'].startswith('contracts/'))
-    contract=ROOT/entry['destination']
-    original=contract.read_text().replace('](../docs/research/qserve_feature_to_contract_audit.md)','](qserve_feature_to_contract_audit.md)')
-    assert hashlib.sha256(original.encode()).hexdigest()==entry['original_sha256'],'non-link contract change'
-    assert sha(contract)==entry['destination_sha256']
-    archive_count=0
-    if args.legacy_root:
-        for entry in json.loads((ROOT/'provenance/archive_files.json').read_text())['files']:
-            assert sha(args.legacy_root/entry['path'])==entry['sha256'],entry['path']
-            archive_count+=1
-    print(json.dumps({'files_checked':checked,'links_private_content_contract_checks':'passed',
-                      'external_archive_files_verified':archive_count,
-                      'external_archives_status':'verified' if args.legacy_root else 'not_checked; supply --legacy-root'},indent=2))
+    files = subprocess.check_output(
+        ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+        cwd=ROOT, text=True,
+    ).split('\0')
+    checked = 0
+    broken = []
+    for name in sorted(set(files)):
+        path = ROOT / name
+        if path.suffix != '.md' or not path.is_file():
+            continue
+        text = re.sub(r'(?ms)^\s*(`{3,}|~{3,})[^\n]*\n.*?^\s*\1\s*$', '', path.read_text())
+        text = re.sub(r'(`+).*?\1', '', text, flags=re.S)
+        targets = re.findall(r'\]\(([^\s)]+)\)', text)
+        targets += re.findall(r'(?m)^\[[^\]]+\]:\s*(\S+)', text)
+        for target in targets:
+            parsed = urlsplit(target.strip('<>'))
+            if parsed.scheme or parsed.netloc or not parsed.path:
+                continue
+            if not (path.parent / unquote(parsed.path)).exists():
+                broken.append(f'{name}: {target}')
+        checked += 1
+    if broken:
+        raise SystemExit('Broken local Markdown links:\n' + '\n'.join(broken))
+    print(f'Local Markdown links passed ({checked} files checked).')
 
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    main()

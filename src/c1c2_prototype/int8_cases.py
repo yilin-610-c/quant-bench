@@ -1,7 +1,6 @@
-"""Controlled M3 validation scenarios, not additions to frozen task workloads."""
+"""INT8 correctness and lifecycle cases, separate from diagnostic workloads."""
 import numpy as np
 from .fixtures import Fixture,group_witness,a8_witness,diagnostic_fixtures,random_pair
-from .int8_candidate import OnlineInt8,ExpandedInt8
 
 
 def positive_cases():
@@ -17,15 +16,3 @@ def lifecycle_cases():
     changed.weight.sW*=np.float32(2)
     changed.hardcoded=[v*np.float32(2) for v in changed.hardcoded]
     return [first,second,changed]
-
-
-class FailingOnline(OnlineInt8):
-    def run(self,ctx,task,inputs,y):
-        super().run(ctx,task,inputs,y)
-        raise RuntimeError('controlled exception after INT8 GEMM for release validation')
-
-
-class FailingExpanded(ExpandedInt8):
-    def run(self,ctx,task,inputs,y):
-        super().run(ctx,task,inputs,y)
-        raise RuntimeError('controlled exception after INT8 GEMM for release validation')

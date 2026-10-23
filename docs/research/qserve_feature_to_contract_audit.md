@@ -1,4 +1,4 @@
-> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](../../provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
+> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
 
 # QServe/QoQ：从 method feature 到 kernel task contract 的审计
 
@@ -47,7 +47,7 @@
 
 ### 2.2 本地证据与完整性
 
-- 已阅读用户指定的 [既有审计 PDF](../../provenance/archives.md)，并对照其 [Markdown 源报告](../../provenance/archives.md)、[SOL-020 摘录](../../provenance/archives.md) 与实际 reference。PDF 经已有 PyMuPDF 提取，读到 58 页；技能的 PDF page-anchor preflight 因缺少 `pypdf` 返回 **UNAVAILABLE**，未安装依赖、未冒称 PASS，本报告不依赖该 PDF 的页码锚点。
+- 已阅读用户指定的 [既有审计 PDF](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md)，并对照其 [Markdown 源报告](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md)、[SOL-020 摘录](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md) 与实际 reference。PDF 经已有 PyMuPDF 提取，读到 58 页；技能的 PDF page-anchor preflight 因缺少 `pypdf` 返回 **UNAVAILABLE**，未安装依赖、未冒称 PASS，本报告不依赖该 PDF 的页码锚点。
 - OmniServe 本地 manifest 所列 **212 个已保存文件的 SHA-256 全部匹配**。原 manifest 明确跳过部分大文件，因此“212 匹配”不等于原快照包含完整仓库。补取源码固定在同一 commit，尤其补读 `fused_attention_fine_grained/dense_attention/decoderMaskedMultiheadAttentionTemplate.hpp`。
 - 本轮读取的 TritonBench、KernelBenchX、KernelGenBench 对照文件均核对了既有 manifest hash。没有运行它们的 evaluator；关于检测能力的表述仅限静态接口和检查代码。
 - `audit/protocol.md` 是此前 `StoreKVCacheFP8MLA` 单任务审计协议，其冻结参数、faults 与执行授权不适用于本轮。早期 brief 的 CPU 实现要求和暂定合同亦不构成本轮授权；本轮只提出修订建议，不改写 brief。
@@ -607,12 +607,12 @@ $$
 [D-info]: https://github.com/mit-han-lab/deepcompressor/blob/69f3473f5e1c1504bae35cc50c7858ef900a9b17/deepcompressor/quantizer/impl/info.py#L140-L174
 [D-smooth]: https://github.com/mit-han-lab/deepcompressor/blob/69f3473f5e1c1504bae35cc50c7858ef900a9b17/deepcompressor/calib/smooth.py#L1090-L1108
 [SOL]: https://huggingface.co/datasets/nvidia/SOL-ExecBench/blob/63699402f003496acc3af4eb534a5304a8ac1ea9/data/Quant.parquet
-[SOL-ref]: ../../provenance/archives.md
+[SOL-ref]: https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md
 [TB-int4]: https://github.com/thunlp/TritonBench/blob/603e28a5050e8c268f6883a69709d477a272d49a/data/TritonBench_G_v1/int4_matmul.py#L93-L154
 [TB-kv]: https://github.com/thunlp/TritonBench/blob/603e28a5050e8c268f6883a69709d477a272d49a/data/TritonBench_G_v1/kv_cache_filling.py#L299-L310
 [KBX]: https://github.com/BonnieW05/KernelBenchX/blob/fd4192293bf9a8c645327a9d46aa1e807f1f9cf2/data/kernelbenchx/Quantization/linear_w4a16.py#L4-L19
 [KGB]: https://github.com/flagos-ai/KernelGenBench/blob/e3cad63b93af155ddaad05795fa39289f89284eb/src/kernelgenbench/accuracy/vllm13/test_marlin_int4_fp8_preprocess.py#L23-L64
-[Prior]: ../../provenance/archives.md
+[Prior]: https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md
 [HW-hopper]: https://docs.nvidia.com/cuda/archive/12.8.1/hopper-tuning-guide/index.html
 [HW-h100]: https://www.nvidia.com/en-gb/data-center/h100/
 [HW-fp4]: https://docs.nvidia.com/deeplearning/transformer-engine-releases/release-2.13/user-guide/examples/fp8_primer.html

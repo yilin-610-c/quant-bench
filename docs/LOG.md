@@ -12,3 +12,9 @@
 - 结果/数字：CPU 测试 424 passed / 35 skipped；本机 4060 上 C2 M=1：激活量化约 115 μs（launch 开销为主），triton_w4 kernel 约 225 μs，带宽下界约 34 μs；只改 tile 配置约快 1.4 倍。
 - 问题与决定：定位为诊断型 benchmark；bwrap/API 网关/账本等基础设施从 main 移除（T01），旧代码保存在 `archive/pre-cleanup`；ATReX 通过 SOL-ExecBench 格式接入（T05）。
 - 下一步：用户执行工作区整理和 git 远端脚本；Codex 从 T01 开始。
+
+## 2026-10-23  T01 仓库瘦身
+- 做了什么：移除旧 agent/API/隔离基础设施、provenance 和相关测试；保留 20 个核心模块，原样迁移 INT8 用例，提取 Triton CPU 检查；归档四份实验报告，精简 README、依赖、CI 和链接检查。
+- 结果/数字：CPU 测试 211 passed、0 skipped（`artifacts/t01/pytest.log`）；diagnostic 122 条，116 pass + 6 个预期拒绝，全部符合预期（`artifacts/t01/diagnostic/20261023T045237.910369Z-diagnostic-cpu/summary.json`）；Markdown 链接及指定关键词检查通过。
+- 问题与决定：合同、20 个核心模块及 2-ULP 容差未改；使用已有 Python 环境。Triton 3.7.1 与候选要求的 3.6.x 不符，本次只验收 CPU；旧代码可从 `archive/pre-cleanup` 找回，pilot 旧说明留待 T02。
+- 下一步：审阅并合并本任务 PR 后执行 T02；本次不合并。
