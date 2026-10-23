@@ -24,3 +24,10 @@
 - 结果/数字：六个补回用例全部通过 reference/oracle 核对；完整 CPU 测试 212 passed、0 skipped（`artifacts/t01-review/pytest.log`）。
 - 问题与决定：保留原数值构造，不恢复 FailingTriton；原 diagnostic 用例集未改，本次未重跑 diagnostic。
 - 下一步：在原分支追加一个 commit，更新 PR #9，等待用户审阅合并。
+
+## 2026-10-23  T02 通用评测器与本机 GPU 验收
+- 做了什么：包迁为 qkbench，拆分 Task、四个 baseline、父进程判定、子进程执行、清 L2 计时及两档反馈；迁移题面与核心测试，替换旧 pilot/worker 接口。
+- 结果/数字：CPU 188 passed、10 CUDA skipped（`results/t02-validation/pytest-final.log`）；CUDA 错误/不敏感对照另跑 10 passed（`results/t02-validation/gpu-faults.log`）。
+- 结果/数字：4060 上四 baseline × C1/C2 × dev/hidden 共 16 组、260 个用例全部通过（`results/t02-validation/gpu-matrix.json`）；指定 Triton C2 CLI 的 24 个 dev 用例及两个 workload 通过，每个 workload 60 个清缓存样本、计分有效（`results/20261023T085144.765515Z/result.json`、同目录 `feedback.txt`）。
+- 问题与决定：合同、reference、oracle、原 fixtures 与 2-ULP 未改；大 workload 全量 reference 比较、抽样独立 oracle 核对。首轮计时验收因参考矩阵的非连续布局耗时过长而停止，仅整理内存布局后重跑通过；正式计时及最终 GPU 矩阵对应干净 commit `e257129`，环境与计时口径自动记录在结果中。
+- 下一步：审阅本任务 PR，由用户合并；T03 接续 profile 与强 baseline，不将本次开发计时当作优化结果。
