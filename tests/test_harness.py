@@ -1,239 +1,211 @@
 import json
+from pathlib import Path
 import numpy as np
 import pytest
-from c1c2_prototype.fixtures import (fault_fixtures, group_witness, zero_witness, a8_witness,
-                                    boundary_witness, insensitive_control, random_pair)
-from c1c2_prototype.runner import verified_expectations, fixture_job, subprocess_job
-from c1c2_prototype.worker import execute_job
-from c1c2_prototype.results import compare_output
-from c1c2_prototype.candidates import Direct, REGISTRY
+from qkbench.harness.check import compare_output
+from qkbench.harness.evaluate import evaluate, run_case
+from qkbench.harness.feedback import feedback
+from qkbench.harness.sandbox import Session, clean_environment
+from qkbench.harness.timing import score_timing, summarize
+from qkbench.tasks.base import Workload
+from qkbench.tasks.c1c2.task import C1C2Task, from_fixture
+from qkbench.tasks.c1c2.fixtures import zero_witness, group_witness, a8_witness, boundary_witness
+from qkbench.tasks.c1c2.expectations import verified_expectations
+from qkbench.tasks.c1c2.spec import ROOT
+
+BASELINES = ROOT/'src/qkbench/baselines/c1c2'
 
 
-def run_fixture(tmp_path, fixture, candidate="direct", measure=False):
-    job = fixture_job(fixture, verified_expectations(fixture), candidate, tmp_path, measure=measure)
-    return execute_job(job)
+def solution(tmp_path, body, prepare='return None', release='pass'):
+    p = tmp_path/'candidate.py'
+    p.write_text('import torch\nimport time\nimport os\nfrom pathlib import Path\n'
+                 f'def prepare(weights, static_spec):\n    {prepare}\n'
+                 f'def run(ctx, inputs, out):\n    {body}\n'
+                 f'def release(ctx):\n    {release}\n')
+    return p
 
 
-@pytest.mark.parametrize("candidate", ["direct", "factorized", "torch"])
-@pytest.mark.parametrize("fixture", [group_witness(), zero_witness(), a8_witness(), a8_witness(True),
-    boundary_witness(), boundary_witness(16, 8, 15, 112), insensitive_control("C2")])
-def test_positive_and_equivalent_candidates(tmp_path, candidate, fixture):
-    result = run_fixture(tmp_path, fixture, candidate)
-    assert result["correctness"]["status"] == "pass"
-    assert result["execution"]["status"] == "completed"
-    assert result["diagnostics"]["release_completed"]
-    assert result["comparison"]["eligible_for_comparison"] is False
-    assert result["metrics"]["run_gpu_flow"]["value"] is None
-    assert result["energy"]["status"] == "not_measured"
+def run(tmp_path, body, f=None, **kwargs):
+    f = f or zero_witness()
+    with Session(solution(tmp_path, body, **kwargs)) as session:
+        return run_case(session, C1C2Task(f.task.lower()), from_fixture(f))
 
 
-@pytest.mark.parametrize("candidate,fixture,expected_pass", fault_fixtures())
-def test_sensitive_faults_and_insensitive_controls(tmp_path, candidate, fixture, expected_pass):
-    result = run_fixture(tmp_path, fixture, candidate)
-    assert result["correctness"]["status"] == ("pass" if expected_pass else "fail")
-    if not expected_pass:
-        assert result["execution"]["failure_category"] in ("incorrect_numerical", "input_mutation")
-    if candidate == "stale_activation":
-        cases = result["correctness"]["cases"]
-        assert cases[0]["input_buffer_identities"] == cases[1]["input_buffer_identities"]
-        if not expected_pass:
-            assert cases[0]["passed"] and not cases[1]["passed"]
+@pytest.mark.parametrize('body,category', [
+    ('out.fill_(12)', None), ('pass', 'nonfinite'), ('out.fill_(float("inf"))', 'nonfinite'),
+    ('out.resize_(1, 2).zero_()', 'wrong_shape_dtype'), ('out.fill_(0)', 'numerical_mismatch'),
+    ('out.fill_(12); inputs["A"].zero_()', 'input_mutation'),
+    ('out.fill_(12); inputs.pop("sA")', 'input_mutation'),
+    ('raise RuntimeError("intentional")', 'runtime_error'),
+])
+def test_checks_on_real_subprocess(tmp_path, body, category):
+    result = run(tmp_path, body)
+    assert result['failure_category'] == category
+    assert result['passed'] == (category is None)
+    assert result['release_completed']
 
 
-@pytest.mark.parametrize("candidate,category", [("prepare_error", "prepare_error"), ("run_error", "run_error"),
-                                               ("prepare_mutation", "input_mutation")])
-def test_lifecycle_failures_and_cleanup(tmp_path, candidate, category):
-    result = run_fixture(tmp_path, zero_witness(), candidate)
-    assert result["execution"]["failure_category"] == category
-    assert result["diagnostics"]["release_attempted"]
-    assert result["diagnostics"]["release_completed"]
-    assert result["correctness"]["status"] != "pass"
+def test_prepare_has_no_activation_expected_or_api_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv('CUSTOM_PROVIDER_SECRET', 'do-not-inherit')
+    prep = 'assert "CUSTOM_PROVIDER_SECRET" not in os.environ; assert not Path("inputs.npz").exists(); assert set(weights)=={"qW","b","z","sW"}; return None'
+    assert run(tmp_path, 'out.fill_(12)', prepare=prep)['passed']
+    env = clean_environment(tmp_path)
+    assert 'CUSTOM_PROVIDER_SECRET' not in env
 
 
-def test_timeout_is_not_a_correctness_pass(tmp_path):
-    f = zero_witness()
-    job = fixture_job(f, verified_expectations(f), "sleep", tmp_path)
-    result = subprocess_job(job, timeout=1)
-    assert result["execution"]["failure_category"] == "timeout"
-    assert result["correctness"]["status"] != "pass"
-    assert (tmp_path / "stdout.log").exists()
+def test_prepare_mutation_and_release_failure(tmp_path):
+    assert run(tmp_path, 'out.fill_(12)', prepare='weights["qW"].zero_(); return None')['failure_category'] == 'input_mutation'
+    assert run(tmp_path, 'out.fill_(12)', release='raise RuntimeError("release failed")')['failure_category'] == 'runtime_error'
 
 
-def test_subprocess_result_and_raw_artifacts(tmp_path):
+def test_stale_output_and_stable_activation_buffer(tmp_path):
     f = group_witness(True)
-    result = subprocess_job(fixture_job(f, verified_expectations(f), "factorized", tmp_path))
-    assert result["correctness"]["status"] == "pass"
-    assert result["correctness"]["cases_completed"] == 2
-    assert json.loads((tmp_path / "result.json").read_text())["record_id"] == result["record_id"]
-    assert {"worker_stdout", "worker_stderr", "actual_candidate_outputs"} <= {a["role"] for a in result["artifacts"]}
+    f.calls.append({k: v.copy() for k,v in f.calls[0].items()})
+    f.hardcoded.append(f.hardcoded[0].copy())
+    result = run(tmp_path, 'out.fill_(3)', f)
+    assert result['checks'][0]['passed'] and result['failure_category'] == 'numerical_mismatch'
+    assert result['checks'][0]['input_identities'] == result['checks'][1]['input_identities']
 
 
-def test_ulp_gate_ignores_zero_sign_and_is_fixed():
+def test_timeout_kills_worker(tmp_path):
+    p = solution(tmp_path, 'time.sleep(30)')
+    with Session(p, timeout=10) as session:
+        case = from_fixture(zero_witness())
+        assert session.prepare(case.weights, case.static_spec)['ok']
+        session.timeout = 0.1
+        with pytest.raises(TimeoutError):
+            session.call(case.inputs[0])
+        assert session.process.poll() is not None
+
+
+def test_build_error_and_reference_import_rejected(tmp_path):
+    p = tmp_path/'bad.py'; p.write_text('not python @@@')
+    result = evaluate('c1', p, device='cpu', measure=False, output_dir=tmp_path/'results')
+    assert result['summary']['failure_counts'] == {'build_error': 1}
+    p.write_text('from qkbench.tasks.c1c2 import oracle')
+    result = evaluate('c1', p, device='cpu', measure=False, output_dir=tmp_path/'results')
+    assert result['summary']['failure_counts'] == {'build_error': 1}
+
+
+def test_fixed_ulp_gate_zero_sign_dtype_and_locations():
     target = np.array([[1, 0]], np.float32)
-    candidate = np.array([[np.asarray(np.uint32(0x3f800002)).view(np.float32).item(), -0.0]], np.float32)
-    assert compare_output(candidate, target)["passed"]
-    candidate[0, 0] = np.asarray(np.uint32(0x3f800003)).view(np.float32)
-    assert not compare_output(candidate, target)["passed"]
-    assert compare_output(np.array([[np.nan, 0]], np.float32), target)["failure_category"] == "incorrect_numerical"
-    assert compare_output(target.astype(np.float64), target)["failure_category"] == "incorrect_dtype"
+    actual = target.copy(); actual[0, 0] = np.array(0x3f800002, np.uint32).view(np.float32)
+    actual[0, 1] = -0.
+    assert compare_output(actual, target)['passed']
+    actual[0, 0] = np.array(0x3f800003, np.uint32).view(np.float32)
+    r = compare_output(actual, target)
+    assert r['failure_category'] == 'numerical_mismatch' and r['error_locations']['columns'] == [0]
+    assert compare_output(target.astype(np.float64), target)['failure_category'] == 'wrong_shape_dtype'
 
 
-def test_basic_measurement_uses_fresh_context_and_explicit_missing_gpu_metrics(tmp_path):
-    result = run_fixture(tmp_path, zero_witness(), "direct", measure=True)
-    assert result["execution"]["status"] == "completed"
-    assert result["metrics"]["prepare_wall"]["status"] == "measured"
-    assert result["metrics"]["run_wall"]["value"] > 0
-    assert result["metrics"]["run_gpu_flow"]["status"] == "not_measured"
-    assert result["metrics"]["persistent_extra_device_bytes"]["value"] is None
-    samples = json.loads((tmp_path / "samples.json").read_text())
-    assert len(samples["wall"]) == 60 and samples["gpu"] == []
-    assert result["lifecycle"]["observed_reuse_count"] == 66
-    assert result["lifecycle"]["correctness_context_id"] != result["lifecycle"]["measurement_context_id"]
+def test_oracle_failure_is_harness_error(monkeypatch):
+    from qkbench.tasks.c1c2 import oracle
+    monkeypatch.setattr(oracle, 'evaluate', lambda *args: np.array([[999]], np.float32))
+    with pytest.raises(AssertionError):
+        verified_expectations(zero_witness())
 
 
-def test_cuda_unavailable_is_environment_failure_without_gpu_execution(tmp_path, monkeypatch):
+@pytest.mark.parametrize('task_id', ['c1', 'c2'])
+def test_cpu_baselines_dev_hidden(tmp_path, task_id):
+    for name in ('torch_fp64', 'int8_online', 'int8_expanded'):
+        for split in ('dev', 'hidden'):
+            result = evaluate(task_id, BASELINES/f'{name}.py', split, 'cpu', seed=123,
+                              measure=False, output_dir=tmp_path/'results')
+            assert result['summary']['passed'], result
+            if split == 'hidden':
+                assert result['cases'] == [] and 'seed' not in result
+
+
+def test_hidden_feedback_is_summary_only():
+    result = {'task': 'c2', 'split': 'hidden', 'cases': [{'error': 'SECRET', 'name': 'SECRET'}],
+              'workloads': [], 'summary': {'passed': False, 'cases': 2, 'passed_cases': 1,
+                                         'failure_counts': {'runtime_error': 1}}}
+    for level in ('minimal', 'standard'):
+        text = feedback(result, level)
+        assert 'SECRET' not in text and 'runtime_error' in text
+    result['split'] = 'dev'
+    result['cases'] = [{'name': 'dev', 'shape': [1,1], 'passed': False, 'error': 'x'*3000}]
+    assert 'x'*2000 in feedback(result) and 'x'*2001 not in feedback(result)
+
+
+def test_sol_and_timing_gate():
+    device = {'bandwidth_bytes_s': 3.35e12, 'dense_int8_ops_s': 1.979e15}
+    sol = C1C2Task('c2').sol(Workload(1,4096,4096), device)
+    assert sol['lower_bound_us'] == pytest.approx(2.6, abs=.1)
+    assert sol['flops'] == 2*4096*4096
+    assert C1C2Task('c1').sol(Workload(1,4096,4096), None)['lower_bound_us'] is None
+    assert score_timing(7.9,10,True)['failure_category'] == 'suspicious_timing'
+    assert score_timing(8,10,True)['score_eligible']
+    assert score_timing(20,10,False)['sol_ratio'] is None
+    assert summarize([{'wall_us':1.,'gpu_us':None}])['gpu']['median_us'] is None
+
+
+def test_hidden_seed_shapes_and_sequence():
+    task = C1C2Task('c2'); dev = task.cases('dev', 0); hidden = task.cases('hidden', 987)
+    assert {(c.static_spec['M'],c.static_spec['N'],c.static_spec['K']) for c in hidden if c.name.startswith('random-')}.isdisjoint(
+        {(c.static_spec['M'],c.static_spec['N'],c.static_spec['K']) for c in dev})
+    sequence = next(c for c in hidden if c.name == 'activation-x0-x1-x0')
+    assert np.array_equal(sequence.inputs[0]['X'], sequence.inputs[2]['X'])
+    assert not np.array_equal(sequence.inputs[0]['X'], sequence.inputs[1]['X'])
+    assert not np.array_equal(hidden[0].weights['qW'], task.cases('hidden',988)[0].weights['qW'])
+
+
+@pytest.mark.parametrize('fault', ['wrong_group', 'missing_zero', 'swapped_nibbles', 'bypass_a8', 'stale_activation'])
+@pytest.mark.parametrize('sensitive', [True, False])
+@pytest.mark.parametrize('device', ['cpu', 'cuda'])
+def test_original_fault_controls(tmp_path, fault, sensitive, device):
     import torch
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    f = zero_witness()
-    job = fixture_job(f, verified_expectations(f), "torch", tmp_path, device="cuda")
-    result = execute_job(job)
-    assert result["execution"]["failure_category"] == "environment_error"
-    assert result["correctness"]["status"] == "not_measured"
-    assert result["environment"]["observed_gpu"] is None
-    assert result["metrics"]["run_gpu_flow"]["value"] is None
+    if device == 'cuda' and not torch.cuda.is_available():
+        pytest.skip('CUDA required')
+    from qkbench.tasks.c1c2.fixtures import insensitive_control
+    f = (a8_witness() if fault == 'bypass_a8' else group_witness(True) if fault in ('wrong_group','stale_activation') else zero_witness())
+    if not sensitive:
+        f = insensitive_control('C2' if fault == 'bypass_a8' else 'C1', fault == 'stale_activation')
+    alteration = {
+        'wrong_group': "w['b'][:]=w['b'][:,:1].clone(); w['z'][:]=w['z'][:,:1].clone()",
+        'missing_zero': "w['z'].zero_()",
+        'swapped_nibbles': "w['qW']=(w['qW']>>4)|((w['qW']&15)<<4)",
+        'bypass_a8': 'pass', 'stale_activation': 'pass',
+    }[fault]
+    body = "good_run(ctx['good'], inputs, out)"
+    if fault == 'bypass_a8':
+        body = "state=ctx['good'][1]; out.copy_((inputs['X'].double() @ state['r'].T * state['sW']).float())"
+    if fault == 'stale_activation':
+        body = "\n    if 'saved' not in ctx:\n        good_run(ctx['good'], inputs, out); ctx['saved']=out.clone()\n    out.copy_(ctx['saved'])"
+    p = tmp_path/'fault.py'
+    p.write_text('from qkbench.baselines.c1c2.torch_fp64 import prepare as good_prepare, run as good_run, release as good_release\n'
+                 'def prepare(weights, static_spec):\n    w={k:v.clone() for k,v in weights.items()}\n'
+                 f'    {alteration}\n    return {{"good":good_prepare(w,static_spec)}}\n'
+                 f'def run(ctx,inputs,out):\n    {body}\n'
+                 'def release(ctx):\n    if ctx: good_release(ctx["good"])\n')
+    with Session(p, device=device) as session:
+        result = run_case(session, C1C2Task(f.task.lower()), from_fixture(f))
+    assert result['passed'] == (not sensitive)
+    assert result['failure_category'] == ('numerical_mismatch' if sensitive else None)
 
 
-def test_invalid_input_classified_before_candidate(tmp_path):
-    f = zero_witness()
-    expected = verified_expectations(f)
-    f.weight.b[0, 0] = 0
-    result = execute_job(fixture_job(f, expected, "direct", tmp_path))
-    assert result["execution"]["failure_category"] == "invalid_input"
-    assert result["correctness"]["status"] == "not_measured"
+def test_timer_evicts_before_start_and_joins_before_stop():
+    from qkbench.harness.timing import Timer
+    actions = []
+    class Event:
+        def __init__(self, name): self.name = name
+        def record(self): actions.append(self.name)
+        def synchronize(self): actions.append('event_sync')
+        def elapsed_time(self, other): return .01
+    class Flush:
+        def zero_(self): actions.append('flush')
+    timer = Timer.__new__(Timer)
+    timer.events = [Event('start'), Event('stop')]; timer.flush = Flush()
+    timer.sync = lambda: actions.append('join')
+    _, sample = timer.call(lambda: actions.append('run'), evict=True)
+    assert actions == ['flush', 'join', 'start', 'run', 'join', 'stop', 'event_sync']
+    assert sample['gpu_us'] == 10
 
 
-def test_oracle_failure_is_not_candidate_failure(monkeypatch):
-    from c1c2_prototype import runner
-    monkeypatch.setattr(runner.oracle, "evaluate", lambda *a: np.array([[999]], np.float32))
-    with pytest.raises(AssertionError): runner.verified_expectations(zero_witness())
-
-
-def test_prepared_storage_records_retained_scratch_as_persistent(tmp_path, monkeypatch):
-    class Scratch(Direct):
-        def prepare(self, w, spec):
-            ctx = super().prepare(w, spec)
-            ctx["scratch"] = np.zeros(100, np.float32)
-            ctx["scratch_view"] = ctx["scratch"][:10]
-            return ctx
-    monkeypatch.setitem(REGISTRY, "scratch", Scratch)
-    result = run_fixture(tmp_path, zero_witness(), "scratch")
-    # r: 128 INT64; sW: one FP32; scratch: one unique 400-byte storage.
-    assert result["metrics"]["host_persistent_bytes"]["value"] == 128 * 8 + 4 + 400
-
-
-def test_fixture_hash_is_verified_before_execution(tmp_path):
-    f = zero_witness()
-    job = fixture_job(f, verified_expectations(f), "direct", tmp_path)
-    job["fixture_sha256"] = "wrong"
-    result = execute_job(job)
-    assert result["execution"]["failure_category"] == "invalid_input"
-
-
-def test_oracle_error_serializes_without_candidate_execution(tmp_path, monkeypatch):
-    from c1c2_prototype import __main__ as cli
-    monkeypatch.setattr(cli, "verified_expectations", lambda *a: (_ for _ in ()).throw(AssertionError("controlled oracle disagreement")))
-    monkeypatch.setattr("sys.argv", ["prototype", "--suite", "smoke", "--candidate", "direct", "--output", str(tmp_path)])
-    assert cli.main() == 1
-    run = next(tmp_path.iterdir())
-    record = json.loads((run / "results.jsonl").read_text())
-    assert record["execution"]["failure_category"] == "oracle_error"
-    assert record["correctness"]["status"] == "error"
-    assert record["correctness"]["independent_expectations"] is False
-    assert record["metrics"]["prepare_wall"]["value"] is None
-
-
-@pytest.mark.parametrize("sA,sW", [(np.float32(2.0**-149), np.float32(0.5)),
-    (np.float32(2.0**-149), np.float32(3)), (np.float32(1), np.finfo(np.float32).max)])
-def test_torch_candidate_extreme_legal_scales(tmp_path, sA, sW):
-    f = boundary_witness(1, 0, 1, 1)
-    f.hardcoded = None
-    f.calls[0]["sA"][:] = sA
-    f.weight.sW[:] = sW
-    result = run_fixture(tmp_path, f, "torch")
-    assert result["correctness"]["status"] == "pass"
-
-
-def test_measurement_context_wrong_output_revokes_pass(tmp_path, monkeypatch):
-    class WrongSecondContext(Direct):
-        def __init__(self, device="cpu"):
-            super().__init__(device)
-            self.count = 0
-        def prepare(self, w, spec):
-            self.count += 1
-            ctx = super().prepare(w, spec)
-            if self.count == 2:
-                ctx["r"][:] = 0
-            return ctx
-    monkeypatch.setitem(REGISTRY, "wrong_second", WrongSecondContext)
-    result = run_fixture(tmp_path, zero_witness(), "wrong_second", measure=True)
-    assert result["correctness"]["cases_passed"] == 1
-    assert result["correctness"]["status"] == "fail"
-    assert result["execution"]["failure_category"] == "incorrect_numerical"
-    assert result["metrics"]["run_wall"]["value"] is None
-
-
-def test_candidate_source_identity_is_archived(tmp_path):
-    import hashlib
-    result = run_fixture(tmp_path, zero_witness(), "direct")
-    assert result["candidate"]["entrypoint"].endswith(":Direct")
-    assert hashlib.sha256((tmp_path / "candidate_source.py").read_bytes()).hexdigest() == result["candidate"]["source_sha256"]
-
-
-def test_failed_measurement_retains_samples_but_invalidates_metrics(tmp_path, monkeypatch):
-    class MutatingMeasuredRun(Direct):
-        def __init__(self, device="cpu"):
-            super().__init__(device)
-            self.calls = 0
-        def run(self, ctx, task, inputs, y):
-            self.calls += 1
-            super().run(ctx, task, inputs, y)
-            if self.calls > 3:
-                inputs["A"][0, -1] = 1
-    monkeypatch.setitem(REGISTRY, "mutating_measured", MutatingMeasuredRun)
-    result = run_fixture(tmp_path, zero_witness(), "mutating_measured", measure=True)
-    assert result["correctness"]["status"] == "fail"
-    assert result["execution"]["failure_category"] == "input_mutation"
-    assert result["metrics"]["run_wall"]["status"] == "invalid"
-    assert (tmp_path / "samples.json").exists()
-
-
-def test_weight_identity_excludes_current_activation_and_matches_paired_tasks(tmp_path):
-    f1, f2 = random_pair((2, 3, 256), 0)
-    j1 = fixture_job(f1, verified_expectations(f1), "direct", tmp_path / "c1")
-    j2 = fixture_job(f2, verified_expectations(f2), "direct", tmp_path / "c2")
-    assert j1["weight_sha256"] == j2["weight_sha256"]
-    assert j1["fixture_sha256"] != j2["fixture_sha256"]
-    f1.calls[0]["A"][:] = 0
-    j3 = fixture_job(f1, verified_expectations(f1), "direct", tmp_path / "changed_activation")
-    assert j1["weight_sha256"] == j3["weight_sha256"]
-    f1.weight.sW[:] *= np.float32(2)
-    j4 = fixture_job(f1, verified_expectations(f1), "direct", tmp_path / "changed_weight")
-    assert j1["weight_sha256"] != j4["weight_sha256"]
-
-
-def test_opaque_prepared_context_is_legal_and_memory_unknown(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    class Opaque(Direct):
-        def prepare(self, w, spec):
-            return SimpleNamespace(private=super().prepare(w, spec))
-        def run(self, ctx, task, inputs, y):
-            super().run(ctx.private, task, inputs, y)
-        def release(self, ctx):
-            if ctx is not None:
-                ctx.private.clear()
-    monkeypatch.setitem(REGISTRY, "opaque", Opaque)
-    result = run_fixture(tmp_path, zero_witness(), "opaque", measure=True)
-    assert result["execution"]["status"] == "completed"
-    assert result["correctness"]["status"] == "pass"
-    assert result["metrics"]["host_persistent_bytes"]["status"] == "not_measured"
-    assert result["metrics"]["host_persistent_bytes"]["value"] is None
+def test_measurement_output_failure_cannot_score(tmp_path):
+    f = zero_witness(); f.calls *= 4; f.hardcoded *= 4
+    p = solution(tmp_path, 'ctx[0]+=1; out.fill_(12 if ctx[0]<3 else 0)', prepare='return [0]')
+    with Session(p) as session:
+        result = run_case(session, C1C2Task('c1'), from_fixture(f), measure=True, warmup=0)
+    assert not result['passed'] and result['failure_category'] == 'numerical_mismatch'
+    assert score_timing(20, 10, result['passed'])['sol_ratio'] is None

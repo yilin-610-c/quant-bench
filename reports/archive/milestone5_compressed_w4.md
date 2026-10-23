@@ -8,7 +8,7 @@ Contract、S1–S5、2-ULP policy、reference/oracle、既有 fixtures、两个 
 
 ## 1. 实现及真压缩路径证据
 
-新增 CUDA-only [triton_w4](../../src/c1c2_prototype/triton_w4_candidate.py) 和[固定 kernel](../../src/c1c2_prototype/triton_w4_kernel.py)，保留 prepare/run/release 与 DPS。固定 `BM=16, BN=32, BK=128, num_warps=4, num_stages=2`，关闭 FP fusion，不搜索配置。直接从 canonical packed W4 读取，在 tile 内用 INT32 计算 `b(q-z)`、转换 INT8，做 INT8 dot / INT32 accumulation，经过 FP64 outer scaling 写 FP32 Y。M/N mask 不收紧外部 tails/alignment；沿用 `16256K≤INT32_MAX` 的 backend 支持界限。虽然生成的 INT8 MMA 使用 satfinite 指令形式，该保守界限保证合法支持域内不发生 accumulator saturation；不新增数学 saturation 语义。
+新增 CUDA-only [triton_w4](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/triton_w4_candidate.py) 和[固定 kernel](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/triton_w4_kernel.py)，保留 prepare/run/release 与 DPS。固定 `BM=16, BN=32, BK=128, num_warps=4, num_stages=2`，关闭 FP fusion，不搜索配置。直接从 canonical packed W4 读取，在 tile 内用 INT32 计算 `b(q-z)`、转换 INT8，做 INT8 dot / INT32 accumulation，经过 FP64 outer scaling 写 FP32 Y。M/N mask 不收紧外部 tails/alignment；沿用 `16256K≤INT32_MAX` 的 backend 支持界限。虽然生成的 INT8 MMA 使用 satfinite 指令形式，该保守界限保证合法支持域内不发生 accumulator saturation；不新增数学 saturation 语义。
 
 prepare 只借用 qW/b/z/sW，按静态 shape/dtype 编译，不接收 activation 值。C1 原样消费 A/sA；C2 在 run 内复用未修改的 tensor/tensor quantizer，允许完整 A8/scale 临时张量。主路径不生成完整全局 W8 或 D；诊断 D 变体只用于整数检查，不进入计量，不增加通用 submission ABI。
 
@@ -118,7 +118,7 @@ C1 Triton 的 0 是该 allocator pass 的实际派生值，**不表示设备完�
 
 ## 6. Agent-facing 包与实际 readiness
 
-[pilot](../../pilot/README.md) 独立导出接口、submission stub、数值/ABI 说明、三个人工可见见证、未来两条轨迹的[协议](../../pilot/protocol.json)和[隔离要求](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/pilot/isolation.md)。[导出/sanitizer](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/pilot_tools.py) 只复制 allowlist 和原 contract/policy；不携带研究 package、oracle、hidden fixtures/targets、baseline、手写 kernel 或历史 artifacts。
+[pilot](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/pilot/README.md) 独立导出接口、submission stub、数值/ABI 说明、三个人工可见见证、未来两条轨迹的[协议](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/pilot/protocol.json)和[隔离要求](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/pilot/isolation.md)。[导出/sanitizer](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/pilot_tools.py) 只复制 allowlist 和原 contract/policy；不携带研究 package、oracle、hidden fixtures/targets、baseline、手写 kernel 或历史 artifacts。
 
 compressed execution track 不改变数学 target：禁止 prepare/全局 workspace 中完整重建 weight，包括换 dtype 或拆分命名；允许 packed 私有布局、tile 局部表示、代数变换和多 kernels。数值 gate 与准入分开，证据不足为 unknown。反馈仅含分类和聚合误差；source 对应的审查通过、数值通过、正常执行/release 后才可返回短 latency/allocator 诊断，不返回隐藏 inputs/targets、自由文本或 evaluator 原始 logs。短反馈不是六-block study。
 

@@ -1,0 +1,12 @@
+{
+  "NVIDIA H100 80GB HBM3": {
+    "label": "H100 SXM", "bandwidth_bytes_s": 3350000000000, "dense_int8_ops_s": 1979000000000000,
+    "source": "https://www.nvidia.com/en-us/data-center/h100/",
+    "note": "SXM 3.35 TB/s; published sparse INT8 3958 TOPS divided by two. Do not apply to PCIe/NVL."
+  },
+  "NVIDIA GeForce RTX 4060 Laptop GPU": {
+    "label": "RTX 4060 Laptop", "bandwidth_bytes_s": 256032000000, "dense_int8_ops_s": 116500000000000,
+    "source": "https://www.nvidia.com/en-us/geforce/laptops/compare/",
+    "note": "233 sparse AI TOPS / 2; bandwidth derived from local NVIDIA driver max memory clock 8001 MHz DDR x 128-bit / 8. Laptop boost/power vary; nominal ceiling, not sustained throughput."
+  }
+}

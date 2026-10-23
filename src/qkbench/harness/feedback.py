@@ -1,0 +1,24 @@
+"""Agent-facing feedback; hidden results never expose individual observations."""
+import json
+
+
+def feedback(result, level='standard'):
+    if level not in ('minimal', 'standard'):
+        raise ValueError('feedback level must be minimal or standard')
+    summary = result['summary']
+    if level == 'minimal':
+        return json.dumps({'passed': summary['passed'], 'failure_categories': sorted(summary['failure_counts'])})
+    if result['split'] == 'hidden':
+        return json.dumps({'passed': summary['passed'], 'cases': summary['cases'],
+                           'passed_cases': summary['passed_cases'], 'failure_counts': summary['failure_counts']}, ensure_ascii=False)
+    lines = [f"{result['task']}: {'PASS' if summary['passed'] else 'FAIL'}"]
+    for case in result['cases'] + result['workloads']:
+        lines.append(f"{case['name']} {case['shape']}: {'PASS' if case['passed'] else 'FAIL'} {case.get('failure_category') or ''}")
+        if case.get('error'):
+            lines.append(case['error'][:2000])
+        for check in case.get('checks', []):
+            if not check['passed']:
+                lines.append(json.dumps({k: check.get(k) for k in ('max_ulps', 'max_absolute_error', 'error_locations')}))
+        if 'timing' in case:
+            lines.append(f"run median/IQR (us): {case['timing']['gpu']}; SOL ratio: {case.get('sol_ratio')}")
+    return '\n'.join(lines)

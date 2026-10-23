@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "c1c2-kernel-agent-bench"
+name = "qkbench"
 version = "0.1.0.dev0"
-description = "Exploratory paper-informed C1/C2 kernel evaluation pilot"
+description = "Diagnostic quantization kernel benchmark"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = ["numpy>=1.26,<3"]

@@ -1,0 +1,92 @@
+"""A sequential subprocess with a bounded input-only file protocol."""
+import ast
+import json
+import os
+from pathlib import Path
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import numpy as np
+
+SRC = Path(__file__).resolve().parents[2]
+
+
+def clean_environment(directory):
+    allowed = ('PATH', 'CUDA_VISIBLE_DEVICES', 'CUDA_DEVICE_ORDER', 'LD_LIBRARY_PATH', 'SYSTEMROOT')
+    env = {k: os.environ[k] for k in allowed if k in os.environ}
+    env.update(HOME=str(directory), TMPDIR=str(directory), PYTHONPATH=str(SRC),
+               PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
+               TRITON_CACHE_DIR=str(directory/'triton_cache'))
+    return env
+
+
+def validate_solution(path):
+    tree = ast.parse(Path(path).read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [x.name for x in node.names]
+            if isinstance(node, ast.ImportFrom) and node.module:
+                names.append(node.module)
+            if any(part in ('reference', 'oracle', 'expectations') for name in names for part in name.split('.')):
+                raise ValueError('Solution cannot import reference/oracle implementations')
+
+
+class Session:
+    def __init__(self, solution_path, device='cpu', timeout=120):
+        self.solution_path = Path(solution_path).resolve()
+        self.device, self.timeout = device, timeout
+        self.process = None
+
+    def __enter__(self):
+        validate_solution(self.solution_path)
+        self.temp = tempfile.TemporaryDirectory(prefix='qkbench-')
+        self.directory = Path(self.temp.name)
+        shutil.copyfile(self.solution_path, self.directory/'solution.py')
+        self.log = (self.directory/'stderr.log').open('w+')
+        self.process = subprocess.Popen(
+            [sys.executable, '-m', 'qkbench.harness.worker', self.device],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True,
+            cwd=self.directory, env=clean_environment(self.directory), start_new_session=True)
+        return self
+
+    def request(self, message):
+        self.process.stdin.write(json.dumps(message)+'\n')
+        self.process.stdin.flush()
+        if not select.select([self.process.stdout], [], [], self.timeout)[0]:
+            os.killpg(self.process.pid, signal.SIGKILL)
+            self.process.wait()
+            raise TimeoutError(f'Worker exceeded {self.timeout}s')
+        line = self.process.stdout.readline()
+        if not line:
+            self.log.flush(); self.log.seek(0)
+            raise RuntimeError('Worker exited: '+self.log.read()[-2000:])
+        return json.loads(line)
+
+    def prepare(self, weights, static_spec, measure=False):
+        for name in ('inputs.npz', 'output.npy'):
+            (self.directory/name).unlink(missing_ok=True)
+        np.savez(self.directory/'weights.npz', **weights)
+        return self.request({'action': 'prepare', 'static_spec': static_spec, 'measure': measure})
+
+    def call(self, inputs, evict=False):
+        # Created only AFTER prepare returns. No expected/seed/case names are sent.
+        np.savez(self.directory/'inputs.npz', **inputs)
+        response = self.request({'action': 'run', 'evict': evict})
+        output = np.load(self.directory/'output.npy', allow_pickle=False) if response['ok'] else None
+        return response, output
+
+    def release(self):
+        return self.request({'action': 'release'})
+
+    def __exit__(self, *exc):
+        if self.process is not None:
+            if self.process.poll() is None:
+                os.killpg(self.process.pid, signal.SIGKILL)
+            self.process.wait()
+            self.process.stdin.close(); self.process.stdout.close()
+        self.log.close()
+        self.temp.cleanup()
