@@ -6,7 +6,7 @@
 
 从 GitHub main `e5cba20adc37291f0d5c3a85f91af3cbe6a365ef` 的干净状态创建 `milestone-3-int8-baseline`。起点的 [CPU CI 成功](https://github.com/yilin-610-c/quant-bench/actions/runs/38673402335)；本分支的新增改动完成下述实际测试，不将起点 CI 当作新分支 CI。contract、S1–S5、固定 2-ULP policy、oracle、reference、既有 fixtures、FP64 Torch candidate 与历史 evidence 清单均保持原 hash。
 
-新增 [共享计算模块](../src/c1c2_prototype/int8_ops.py) 和 [两个 candidate](../src/c1c2_prototype/int8_candidate.py)：
+新增 [共享计算模块](../../src/c1c2_prototype/int8_ops.py) 和 [两个 candidate](../../src/c1c2_prototype/int8_candidate.py)：
 
 | 路径 | prepare | 每次 run |
 |---|---|---|
@@ -50,14 +50,14 @@ GEMM 使用 `torch._int_mm`；输入 INT8、输出 INT32，随后 FP64 outer sca
 
 - 本地完整 pytest：**205 passed**，PyTorch 2.13 / NumPy 2.3；现有 diagnostic：122 条，116 pass、6 个预期 numerical/mutation 拒绝，全部 controls 符合预期。
 - 远端现有 PyTorch 2.11 / NumPy 1.26 环境，显式隐藏 CUDA 后运行 CPU pytest：**205 passed**；不把它当成 GPU 证据。
-- 新增 [CPU 回归](../tests/test_int8.py) 覆盖 widened reconstruction、精确 D、padding、两策略阶段差异、同 buffer 更新、release、unsupported 分类、无浮点 fallback、UUID 格式及 canonical alias 排除。
+- 新增 [CPU 回归](../../tests/test_int8.py) 覆盖 widened reconstruction、精确 D、padding、两策略阶段差异、同 buffer 更新、release、unsupported 分类、无浮点 fallback、UUID 格式及 canonical alias 排除。
 - CPU-only 离线复核最终 86 条 retained fixtures：重新核对 reference/oracle、输出及 514 个 worker artifact 引用 hashes；回传 780 个证据文件全部匹配 manifest。8 个受保护文件和既有 4475 个历史 evidence 文件 hashes 未变。
 
 prepared storage 按根 storage 去重，**canonical aliases 不计入私有新增 bytes**，但仍单独报告 canonical bytes。所测 online owned prepared storage 为 `8N` bytes；expanded 为 `K·Npad + 8N` bytes，包含 FP64 outer-scale copy。online 借用的 qW/b/z 字节数另列 `canonical_alias_bytes_excluded`。这只是可见 context tensors 的派生统计，不是完整 device footprint 或内存合规证明；canonical buffers 仍由 harness 保持存活，不能因排除重复计数就视作没有成本。
 
 没有启用 `--measure`。自动记录的 load/prepare/first-call wall 仅作诊断，不作两策略性能比较；GPU events、重复 run latency、allocator phase peaks、临时 workspace 峰值、库内存与 energy 均保持 `not_measured/null`。fixed-W 重建转移到 prepare 后，其 setup 和 persistent storage 仍须在后续 R-lifecycle 中核算。
 
-脱敏 [证据索引](../provenance/milestone3.json) 记录起点、各阶段 source manifest/bundle hashes、测试环境、摘要和原始归档 hash。实际原始证据位于 ignored `artifacts/milestone3/20261015T031624Z/`：`remote_evidence/validation/phase1`、首次失败的 `phase2`、最终 `phase2_fixed`，以及预算、preflight、CPU logs 和离线 audit。历史 artifacts 未覆盖。GPU 所测 package SHA256 为 `5db1fca41574dec029677a05b4a46f27330eab9df4b6c4709723993e239c28eb`。
+脱敏 [证据索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/milestone3.json) 记录起点、各阶段 source manifest/bundle hashes、测试环境、摘要和原始归档 hash。实际原始证据位于 ignored `artifacts/milestone3/20261015T031624Z/`：`remote_evidence/validation/phase1`、首次失败的 `phase2`、最终 `phase2_fixed`，以及预算、preflight、CPU logs 和离线 audit。历史 artifacts 未覆盖。GPU 所测 package SHA256 为 `5db1fca41574dec029677a05b4a46f27330eab9df4b6c4709723993e239c28eb`。
 
 本地可复跑：
 
@@ -68,7 +68,7 @@ python -m c1c2_prototype --device cpu --suite smoke --candidate int8_online --ca
 python tools/check_repository.py
 ```
 
-H100 实际执行入口为 [预算 supervisor](../tools/milestone3_validate.py) 的 `--phase probe` 和 `--phase candidates`，后者调用 [受控 suite](../tools/milestone3_candidate_suite.py)。均默认不执行 GPU；执行必须显式提供 execution flag、已分配 UUID、allocation note、独立 output 和同一 budget ledger。ledger 不是调度器，不会代替合法分配或空闲复查。实际 argv/cwd/环境保存在原始证据，未将私有主机参数做成代码默认值。
+H100 实际执行入口为 [预算 supervisor](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/tools/milestone3_validate.py) 的 `--phase probe` 和 `--phase candidates`，后者调用 [受控 suite](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/tools/milestone3_candidate_suite.py)。均默认不执行 GPU；执行必须显式提供 execution flag、已分配 UUID、allocation note、独立 output 和同一 budget ledger。ledger 不是调度器，不会代替合法分配或空闲复查。实际 argv/cwd/环境保存在原始证据，未将私有主机参数做成代码默认值。
 
 ## 下一轮是否可以比较 latency/memory
 

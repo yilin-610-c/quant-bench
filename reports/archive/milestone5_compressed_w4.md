@@ -8,7 +8,7 @@ Contract、S1–S5、2-ULP policy、reference/oracle、既有 fixtures、两个 
 
 ## 1. 实现及真压缩路径证据
 
-新增 CUDA-only [triton_w4](../src/c1c2_prototype/triton_w4_candidate.py) 和[固定 kernel](../src/c1c2_prototype/triton_w4_kernel.py)，保留 prepare/run/release 与 DPS。固定 `BM=16, BN=32, BK=128, num_warps=4, num_stages=2`，关闭 FP fusion，不搜索配置。直接从 canonical packed W4 读取，在 tile 内用 INT32 计算 `b(q-z)`、转换 INT8，做 INT8 dot / INT32 accumulation，经过 FP64 outer scaling 写 FP32 Y。M/N mask 不收紧外部 tails/alignment；沿用 `16256K≤INT32_MAX` 的 backend 支持界限。虽然生成的 INT8 MMA 使用 satfinite 指令形式，该保守界限保证合法支持域内不发生 accumulator saturation；不新增数学 saturation 语义。
+新增 CUDA-only [triton_w4](../../src/c1c2_prototype/triton_w4_candidate.py) 和[固定 kernel](../../src/c1c2_prototype/triton_w4_kernel.py)，保留 prepare/run/release 与 DPS。固定 `BM=16, BN=32, BK=128, num_warps=4, num_stages=2`，关闭 FP fusion，不搜索配置。直接从 canonical packed W4 读取，在 tile 内用 INT32 计算 `b(q-z)`、转换 INT8，做 INT8 dot / INT32 accumulation，经过 FP64 outer scaling 写 FP32 Y。M/N mask 不收紧外部 tails/alignment；沿用 `16256K≤INT32_MAX` 的 backend 支持界限。虽然生成的 INT8 MMA 使用 satfinite 指令形式，该保守界限保证合法支持域内不发生 accumulator saturation；不新增数学 saturation 语义。
 
 prepare 只借用 qW/b/z/sW，按静态 shape/dtype 编译，不接收 activation 值。C1 原样消费 A/sA；C2 在 run 内复用未修改的 tensor/tensor quantizer，允许完整 A8/scale 临时张量。主路径不生成完整全局 W8 或 D；诊断 D 变体只用于整数检查，不进入计量，不增加通用 submission ABI。
 
@@ -41,11 +41,11 @@ prepare 只借用 qW/b/z/sW，按静态 shape/dtype 编译，不接收 activatio
 
 Correctness 依次 C1 后 C2，覆盖既有 37 fixtures、paired `(32,16,256)`、`(17,33,384)`、非零 z/变化 b、signed reconstruction、nearest-even、零行、FP16 subnormal、FP32 输出 underflow/tie、较大合法 outer scale。同 context/同 buffer 更新与换 W 后新 prepare 的受控 cases 通过；异常 run 后 release 完成，correctness 保持 not_measured，不计为 numerical pass。未增加所有私有 handle/W 配对的自动追踪承诺。
 
-最终审阅发现原 alignment 诊断只在可选 D 变体再次写 Y 后检查 Y，不能独立证明此前主路径输出正确。新增[只读观察脚本](../tools/milestone5_alignment_check.py)，在 D 调用前先保存并用独立 oracle 检查主路径 Y：四个非对齐 cases、569 个主路径输出全部通过，然后才运行原 D 诊断。脚本先经 CPU 正/负排序检查，再在同卡实际执行；GPU 执行与维护版本的 SHA256 均为 `2cd5c860efc00d70eb68302962bd0ead286bfa4965bdd0385f80e10b0667874f`。原 package、profile、比较 samples 和原 ledger 未改，补充证据使用独立 identity 并锚定原预算 hash。补充计费段不含父进程最初导入，因此为覆盖全部启动/收尾保守扣除整个 120 秒额度，不把 4.715 秒冒充完整启动成本。
+最终审阅发现原 alignment 诊断只在可选 D 变体再次写 Y 后检查 Y，不能独立证明此前主路径输出正确。新增[只读观察脚本](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/tools/milestone5_alignment_check.py)，在 D 调用前先保存并用独立 oracle 检查主路径 Y：四个非对齐 cases、569 个主路径输出全部通过，然后才运行原 D 诊断。脚本先经 CPU 正/负排序检查，再在同卡实际执行；GPU 执行与维护版本的 SHA256 均为 `2cd5c860efc00d70eb68302962bd0ead286bfa4965bdd0385f80e10b0667874f`。原 package、profile、比较 samples 和原 ledger 未改，补充证据使用独立 identity 并锚定原预算 hash。补充计费段不含父进程最初导入，因此为覆盖全部启动/收尾保守扣除整个 120 秒额度，不把 4.715 秒冒充完整启动成本。
 
 ## 3. 比较资格、正确性与可复现证据
 
-新 [M5 profile](../configs/measurement_study_m5.json) 使用四组临时 workloads：`M∈{1,64}, N=K=4096`，C1/C2 各自报告，seed 0。每组六种三策略排列各一 block，策略使用独立 worker；同 shape 的所有策略共享完全相同的 canonical inputs。C1 使用 paired C2 的 reference Q(X)，expanded weights 不作为外部输入提供。
+新 [M5 profile](../../configs/measurement_study_m5.json) 使用四组临时 workloads：`M∈{1,64}, N=K=4096`，C1/C2 各自报告，seed 0。每组六种三策略排列各一 block，策略使用独立 worker；同 shape 的所有策略共享完全相同的 canonical inputs。C1 使用 paired C2 的 reference Q(X)，expanded weights 不作为外部输入提供。
 
 全部 target 由原 exact reference 按 256 channels 分块生成；确定性独立 scalar oracle 抽样保留完整 K，共 **288 个 target 元素**。本地 CPU 离线重新计算全部 target，并对留存的 **324 次完整 Y、43,130,880 个元素**重查固定 2-ULP gate，全部 **0 ULP、最大绝对误差 0**。小型 correctness 的 52 次调用及四个 D cases 另经完整独立 oracle 复核。不能将大矩阵的抽样 independent oracle 称为全输出 independent oracle。
 
@@ -75,7 +75,7 @@ Triton / baseline 的 GPU paired ratio，括号为六个 paired blocks、seed 0�
 | 64 / C1 | 0.607 [0.603, 0.615] | 2.160 [2.130, 2.195] |
 | 64 / C2 | 0.646 [0.640, 0.655] | 1.833 [1.734, 1.900] |
 
-**固定配置在四组中均快于当前 online-staged；相对 expanded，M=1 更短，M=64 则更慢。** 所测范围不能得出压缩 consumer 普遍更快的结论。完整 GPU/wall 的 median、IQR、paired difference/ratio 和 bootstrap 区间见[脱敏派生摘要](../provenance/milestone5_summary.json)。paired 差值/比值先在 block 内计算，其 median 不必等于表中两个 median 的差/比。
+**固定配置在四组中均快于当前 online-staged；相对 expanded，M=1 更短，M=64 则更慢。** 所测范围不能得出压缩 consumer 普遍更快的结论。完整 GPU/wall 的 median、IQR、paired difference/ratio 和 bootstrap 区间见[脱敏派生摘要](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/milestone5_summary.json)。paired 差值/比值先在 block 内计算，其 median 不必等于表中两个 median 的差/比。
 
 Events 测量 GPU 时间线上的 flow 区间，含空隙，不是 kernel 活跃时间之和；wall 还含 dispatch、事件记录和完成同步。统计单位是 block，不是 4320 次独立实验。只有一个 shared-node 会话、一个 seed；边界快照不能排除查询之间的短暂 contention，CPU 资源未独占、L2 residency 未控制。没有 8192² working-set 实验。
 
@@ -118,7 +118,7 @@ C1 Triton 的 0 是该 allocator pass 的实际派生值，**不表示设备完�
 
 ## 6. Agent-facing 包与实际 readiness
 
-[pilot](../pilot/README.md) 独立导出接口、submission stub、数值/ABI 说明、三个人工可见见证、未来两条轨迹的[协议](../pilot/protocol.json)和[隔离要求](../pilot/isolation.md)。[导出/sanitizer](../src/c1c2_prototype/pilot_tools.py) 只复制 allowlist 和原 contract/policy；不携带研究 package、oracle、hidden fixtures/targets、baseline、手写 kernel 或历史 artifacts。
+[pilot](../../pilot/README.md) 独立导出接口、submission stub、数值/ABI 说明、三个人工可见见证、未来两条轨迹的[协议](../../pilot/protocol.json)和[隔离要求](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/pilot/isolation.md)。[导出/sanitizer](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/pilot_tools.py) 只复制 allowlist 和原 contract/policy；不携带研究 package、oracle、hidden fixtures/targets、baseline、手写 kernel 或历史 artifacts。
 
 compressed execution track 不改变数学 target：禁止 prepare/全局 workspace 中完整重建 weight，包括换 dtype 或拆分命名；允许 packed 私有布局、tile 局部表示、代数变换和多 kernels。数值 gate 与准入分开，证据不足为 unknown。反馈仅含分类和聚合误差；source 对应的审查通过、数值通过、正常执行/release 后才可返回短 latency/allocator 诊断，不返回隐藏 inputs/targets、自由文本或 evaluator 原始 logs。短反馈不是六-block study。
 
@@ -132,7 +132,7 @@ CPU 本地初版 267 passed，加入主路径观察顺序和默认不执行 GPU 
 
 本轮 GPU 实际验证了 target Triton 编译与运行、INT8 dot / INT32 D、数值边界、生命周期、计量仪器及四组完整三策略比较。**没有 GPU 数值失败、未解释执行失败或资源异常；没有修补/放宽 gate。** 仍未验证完整合法输入域、完整 device footprint、跨会话稳定性、8192² 和实际 agent 隔离。
 
-证据位于新的 ignored `artifacts/milestone5/20261015T064243Z/`：原始 source/fixtures/outputs、IR/PTX/cubin、commands、environment、budget、资源/退出证据、samples、memory 和派生审计均保留。回传 **2644 个文件 hashes** 和另行归档的 **71 个补充文件 hashes** 全部匹配；离线 audit 核对 **336 个 worker artifact 引用**。补充 CPU 审阅首次因临时组装的 proof record 漏填 run_id 被既有谓词拒绝，补全独立 identity 后通过；原始资源附件、谓词和 GPU 结果未改，不为此重跑 GPU，说明保留在 ignored offline note。公开[索引](../provenance/milestone5.json)仅含脱敏摘要、配置/归档 hashes；历史文件未改写。
+证据位于新的 ignored `artifacts/milestone5/20261015T064243Z/`：原始 source/fixtures/outputs、IR/PTX/cubin、commands、environment、budget、资源/退出证据、samples、memory 和派生审计均保留。回传 **2644 个文件 hashes** 和另行归档的 **71 个补充文件 hashes** 全部匹配；离线 audit 核对 **336 个 worker artifact 引用**。补充 CPU 审阅首次因临时组装的 proof record 漏填 run_id 被既有谓词拒绝，补全独立 identity 后通过；原始资源附件、谓词和 GPU 结果未改，不为此重跑 GPU，说明保留在 ignored offline note。公开[索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/milestone5.json)仅含脱敏摘要、配置/归档 hashes；历史文件未改写。
 
 复现 CPU 与已有证据分析：
 
@@ -145,6 +145,6 @@ PYTHONPATH=src python tools/audit_milestone5.py --comparison RETAINED_COMPARISON
 python tools/check_repository.py
 ```
 
-GPU 入口为[前台 controller](../tools/milestone5_controller.py)，依次 correctness、validate-instruments、compare；每次新 scope 仍需授权和合法固定资源。默认没有执行开关只打印 prepared-only，不轮询。
+GPU 入口为[前台 controller](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/tools/milestone5_controller.py)，依次 correctness、validate-instruments、compare；每次新 scope 仍需授权和合法固定资源。默认没有执行开关只打印 prepared-only，不轮询。
 
 这些结果支持压缩路径可行，但**性能取舍取决于 M、backend 和当前初始化边界**。固定 BM16 在较大 M 会重复消费权重/metadata，INT8 dot 布局、解包、FP64 epilogue 和 launch 数量均不同；本轮没有隔离各因素，不能把差异归因于单个重建操作，也不能将 C2−C1 称为独立 quantization 成本。建议下一轮先审查初始化成本分账与 agent 隔离，再决定是否做少量有假设的 kernel 改进；不直接启动 agent 或广泛调优。本轮 GPU 已停止，不实现 energy、leaderboard 或 8192² 扩展；等待 review。

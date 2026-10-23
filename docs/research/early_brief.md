@@ -1,4 +1,4 @@
-> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](../../provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
+> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
 
 # Codex 第一阶段任务书：论文启发的量化特征 → 可执行题目原型
 

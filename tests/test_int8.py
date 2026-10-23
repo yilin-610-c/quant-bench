@@ -3,12 +3,22 @@ import pytest
 import torch
 from c1c2_prototype import int8_ops,oracle
 from c1c2_prototype.int8_candidate import OnlineInt8,ExpandedInt8
-from c1c2_prototype.milestone3_cases import positive_cases,lifecycle_cases
+from c1c2_prototype.int8_cases import positive_cases,lifecycle_cases,extra_witness_cases
 from c1c2_prototype.worker import execute_job,stage_weight,update_inputs,output_buffer,snapshot
 from c1c2_prototype.runner import fixture_job,verified_expectations
 from c1c2_prototype.fixtures import boundary_witness,weight_from_codes,Fixture,group_witness
 from c1c2_prototype.measurement import inventory_metric
 from c1c2_prototype.spec import UnsupportedBackend
+
+
+def test_new_cases_all_match_independent_oracle_without_modifying_old_fixtures():
+    cases = extra_witness_cases()
+    assert len(cases) == 6
+    assert {'output-subnormal-tie-1', 'output-subnormal-tie-3',
+            'fp16-subnormal', 'large-outer-scale'} <= {f.name for f in cases}
+    assert {f.task for f in cases if f.weight.k == 384} == {'C1', 'C2'}
+    for f in cases:
+        verified_expectations(f)
 
 
 @pytest.mark.parametrize('candidate',['int8_online','int8_expanded'])
@@ -79,7 +89,7 @@ def test_lifecycle_sequences(tmp_path,candidate,fixture):
 @pytest.mark.parametrize('name',['FailingOnline','FailingExpanded'])
 def test_failure_release_and_no_numerical_pass(tmp_path,name):
     f=group_witness()
-    result=execute_job(fixture_job(f,verified_expectations(f),'c1c2_prototype.milestone3_cases:'+name,tmp_path))
+    result=execute_job(fixture_job(f,verified_expectations(f),'tests.test_int8:'+name,tmp_path))
     assert result['execution']['failure_category']=='run_error'
     assert result['correctness']['status']!='pass'
     assert result['diagnostics']['release_completed']
@@ -118,3 +128,15 @@ def test_gpu_uuid_format_preserves_identity():
     assert not same_gpu_uuid(bare,'00000000-0000-0000-0000-000000000002')
     assert not same_gpu_uuid('unknown','unknown')
     assert not same_gpu_uuid(None,bare)
+
+
+class FailingOnline(OnlineInt8):
+    def run(self,ctx,task,inputs,y):
+        super().run(ctx,task,inputs,y)
+        raise RuntimeError('controlled exception after INT8 GEMM for release validation')
+
+
+class FailingExpanded(ExpandedInt8):
+    def run(self,ctx,task,inputs,y):
+        super().run(ctx,task,inputs,y)
+        raise RuntimeError('controlled exception after INT8 GEMM for release validation')

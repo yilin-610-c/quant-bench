@@ -1,6 +1,6 @@
 # 六个 H100 C2 差异：离线表征
 
-状态：CPU-only 复算已完成；本轮没有 GPU 执行，原 candidate、contract 与 2-ULP policy 未改。详情和逐元素 bits 见 [numerical_details.json](numerical_details.json)，可运行 `python -m c1c2_prototype.numerics` 重现。
+状态：CPU-only 复算已完成；本轮没有 GPU 执行，原 candidate、contract 与 2-ULP policy 未改。详情和逐元素 bits 见 [numerical_details.json](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/reports/numerical_details.json)，可运行 `python -m c1c2_prototype.numerics` 重现。
 
 原始 `(M,N,K)=(16,8,512)`、seed 2 的 C2 有六个非零差异，全部位于从 0 编号的 row 2、channels 0/1/4/5/6/7。当前维护的文本 fixture 提取该行及同一 W，reference 与独立 scalar oracle 一致。
 

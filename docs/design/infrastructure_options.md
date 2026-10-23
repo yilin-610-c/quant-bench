@@ -1,4 +1,4 @@
-> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](../../provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
+> 历史研究材料的派生副本；已调整路径并脱敏。原始文件和 hash 见 [来源索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md)。本文件不覆盖当前 contract 或新实验记录。
 
 # 首个 C1/C2 pilot 的基础设施选项
 
@@ -65,7 +65,7 @@ SOL 的上述 **framework commit** 与前轮使用的 HF **dataset revision `636
 
 **ATReX-Bench。** staged correctness/performance、独立 subprocess 返回结构化失败、按 case 保存 input artifact，以及 declared/unexpected mutation 的结果字段值得借鉴。C1/C2 首版只需检查输出和只读输入，无须现在引入完整 stateful task 系统。它的 ABBA 等性能选项可作为未来 protocol 比较项，不在此采用其具体默认参数。[A1]、[A2]
 
-前轮 [本地单任务审计协议](../../provenance/archives.md) 还提供一个直接经验：skipped、未运行、环境错误不能被汇总成 correctness passed；返回值正确也不能证明 mutation/write-set 合规。这是有限单任务经验，不是对框架整体的漏洞断言。
+前轮 [本地单任务审计协议](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/archives.md) 还提供一个直接经验：skipped、未运行、环境错误不能被汇总成 correctness passed；返回值正确也不能证明 mutation/write-set 合规。这是有限单任务经验，不是对框架整体的漏洞断言。
 
 ## 6. 复用与独立 harness 的可行性比较
 

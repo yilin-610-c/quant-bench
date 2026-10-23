@@ -4,7 +4,7 @@
 
 沿用 Draft PR [#1](https://github.com/yilin-610-c/quant-bench/pull/1)，不自动合并。起点 `772100e`；实际完成本次 Gate 1/2 的 GPU 源码为 **`126d2eccaf48cd678c55c6c466043a6ab463b3e3`**，package SHA256 为 `645e3a6e65726682f85e5d3e96e142d9afa5df0ab61e55e0353e39b1f547d902`。其 [push CPU CI](https://github.com/yilin-610-c/quant-bench/actions/runs/38686757023) 与 [PR CPU CI](https://github.com/yilin-610-c/quant-bench/actions/runs/38686761349) 均成功。本报告后续文档提交不改变该 GPU package。
 
-contract、S1–S5、2-ULP policy、reference/oracle、既有 fixtures、两种 candidate 计算及实验 profile 均保持原 hash。[历史 M4 报告](milestone4_measurement_validation.md)、原始 GPU artifacts 和旧摘要未覆盖，也未与本次 samples 合并。
+contract、S1–S5、2-ULP policy、reference/oracle、既有 fixtures、两种 candidate 计算及实验 profile 均保持原 hash。[历史 M4 报告](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/reports/milestone4_measurement_validation.md)、原始 GPU artifacts 和旧摘要未覆盖，也未与本次 samples 合并。
 
 ## 1. 资源健康与上次超时
 
@@ -16,7 +16,7 @@ contract、S1–S5、2-ULP policy、reference/oracle、既有 fixtures、两种 
 
 ## 2. 修补、一次新失败与 GPU 再验证
 
-[资源证据](../src/c1c2_prototype/resource_evidence.py)、[supervisor](../src/c1c2_prototype/measurement_study.py) 和 [汇总](../src/c1c2_prototype/study_summary.py) 现在要求：
+[资源证据](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/resource_evidence.py)、[supervisor](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/measurement_study.py) 和 [汇总](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/src/c1c2_prototype/study_summary.py) 现在要求：
 
 - 每 worker 前后有正确设备、可解析且成功的原始设备/进程查询、低 live memory、无该卡计算 context；缺失或 unknown 不等于 clear。进程退出证据记录 PID、namespace、boot identity、起止时间、returncode 和 timeout。
 - 资源附件 hash、嵌入内容与时间顺序一致。失败/timeout 后仍观察资源，不从进程被终止推断 GPU context 必然释放；保留收尾查询时间。
@@ -51,7 +51,7 @@ CPU 离线对 **216 次完整 Y、28,753,920 元素**重查原 gate，全部 **0
 
 同 fixture、独立 worker；prepare、fresh-context first run 在 warmup 前；5 warmup、3×20 calls。GPU-ready 输入/预分配 Y、reference、H2D、哈希及 correctness 均在计时外。自然 warmed cache，不 flush、Graph、autotuning 或时钟调整。先求每 block 的 sample median，再求跨 block 的描述性统计。
 
-GPU flow 时间单位为 μs；区间为六个 paired blocks、seed 0、2000 次 paired bootstrap 的描述性 95% 区间。IQR、GPU/wall 的差值和比值区间完整保留在[新派生摘要](../provenance/milestone4_followup_summary.json)。
+GPU flow 时间单位为 μs；区间为六个 paired blocks、seed 0、2000 次 paired bootstrap 的描述性 95% 区间。IQR、GPU/wall 的差值和比值区间完整保留在[新派生摘要](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/milestone4_followup_summary.json)。
 
 | M / task | online GPU | expanded GPU | online−expanded，95% 区间 | online/expanded，95% 区间 | online / expanded wall，μs |
 |---|---:|---:|---:|---:|---:|
@@ -102,7 +102,7 @@ first 指已初始化 GPU worker 中的新 context 首次调用，可能包含�
 - 本地最终 **245 passed**，其中计量/supervisor 测试 40 项；原 122 条 diagnostic 为 116 pass、6 个预期拒绝，全部 controls 符合预期。
 - 3465 个受保护源码/历史 evidence hashes 不变；另核对 4475 个迁移存档 hashes。部署后 82 个源码/fixture 文件 hash 未变，回传 838 个证据文件及 112 个 worker artifact 引用逐项通过。
 - 一次 CPU-only 辅助读数脚本误用 `max_abs_error` 字段而报 KeyError，改读现有 `max_absolute_error` 后复核为 0；没有重跑 GPU、修改 raw records 或容差。失败说明保存在新 ignored 归档。
-- 新 [证据索引](../provenance/milestone4_followup.json) 分开记录首轮失败、最终 GPU source、预算、archive hashes、CPU 验证及 CI。原始命令、环境、fixtures、actual Y、samples、各阶段内存和资源查询均留在新的 ignored run 目录；公开文件仅含脱敏派生统计。
+- 新 [证据索引](https://github.com/yilin-610-c/quant-bench/blob/archive/pre-cleanup/provenance/milestone4_followup.json) 分开记录首轮失败、最终 GPU source、预算、archive hashes、CPU 验证及 CI。原始命令、环境、fixtures、actual Y、samples、各阶段内存和资源查询均留在新的 ignored run 目录；公开文件仅含脱敏派生统计。
 
 CPU 复现：
 

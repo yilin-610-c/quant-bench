@@ -1,6 +1,4 @@
-import copy
 import json
-from pathlib import Path
 import numpy as np
 import pytest
 from c1c2_prototype.summary import paired_outputs, gpu_validation
@@ -8,7 +6,7 @@ from c1c2_prototype.numerics import characterize
 from c1c2_prototype.results import new_record
 from c1c2_prototype.runner import fixture_job, verified_expectations
 from c1c2_prototype.fixtures import zero_witness
-from c1c2_prototype.spec import ROOT, CONTRACT, POLICY, MEASUREMENT_PROFILE, digest_json
+from c1c2_prototype.spec import ROOT, CONTRACT, POLICY, MEASUREMENT_PROFILE
 from c1c2_prototype.environment import inspect_environment
 
 
@@ -65,13 +63,11 @@ def test_unmeasured_metrics_do_not_claim_gpu_was_not_executed(tmp_path):
     assert all('GPU not executed' not in m['reason'] for m in record['metrics'].values())
 
 
-def test_contract_and_config_migration():
-    migration=json.loads((ROOT/'provenance/migration.json').read_text())
+def test_contract_and_configs():
     assert CONTRACT.is_file()
-    assert migration['policy_hashes']['POLICY']==digest_json(POLICY)
-    assert migration['policy_hashes']['MEASUREMENT_PROFILE']==digest_json(MEASUREMENT_PROFILE)
     expected=json.loads((ROOT/'configs/exploratory_policy.json').read_text())
     assert POLICY==expected and POLICY['max_output_ulps']==2
+    assert MEASUREMENT_PROFILE==json.loads((ROOT/'configs/measurement_profile.json').read_text())
 
 
 def test_readonly_import_provenance():
