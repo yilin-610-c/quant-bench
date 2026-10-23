@@ -1,6 +1,6 @@
 """C1/C2 module-level solution interface."""
 from qkbench.baselines.c1c2.triton_w4_candidate import TritonW4
-from qkbench.tasks.c1c2.spec import Weight
+from qkbench.types import Weight
 
 
 def prepare(weights, static_spec):

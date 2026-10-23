@@ -10,6 +10,7 @@ class Timer:
         self.cuda = str(device).startswith('cuda')
         self.flush = None
         self.events = None
+        self.device_warmup_ms = 200 if measure and self.cuda else 0
         if self.cuda:
             self.events = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
             for event in self.events:
@@ -33,14 +34,69 @@ class Timer:
         if self.events:
             self.events[0].record()
         value = action()
-        # Join every stream before the stop event, regardless of solution declarations.
-        self.sync()
         if self.events:
             self.events[1].record()
-            self.events[1].synchronize()
+        self.sync()
         wall = (time.perf_counter_ns()-start)/1000
         gpu = self.events[0].elapsed_time(self.events[1])*1000 if self.events else None
         return value, {'wall_us': wall, 'gpu_us': gpu}
+
+    def warm_device(self):
+        """Let clocks recover after staging; no candidate timing is recorded."""
+        if self.flush is None:
+            return
+        start, stop = self.events
+        start.record()
+        elapsed = 0
+        while elapsed < self.device_warmup_ms:
+            for _ in range(16):
+                self.flush.zero_()
+            stop.record()
+            stop.synchronize()
+            elapsed = start.elapsed_time(stop)
+
+    def batch(self, action, inputs, outputs, warmup):
+        """Queue a whole workload; no IO, hashes or checks between launches.
+
+        Capture output on the timed stream after stop, before joining other
+        streams. Comparing that capture to the final output detects escapes.
+        Per-call synchronized wall time is unavailable in this queued loop.
+        """
+        events = [[torch.cuda.Event(enable_timing=True) for _ in range(2)]
+                  for _ in outputs] if self.cuda else None
+        calibration = [torch.cuda.Event(enable_timing=True) for _ in range(2)] if self.cuda else None
+        captures = [torch.empty_like(out, device='cpu', pin_memory=self.cuda) for out in outputs]
+        if events:
+            for pair in events + [calibration]:
+                for event in pair:
+                    event.record()
+        self.sync()
+        first_wall = None
+        for i, (values, out, capture) in enumerate(zip(inputs, outputs, captures, strict=True)):
+            if i == 1 + warmup and calibration:
+                self.flush.zero_()
+                calibration[0].record()
+                (lambda: None)()
+                calibration[1].record()
+            if self.flush is not None:
+                self.flush.zero_()
+            start = time.perf_counter_ns() if i == 0 else None
+            if events:
+                events[i][0].record()
+            action(values, out)
+            if events:
+                events[i][1].record()
+            capture.copy_(out, non_blocking=self.cuda)
+            if i == 0:
+                self.sync()
+                first_wall = (time.perf_counter_ns() - start) / 1000
+                self.warm_device()
+        self.sync()
+        samples = [{'wall_us': first_wall if i == 0 else None,
+                    'gpu_us': pair[0].elapsed_time(pair[1])*1000 if pair else None}
+                   for i, pair in enumerate(events or [None]*len(outputs))]
+        empty = calibration[0].elapsed_time(calibration[1])*1000 if calibration else None
+        return samples, captures, empty
 
 
 def summarize(samples):

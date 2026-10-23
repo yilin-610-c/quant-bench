@@ -18,7 +18,7 @@ SRC = Path(__file__).resolve().parents[2]
 def clean_environment(directory):
     allowed = ('PATH', 'CUDA_VISIBLE_DEVICES', 'CUDA_DEVICE_ORDER', 'LD_LIBRARY_PATH', 'SYSTEMROOT')
     env = {k: os.environ[k] for k in allowed if k in os.environ}
-    env.update(HOME=str(directory), TMPDIR=str(directory), PYTHONPATH=str(SRC),
+    env.update(HOME=str(directory), TMPDIR=str(directory), PYTHONPATH=str(directory/'runtime'),
                PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
                TRITON_CACHE_DIR=str(directory/'triton_cache'))
     return env
@@ -46,6 +46,13 @@ class Session:
         self.temp = tempfile.TemporaryDirectory(prefix='qkbench-')
         self.directory = Path(self.temp.name)
         shutil.copyfile(self.solution_path, self.directory/'solution.py')
+        # A regular package shadows any editable installation. No tasks, oracle,
+        # generators, parent evaluator or cached answers enter the import path.
+        package = self.directory/'runtime/qkbench'
+        (package/'harness').mkdir(parents=True)
+        for name in ('__init__.py', 'types.py', 'harness/__init__.py', 'harness/worker.py', 'harness/timing.py'):
+            shutil.copyfile(SRC/'qkbench'/name, package/name)
+        shutil.copytree(SRC/'qkbench/baselines', package/'baselines', ignore=shutil.ignore_patterns('__pycache__'))
         self.log = (self.directory/'stderr.log').open('w+')
         self.process = subprocess.Popen(
             [sys.executable, '-m', 'qkbench.harness.worker', self.device],
@@ -67,7 +74,7 @@ class Session:
         return json.loads(line)
 
     def prepare(self, weights, static_spec, measure=False):
-        for name in ('inputs.npz', 'output.npy'):
+        for name in ('inputs.npz', 'output.npy', 'batch.npz', 'outputs.npz'):
             (self.directory/name).unlink(missing_ok=True)
         np.savez(self.directory/'weights.npz', **weights)
         return self.request({'action': 'prepare', 'static_spec': static_spec, 'measure': measure})
@@ -81,6 +88,17 @@ class Session:
 
     def release(self):
         return self.request({'action': 'release'})
+
+    def batch(self, inputs, warmup=5):
+        np.savez(self.directory/'batch.npz', **{f'{i}/{k}': v for i, values in enumerate(inputs)
+                                               for k, v in values.items()})
+        response = self.request({'action': 'batch', 'count': len(inputs),
+                                 'keys': list(inputs[0]), 'warmup': warmup})
+        outputs = []
+        if response['ok']:
+            with np.load(self.directory/'outputs.npz', allow_pickle=False) as arrays:
+                outputs = [arrays[str(i)] for i in range(len(inputs))]
+        return response, outputs
 
     def __exit__(self, *exc):
         if self.process is not None:

@@ -1,6 +1,6 @@
 """C1/C2 module-level solution interface."""
 from qkbench.baselines.c1c2.torch_candidate import TorchCandidate
-from qkbench.tasks.c1c2.spec import Weight
+from qkbench.types import Weight
 
 
 def prepare(weights, static_spec):

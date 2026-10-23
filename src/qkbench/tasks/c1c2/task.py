@@ -4,8 +4,7 @@ from pathlib import Path
 import numpy as np
 from qkbench.tasks.base import Case, Workload
 from qkbench.harness.check import compare_output
-from . import reference, oracle
-from .spec import CONTRACT, Weight, POLICY
+from .spec import CONTRACT, POLICY
 from .fixtures import diagnostic_fixtures, random_pair, Fixture
 from .int8_cases import positive_cases, lifecycle_cases, extra_witness_cases
 from .expectations import verified_expectations
@@ -78,36 +77,9 @@ class C1C2Task:
     def workloads(self):
         return [Workload(m, 4096, 4096) for m in (1, 64)]
 
-    def workload_case(self, workload, seed, calls=66):
-        """Full reference outputs; independently check a random output subset.
-
-        Large timing workloads are separate from full-oracle correctness cases.
-        Oracle sampling bounds scalar Python cost without changing its math.
-        """
-        m, n, k = workload.m, workload.n, workload.k
-        f = random_pair((m, n, k), seed)[0 if self.task_id == 'c1' else 1]
-        rng = np.random.default_rng(seed + 1)
-        # Advanced-index reconstruction can be column-major; contiguous rows
-        # avoid strided integer dot products without changing any arithmetic.
-        r = np.ascontiguousarray(reference.reconstruct(f.weight))
-        inputs, targets = [], []
-        for i in range(calls):
-            x = rng.normal(0, 2, (m, k)).astype(np.float16)
-            a, scale = reference.quantize(x)
-            values = {'A': a, 'sA': scale} if self.task_id == 'c1' else {'X': x}
-            target = reference.exact_epilogue(reference.safe_integer_dot(a, r), scale, f.weight.sW)
-            # Private random rows/channels, never delivered to the child.
-            rows = rng.choice(m, min(m, 2), replace=False)
-            cols = rng.choice(n, min(n, 4), replace=False)
-            small_w = Weight(*(v[cols].copy() for v in f.weight.arrays().values()))
-            small_inputs = {name: value[rows].copy() for name, value in values.items()}
-            np.testing.assert_array_equal(target[np.ix_(rows, cols)],
-                                          oracle.evaluate(self.task_id.upper(), small_w, small_inputs))
-            inputs.append(values)
-            targets.append(target)
-        return Case(f'workload-{m}-{n}-{k}', ['performance'], f.weight.arrays(), inputs, targets,
-                    {'task_id': self.task_id, 'M': m, 'N': n, 'K': k,
-                     'output_shape': [m, n], 'output_dtype': 'float32'})
+    def workload_case(self, workload, seed, calls=66, cache_dir='results/.cache'):
+        from .performance import workload_case
+        return workload_case(self.task_id, workload, seed, calls, cache_dir)
 
     def sol(self, workload, device):
         m, n, k = workload.m, workload.n, workload.k

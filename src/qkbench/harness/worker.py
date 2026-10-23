@@ -49,6 +49,7 @@ class Worker:
         self.ctx, sample = self.timer.call(lambda: self.module.prepare(self.weights, self.static))
         mutations = changed(self.weight_before, snapshot(self.weights))
         return {'ok': True, 'timing': sample, 'mutations': mutations,
+                'device_warmup_ms': self.timer.device_warmup_ms,
                 'flush_bytes': self.timer.flush.numel() if self.timer.flush is not None else 0}
 
     def run(self, request):
@@ -75,6 +76,32 @@ class Worker:
             self.timer.sync()
         self.ctx = self.inputs = self.weights = None
         return {'ok': True}
+
+    def batch(self, request):
+        # Inputs arrive only after prepare; stage/hash/allocate everything now.
+        with np.load('batch.npz', allow_pickle=False) as values:
+            inputs = [{k: torch.tensor(values[f'{i}/{k}'], device=self.device)
+                       for k in request['keys']} for i in range(request['count'])]
+        before = [snapshot(values) for values in inputs]
+        outputs = [torch.full(self.static['output_shape'], float('nan'),
+                              dtype=getattr(torch, self.static['output_dtype']), device=self.device)
+                   for _ in inputs]
+        samples, captures, empty = self.timer.batch(
+            lambda values, out: self.module.run(self.ctx, values, out), inputs, outputs, request['warmup'])
+        # All diagnostics and output serialization follow the entire timing loop.
+        weight_changes = changed(self.weight_before, snapshot(self.weights))
+        checks, arrays = [], {}
+        for i, (values, out, capture) in enumerate(zip(inputs, outputs, captures, strict=True)):
+            final = out.detach().cpu().numpy()
+            early = capture.numpy()
+            checks.append({'mutations': weight_changes + changed(before[i], snapshot(values)),
+                           'stream_escape': self.timer.cuda and (bool(np.isnan(early).any())
+                               or not np.array_equal(early, final, equal_nan=True)),
+                           'input_identities': {k: v.data_ptr() for k, v in values.items()}})
+            arrays[str(i)] = final
+        np.savez('outputs.npz', **arrays)
+        Path('batch.npz').unlink()
+        return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty}
 
 
 def main():

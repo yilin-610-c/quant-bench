@@ -1,7 +1,7 @@
 """Same computation, different placement of fixed-W integer reconstruction."""
 import torch
 from . import int8_ops
-from qkbench.tasks.c1c2.spec import UnsupportedBackend
+from qkbench.types import UnsupportedBackend
 
 
 class OnlineInt8:

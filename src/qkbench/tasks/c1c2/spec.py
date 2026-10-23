@@ -1,5 +1,5 @@
 """Canonical data and explicit experimental policy (S1--S5, unchanged)."""
-from dataclasses import dataclass
+from qkbench.types import Weight, UnsupportedBackend
 import hashlib
 import json
 from pathlib import Path
@@ -22,31 +22,8 @@ def digest_json(value):
     return digest_bytes(json.dumps(value, sort_keys=True, allow_nan=False).encode())
 
 
-@dataclass
-class Weight:
-    qW: np.ndarray
-    b: np.ndarray
-    z: np.ndarray
-    sW: np.ndarray
-
-    @property
-    def n(self):
-        return self.qW.shape[0]
-
-    @property
-    def k(self):
-        return self.qW.shape[1] * 2
-
-    def arrays(self):
-        return {name: getattr(self, name) for name in ("qW", "b", "z", "sW")}
-
-
 class InvalidInput(ValueError):
     pass
-
-
-class UnsupportedBackend(RuntimeError):
-    """A legal task input may exceed a particular candidate backend's support."""
 
 
 def _array(value, dtype, shape, name):

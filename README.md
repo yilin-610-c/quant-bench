@@ -8,7 +8,7 @@
 - `src/qkbench/baselines/`：Torch FP64、INT8 online/expanded、Triton W4。
 - `src/qkbench/harness/`：子进程执行、父进程判定、计时及反馈。
 - `tests/`：核心数学与评测测试；`reports/archive/`：历史实验。
-- `results/`：本地结果与反馈，不提交到 Git。
+- `results/`：研究者的完整结果及答案缓存，不提交到 Git；只把 `feedback.txt` 交给 agent。
 
 使用已有 Python 环境（见[依赖说明](docs/dependencies.md)），在仓库根目录运行：
 

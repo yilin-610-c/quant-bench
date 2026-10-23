@@ -3,7 +3,7 @@ from pathlib import Path
 import time
 import torch
 from .int8_ops import check_accumulation_bound,quantize_activation
-from qkbench.tasks.c1c2.spec import UnsupportedBackend
+from qkbench.types import UnsupportedBackend
 
 CONFIG={'BM':16,'BN':32,'BK':128,'num_warps':4,'num_stages':2,'enable_fp_fusion':False}
 

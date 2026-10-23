@@ -1,6 +1,6 @@
 """Shared staged INT8 computation. No float GEMM or implicit backend fallback."""
 import torch
-from qkbench.tasks.c1c2.spec import UnsupportedBackend
+from qkbench.types import UnsupportedBackend
 
 
 def check_accumulation_bound(k):

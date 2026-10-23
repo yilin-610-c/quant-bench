@@ -113,7 +113,9 @@ def test_cpu_baselines_dev_hidden(tmp_path, task_id):
                               measure=False, output_dir=tmp_path/'results')
             assert result['summary']['passed'], result
             if split == 'hidden':
-                assert result['cases'] == [] and 'seed' not in result
+                assert result['cases'] and result['seed'] == 123
+                saved = json.loads(Path(result['result_path']).read_text())
+                assert saved['cases'] == result['cases'] and saved['seed'] == 123
 
 
 def test_hidden_feedback_is_summary_only():
@@ -185,7 +187,7 @@ def test_original_fault_controls(tmp_path, fault, sensitive, device):
     assert result['failure_category'] == ('numerical_mismatch' if sensitive else None)
 
 
-def test_timer_evicts_before_start_and_joins_before_stop():
+def test_timer_stops_before_join():
     from qkbench.harness.timing import Timer
     actions = []
     class Event:
@@ -199,7 +201,7 @@ def test_timer_evicts_before_start_and_joins_before_stop():
     timer.events = [Event('start'), Event('stop')]; timer.flush = Flush()
     timer.sync = lambda: actions.append('join')
     _, sample = timer.call(lambda: actions.append('run'), evict=True)
-    assert actions == ['flush', 'join', 'start', 'run', 'join', 'stop', 'event_sync']
+    assert actions == ['flush', 'join', 'start', 'run', 'stop', 'join']
     assert sample['gpu_us'] == 10
 
 
@@ -238,12 +240,14 @@ def test_lazy_build_failure_has_build_category(tmp_path):
     assert result['failure_category'] == 'build_error' and not result['passed']
 
 
-def test_workload_targets_and_fresh_activations():
+def test_workload_targets_and_fresh_activations(tmp_path):
     from qkbench.tasks.c1c2 import oracle
     from qkbench.tasks.c1c2.spec import Weight
     for task_id in ('c1','c2'):
-        case = C1C2Task(task_id).workload_case(Workload(2,3,128),42,calls=3)
+        case = C1C2Task(task_id).workload_case(Workload(2,3,128),42,calls=3,cache_dir=tmp_path)
         for values, expected in zip(case.inputs,case.expected):
-            np.testing.assert_array_equal(expected,oracle.evaluate(task_id.upper(),Weight(**case.weights),values))
+            assert compare_output(expected,oracle.evaluate(task_id.upper(),Weight(**case.weights),values),4)['passed']
+        for i, expected in case.exact_expected.items():
+            np.testing.assert_array_equal(expected,oracle.evaluate(task_id.upper(),Weight(**case.weights),case.inputs[i]))
         key = 'A' if task_id == 'c1' else 'X'
         assert not np.array_equal(case.inputs[0][key],case.inputs[1][key])
