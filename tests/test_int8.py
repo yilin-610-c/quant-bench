@@ -3,12 +3,22 @@ import pytest
 import torch
 from c1c2_prototype import int8_ops,oracle
 from c1c2_prototype.int8_candidate import OnlineInt8,ExpandedInt8
-from c1c2_prototype.int8_cases import positive_cases,lifecycle_cases
+from c1c2_prototype.int8_cases import positive_cases,lifecycle_cases,extra_witness_cases
 from c1c2_prototype.worker import execute_job,stage_weight,update_inputs,output_buffer,snapshot
 from c1c2_prototype.runner import fixture_job,verified_expectations
 from c1c2_prototype.fixtures import boundary_witness,weight_from_codes,Fixture,group_witness
 from c1c2_prototype.measurement import inventory_metric
 from c1c2_prototype.spec import UnsupportedBackend
+
+
+def test_new_cases_all_match_independent_oracle_without_modifying_old_fixtures():
+    cases = extra_witness_cases()
+    assert len(cases) == 6
+    assert {'output-subnormal-tie-1', 'output-subnormal-tie-3',
+            'fp16-subnormal', 'large-outer-scale'} <= {f.name for f in cases}
+    assert {f.task for f in cases if f.weight.k == 384} == {'C1', 'C2'}
+    for f in cases:
+        verified_expectations(f)
 
 
 @pytest.mark.parametrize('candidate',['int8_online','int8_expanded'])

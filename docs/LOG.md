@@ -18,3 +18,9 @@
 - 结果/数字：CPU 测试 211 passed、0 skipped（`artifacts/t01/pytest.log`）；diagnostic 122 条，116 pass + 6 个预期拒绝，全部符合预期（`artifacts/t01/diagnostic/20261023T045237.910369Z-diagnostic-cpu/summary.json`）；Markdown 链接及指定关键词检查通过。
 - 问题与决定：合同、20 个核心模块及 2-ULP 容差未改；使用已有 Python 环境。Triton 3.7.1 与候选要求的 3.6.x 不符，本次只验收 CPU；旧代码可从 `archive/pre-cleanup` 找回，pilot 旧说明留待 T02。
 - 下一步：审阅并合并本任务 PR 后执行 T02；本次不合并。
+
+## 2026-10-23  PR #9 补回数值边界见证
+- 做了什么：从 `archive/pre-cleanup` 恢复四个边界见证及 `(17,33,384)` 的 C1/C2 随机用例，加入 `extra_witness_cases()`；去掉 m5 名称前缀，在 INT8 测试中恢复独立 oracle 一致性检查。
+- 结果/数字：六个补回用例全部通过 reference/oracle 核对；完整 CPU 测试 212 passed、0 skipped（`artifacts/t01-review/pytest.log`）。
+- 问题与决定：保留原数值构造，不恢复 FailingTriton；原 diagnostic 用例集未改，本次未重跑 diagnostic。
+- 下一步：在原分支追加一个 commit，更新 PR #9，等待用户审阅合并。
