@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import secrets
+import sys
 from .environment import environment
 from .feedback import feedback
 from .sandbox import Session
@@ -66,7 +67,7 @@ def run_case(session, task, case, measure=False, warmup=5):
 
 
 def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, timeout=120,
-             measure=True, output_dir='results', warmup=5, samples=60):
+             measure=True, output_dir='results', warmup=5, samples=60, progress=False):
     if isinstance(task, str):
         from qkbench.tasks.c1c2.task import C1C2Task
         task = C1C2Task(task)
@@ -86,8 +87,12 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                 if record['failure_category'] == 'timeout':
                     break
             if measure and str(device).startswith('cuda') and all(c['passed'] for c in result['cases']):
-                for workload in task.workloads():
+                for index, workload in enumerate(task.workloads(), 1):
+                    if progress:
+                        print(f'Preparing workload {index} expectations in parent...', file=sys.stderr, flush=True)
                     case = task.workload_case(workload, seed, 1+warmup+samples)
+                    if progress:
+                        print(f'Evaluating workload {index} in worker...', file=sys.stderr, flush=True)
                     record = run_case(session, task, case, True, warmup)
                     record['sol'] = task.sol(workload, result['environment']['device_profile'])
                     latency = record.get('timing', {}).get('gpu', {}).get('median_us')
@@ -133,7 +138,7 @@ def main():
     parser.add_argument('--feedback', choices=['minimal', 'standard'], default='standard')
     args = parser.parse_args()
     result = evaluate(args.task, args.solution, args.split, args.device, seed=args.seed,
-                      timeout=args.timeout, measure=not args.no_timing, output_dir=args.output)
+                      timeout=args.timeout, measure=not args.no_timing, output_dir=args.output, progress=True)
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
     print(feedback(result, args.feedback))
     return 0 if result['summary']['passed'] else 1

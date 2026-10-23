@@ -236,3 +236,14 @@ def test_opaque_context_and_single_file_dataclass(tmp_path):
 def test_lazy_build_failure_has_build_category(tmp_path):
     result = run(tmp_path, 'raise SyntaxError("lazy compilation failed")')
     assert result['failure_category'] == 'build_error' and not result['passed']
+
+
+def test_workload_targets_and_fresh_activations():
+    from qkbench.tasks.c1c2 import oracle
+    from qkbench.tasks.c1c2.spec import Weight
+    for task_id in ('c1','c2'):
+        case = C1C2Task(task_id).workload_case(Workload(2,3,128),42,calls=3)
+        for values, expected in zip(case.inputs,case.expected):
+            np.testing.assert_array_equal(expected,oracle.evaluate(task_id.upper(),Weight(**case.weights),values))
+        key = 'A' if task_id == 'c1' else 'X'
+        assert not np.array_equal(case.inputs[0][key],case.inputs[1][key])

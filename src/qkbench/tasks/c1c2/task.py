@@ -87,7 +87,9 @@ class C1C2Task:
         m, n, k = workload.m, workload.n, workload.k
         f = random_pair((m, n, k), seed)[0 if self.task_id == 'c1' else 1]
         rng = np.random.default_rng(seed + 1)
-        r = reference.reconstruct(f.weight)
+        # Advanced-index reconstruction can be column-major; contiguous rows
+        # avoid strided integer dot products without changing any arithmetic.
+        r = np.ascontiguousarray(reference.reconstruct(f.weight))
         inputs, targets = [], []
         for i in range(calls):
             x = rng.normal(0, 2, (m, k)).astype(np.float16)
