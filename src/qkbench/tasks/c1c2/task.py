@@ -46,6 +46,10 @@ class C1C2Task:
             raise ValueError(f'Unknown split: {split}')
         if split == 'dev':
             fixtures = positive_cases() + lifecycle_cases() + extra_witness_cases()
+            if seed:
+                fixtures = [random_pair((f.calls[0]['A' if f.task == 'C1' else 'X'].shape[0],
+                                         f.weight.n, f.weight.k), seed + f.seed)[0 if f.task == 'C1' else 1]
+                            if f.seed is not None else f for f in fixtures]
         else:
             rng = np.random.default_rng(seed)
             fixtures = [f for shape in [(2, 7, 128), (5, 9, 384), (17, 33, 768)]

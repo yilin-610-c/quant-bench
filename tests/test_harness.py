@@ -148,6 +148,7 @@ def test_hidden_seed_shapes_and_sequence():
     assert np.array_equal(sequence.inputs[0]['X'], sequence.inputs[2]['X'])
     assert not np.array_equal(sequence.inputs[0]['X'], sequence.inputs[1]['X'])
     assert not np.array_equal(hidden[0].weights['qW'], task.cases('hidden',988)[0].weights['qW'])
+    assert not np.array_equal(dev[0].weights['qW'], task.cases('dev',1)[0].weights['qW'])
 
 
 @pytest.mark.parametrize('fault', ['wrong_group', 'missing_zero', 'swapped_nibbles', 'bypass_a8', 'stale_activation'])
@@ -209,3 +210,29 @@ def test_measurement_output_failure_cannot_score(tmp_path):
         result = run_case(session, C1C2Task('c1'), from_fixture(f), measure=True, warmup=0)
     assert not result['passed'] and result['failure_category'] == 'numerical_mismatch'
     assert score_timing(20, 10, result['passed'])['sol_ratio'] is None
+
+
+@pytest.mark.parametrize('sA,sW', [(np.float32(2.**-149),np.float32(.5)),
+                                 (np.float32(2.**-149),np.float32(3)),
+                                 (np.float32(1),np.finfo(np.float32).max)])
+def test_torch_extreme_legal_scales(tmp_path, sA, sW):
+    f = boundary_witness(1,0,1,1); f.hardcoded = None
+    f.calls[0]['sA'][:] = sA; f.weight.sW[:] = sW
+    with Session(BASELINES/'torch_fp64.py') as session:
+        assert run_case(session,C1C2Task('c1'),from_fixture(f))['passed']
+
+
+def test_opaque_context_and_single_file_dataclass(tmp_path):
+    p = tmp_path/'candidate.py'
+    p.write_text('from __future__ import annotations\nfrom dataclasses import dataclass\n'
+                 '@dataclass\nclass Context:\n    value: int\n'
+                 'def prepare(weights,static_spec): return Context(12)\n'
+                 'def run(ctx,inputs,out): out.fill_(ctx.value)\n'
+                 'def release(ctx): pass\n')
+    with Session(p) as session:
+        assert run_case(session,C1C2Task('c1'),from_fixture(zero_witness()))['passed']
+
+
+def test_lazy_build_failure_has_build_category(tmp_path):
+    result = run(tmp_path, 'raise SyntaxError("lazy compilation failed")')
+    assert result['failure_category'] == 'build_error' and not result['passed']

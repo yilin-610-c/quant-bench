@@ -34,6 +34,7 @@ class Worker:
         if self.module is None:
             spec = importlib.util.spec_from_file_location('solution', Path('solution.py').resolve())
             module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
             spec.loader.exec_module(module)
             for name in ('prepare', 'run', 'release'):
                 if not callable(getattr(module, name, None)):
@@ -87,8 +88,10 @@ def main():
             if worker is None:
                 worker = Worker(sys.argv[1])
             response = getattr(worker, action)(request)
-        except Exception:
-            response = {'ok': False, 'failure_category': 'build_error' if action == 'prepare' else 'runtime_error',
+        except Exception as exc:
+            build = (action == 'prepare' or isinstance(exc, (SyntaxError, ImportError))
+                     or type(exc).__module__.startswith('triton.compiler.'))
+            response = {'ok': False, 'failure_category': 'build_error' if build else 'runtime_error',
                         'error': traceback.format_exc()[-2000:]}
         control.write(json.dumps(response)+'\n'); control.flush()
 
