@@ -37,9 +37,10 @@ def initial_messages(task_id, info_level):
         raise ValueError('I1/I2 reserved; paper excerpts are not yet implemented')
     task = C1C2Task(task_id)
     prompts = Path(__file__).with_name('prompts')
+    # The English task specification is self-contained and agent-facing; the
+    # contract under contracts/ remains the human-facing authority it is derived from.
     return [dict(role='system', content=(prompts/'system.txt').read_text()),
-            dict(role='user', content='\n\n'.join([task.task_path.read_text(),
-                task.contract_path.read_text(), (prompts/'interface.txt').read_text()]))]
+            dict(role='user', content=task.task_path.read_text())]
 
 
 def run(model, evaluator_factory, config, task='c2', *, output='results/agent_runs',

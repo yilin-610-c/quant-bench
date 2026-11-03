@@ -97,7 +97,11 @@ def test_search_deadline_stops_before_evaluation(tmp_path):
 def test_information_feedback_and_score_levels():
     for task in ('c1','c2'):
         messages = initial_messages(task, 'I0')
-        assert '3.4.0' in messages[0]['content'] and 'def prepare(' in messages[1]['content']
+        system, spec = messages[0]['content'], messages[1]['content']
+        assert len(messages) == 2 and 'def prepare(' in spec and 'Triton 3.4.0' in spec
+        # Self-contained English specification; the human-facing contract is not sent.
+        assert not any('\u4e00' <= ch <= '\u9fff' for ch in system + spec)
+        assert 'Semantic Contract' not in spec and 'load_inline' in spec
     for level in ('I1','I2'):
         with pytest.raises(ValueError,match='reserved'): initial_messages('c2',level)
     result = dict(task='c2',split='dev',summary=dict(passed=True,failure_counts={}),cases=[],
