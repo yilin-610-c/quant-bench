@@ -64,24 +64,28 @@ def tuner(m, k):
 def gemv(Q, B, Z, SW, X, A, SA, Y, N: tl.constexpr, K: tl.constexpr,
          C2: tl.constexpr, BK: tl.constexpr, BN: tl.constexpr):
     """One row: reuse its quantization within each CTA, avoid padded tensor-core rows."""
-    ks = tl.arange(0, BK)
+    # Consume both nibbles of each byte together: halve the reduction width and
+    # apply each group's multiplier once per pair, reducing live integer values.
+    pairs = tl.arange(0, BK//2)
     cols = tl.program_id(0)*BN + tl.arange(0, BN)
     if C2:
-        x = tl.load(X + ks, ks < K, other=0).to(tl.float32)
-        maximum = tl.max(tl.abs(x), 0)
+        x0 = tl.load(X + 2*pairs, 2*pairs < K, other=0).to(tl.float32)
+        x1 = tl.load(X + 2*pairs+1, 2*pairs+1 < K, other=0).to(tl.float32)
+        maximum = tl.maximum(tl.max(tl.abs(x0), 0), tl.max(tl.abs(x1), 0))
         sa = tl.where(maximum == 0, 1., tl.div_rn(maximum, 127.))
-        a = tl.minimum(127., tl.maximum(-127., libdevice.nearbyint(tl.div_rn(x, sa)))).to(tl.int32)
+        a0 = tl.minimum(127., tl.maximum(-127., libdevice.nearbyint(tl.div_rn(x0, sa)))).to(tl.int32)
+        a1 = tl.minimum(127., tl.maximum(-127., libdevice.nearbyint(tl.div_rn(x1, sa)))).to(tl.int32)
     else:
-        a = tl.load(A + ks, ks < K, other=0).to(tl.int32)
+        a0 = tl.load(A + 2*pairs, 2*pairs < K, other=0).to(tl.int32)
+        a1 = tl.load(A + 2*pairs+1, 2*pairs+1 < K, other=0).to(tl.int32)
         sa = tl.load(SA)
-    packed = tl.load(Q + cols[:, None]*(K//2) + ks[None, :]//2,
-                     (cols[:, None] < N) & (ks[None, :] < K), other=0).to(tl.int32)
-    q = (packed >> ((ks[None, :] % 2)*4)) & 15
-    offsets = cols[:, None]*(K//128) + ks[None, :]//128
-    valid = (cols[:, None] < N) & (ks[None, :] < K)
+    valid = (cols[:, None] < N) & (pairs[None, :] < K//2)
+    packed = tl.load(Q + cols[:, None]*(K//2) + pairs[None, :], valid, other=0).to(tl.int32)
+    offsets = cols[:, None]*(K//128) + pairs[None, :]//64
     b = tl.load(B + offsets, valid, other=0).to(tl.int32)
     z = tl.load(Z + offsets, valid, other=0).to(tl.int32)
-    acc = tl.sum(b*(q-z)*a[None, :], 1)
+    products = b*(((packed & 15)-z)*a0[None, :] + ((packed >> 4)-z)*a1[None, :])
+    acc = tl.sum(products, 1)
     sw = tl.load(SW + cols, cols < N, other=1).to(tl.float64)
     y = (acc.to(tl.float64)*sa.to(tl.float64))*sw
     tl.store(Y + cols, y.to(tl.float32), cols < N)

@@ -93,3 +93,18 @@ def test_profile_links_runtime_and_driver_and_excludes_flush():
     observed = b.profile_kernels(events)
     assert [e['name'] for e in observed] == ['quantize','dot']
     assert observed[1]['gap_before_us'] == 5
+
+
+def test_summarize_selected_matrix_requires_three_repeats(tmp_path, runner):
+    b.sweep(tmp_path, baselines=('triton_w4',), tasks=('c2',), ms=(1,))
+    index = json.loads((tmp_path/'measurements.json').read_text())
+    for row in index:
+        path = tmp_path/row['result_path']
+        result = json.loads(path.read_text())
+        result['workloads'][0].update(passed=True, timing={'gpu':{'median_us':10+row['repeat']}},
+            sol_ratio=.2, prepare={'wall_us':1000}, memory={'prepared_extra_bytes':0,'run_extra_peak_bytes':0})
+        path.write_text(json.dumps(result))
+    b.summarize(tmp_path, baselines=('triton_w4',), tasks=('c2',), ms=(1,))
+    assert (tmp_path/'summary.csv').is_file()
+    (tmp_path/'measurements.json').write_text(json.dumps(index[:2]))
+    with pytest.raises(ValueError, match='Three independent'): b.summarize(tmp_path, baselines=('triton_w4',),tasks=('c2',),ms=(1,))
