@@ -28,10 +28,25 @@
 ## 2026-10-23  PR #10：研究记录和 agent 反馈分离
 - 决定：hidden 的 seed、逐用例细节和错误完整保存；仅 feedback 隐藏细节。results 及缓存必须在 agent 读不到的位置。
 - 原因：研究者需要失败分类和复现；子进程运行包不包含 tasks，公开 Weight/UnsupportedBackend 移到 qkbench.types，避免 baseline 依赖题目实现。
-- 待定：PyTorch/CPU 兜底政策由用户后续决定；T03 接入或删除当前未接入评测的 memory.py；后续扩大 hidden 未见 shape 覆盖。
+- 待定：PyTorch/CPU 兜底政策由用户后续决定；memory.py 已于 T03 接入（见下）；后续扩大 hidden 未见 shape 覆盖。
 
 ## 2026-10-24：性能参照与额外显存
 - `perf_reference_only` 表示不满足 C1/C2 数值合同、仅比较同 shape 的计算耗时；正确性记 null，排除正确率和 SOL 评分，保留执行完整性检查。
 - FP16 参照与合同 baseline 使用同一 run 边界，计入转换和写回；prepare 可用内部合成激活调优，但不得访问当前或未来输入。
 - 接入 `memory.py`，分别记录 prepare 后额外 CUDA allocated bytes 与计时外重放得到的 run 峰值增量；不把不可观测的非 PyTorch 分配当作零。
-- 4060 每配置至少三次独立评测，报告中位数和范围，仅比较趋势；H100 正式数据后补。
+- 原安排为 4060 每配置三次、H100 后补；2026-11-03 由下述 H100-only 决定替代，不采用本机性能数据。
+
+## 2026-11-03  H100 正式测量与 GPU 状态
+- 决定：本机仅开发和正确性测试，性能数字全部来自 H100；不修改共享环境，操作见 `docs/hpc.md`。
+- 原因：本机 4060 被系统锁在低功耗状态，性能数据无效。benchmark 在短负载下要求 P0、SM ≥ 最高频率的 80%、无其他计算进程，否则拒绝。
+- 范围：harness 在计时批次前后记录频率、限频原因及其他计算进程数，排除本次父进程/worker；快照用于诊断，不等同连续独占保证。
+
+## 2026-11-03  独立重复与可续跑结果
+- 决定：baseline/task/M/repeat 每次评测完成即落盘并原子更新索引，成功组合跳过；固定 commit、设备型号、软件版本与计时设置，变化时使用新输出目录。
+- 原因：长 sweep 中断不应丢失已完成组合，也不能将优化前后或不同环境的数据混入同一三轮统计。
+- 范围：报告三轮 run median 的中位数及 min–max，保留全部观察值；5 warmup、60 稳态样本和清 L2 口径不变，FP16 参照仍不参与正确率或 SOL 计分。
+
+## 2026-11-03  tuned 的适用范围与正式结果
+- 决定：M=1 使用融合量化/INT32 GEMV/缩放并成对解码 W4，较大 M 保留 tiled/split-K；prepare 使用合成激活调优，不访问评测激活。
+- 原因：H100 profile 显示旧 tuned 主 kernel 约 48 μs；融合成对读取版本约 28 μs，但仍有重复量化、解包和归约成本，30% SOL 目标未达到。
+- 范围：正式 C2 M=1 为 31.14 μs、8.33% SOL；M=256 的 int8_expanded 快于 tuned，不把 tuned 视为全 shape 最优。数据与环境见 `reports/c1c2_baselines.md` 及同名 CSV，合同、oracle、fixtures 和容差未改。
