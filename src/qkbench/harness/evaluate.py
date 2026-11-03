@@ -38,6 +38,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
                 result.update(failure_category=response['failure_category'], error=response['error'])
                 return result
             result['memory'] = response.get('memory')
+            result['gpu_state'] = response.get('gpu_state')
             result['calibration_empty_call_us'] = response['calibration_empty_call_us']
             result['first_run'] = response['timings'][0]
             result['samples'] = response['timings'][1+warmup:]
@@ -100,7 +101,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
 
 def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, timeout=120,
              measure=True, output_dir='results', warmup=5, samples=60, progress=False,
-             workloads=None, perf_reference_only=False):
+             workloads=None, perf_reference_only=False, cache_dir=None):
     started = time.perf_counter()
     if isinstance(task, str):
         from qkbench.tasks.c1c2.task import C1C2Task
@@ -119,7 +120,7 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
             # Parent-only answer generation overlaps correctness/compilation.
             # Join ALL work before timing so CPU contention cannot distort run.
             pending = [answers.submit(task.workload_case, workload, seed, 1+warmup+samples,
-                                      cache_dir=Path(output_dir)/'.cache') for workload in workloads]
+                                      cache_dir=Path(output_dir)/'.cache' if cache_dir is None else Path(cache_dir)) for workload in workloads]
             for case in cases:
                 record = run_case(session, task, case)
                 result['cases'].append(record)

@@ -2,11 +2,13 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import traceback
 import numpy as np
 import torch
+from .gpu_state import snapshot as gpu_snapshot
 from .timing import Timer
 from .memory import allocated, extra_allocated, run_peak
 
@@ -96,8 +98,10 @@ class Worker:
                               dtype=getattr(torch, self.static['output_dtype']), device=self.device)
                    for _ in inputs]
         baseline = allocated(self.device)
+        gpu_before = gpu_snapshot(self.device, exclude_pids=(os.getppid(),))
         samples, captures, empty = self.timer.batch(
             lambda values, out: self.module.run(self.ctx, values, out), inputs, outputs, request['warmup'])
+        gpu_after = gpu_snapshot(self.device, exclude_pids=(os.getppid(),))
         # All diagnostics and output serialization follow the entire timing loop.
         weight_changes = changed(self.weight_before, snapshot(self.weights))
         checks, arrays = [], {}
@@ -114,7 +118,7 @@ class Worker:
         self.memory['run_extra_peak_bytes'] = run_peak(
             lambda: self.module.run(self.ctx, inputs[-1], outputs[-1]), self.device, baseline)
         return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty,
-                'memory': self.memory}
+                'memory': self.memory, 'gpu_state': {'before': gpu_before, 'after': gpu_after}}
 
 
 def main():
