@@ -1,0 +1,161 @@
+"""Offline reference-agent acceptance and disclosure-boundary regressions."""
+from copy import deepcopy
+from functools import partial
+import io
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+from qkbench.agent import evaluator as transport
+from qkbench.agent.evaluator import Evaluator, envelope
+from qkbench.agent.model import ChatModel, FakeModel, load_config
+from qkbench.agent.runner import extract_code, initial_messages, run
+from qkbench.harness.environment import ROOT
+from qkbench.harness.feedback import failure_feedback
+
+CONFIG = load_config(ROOT/'configs/agents/example.json') | dict(input_price_per_million=1, output_price_per_million=2)
+CODE = '```python\n# candidate\ndef run(): pass\n```'
+
+
+class ScriptedEvaluator:
+    def __init__(self, directory, verdicts):
+        self.verdicts, self.calls = iter(verdicts), []
+
+    def __call__(self, code, task, split, level, timeout):
+        self.calls.append((code, task, split, level, timeout))
+        passed, score, category = next(self.verdicts) if split == 'dev' else (True, .25, None)
+        return dict(passed=passed, score=score, failures=[category] if category else [],
+                    feedback=failure_feedback(category, level) if category else 'HARNESS PASS',
+                    sol_ratios=[score], custom_kernel=True, result_path='PRIVATE_RESULT_PATH',
+                    seed='PRIVATE_SEED', cache='PRIVATE_CACHE_ANSWER')
+
+
+def test_convergence_best_hidden_once_and_context_boundary(tmp_path):
+    (tmp_path/'.cache').mkdir()
+    (tmp_path/'.cache/answer').write_text('PRIVATE_CACHE_ANSWER')
+    evaluator = ScriptedEvaluator(None, [(False,None,'build_error'),(True,.4,None),(True,.2,None)])
+    seen = []
+    def model(messages, timeout, max_tokens):
+        assert Path.cwd() != ROOT and not (Path.cwd()/'results').exists()
+        assert not (Path.cwd()/'.cache').exists() and not tmp_path.is_relative_to(Path.cwd())
+        seen.append(deepcopy(messages))
+        return CODE.replace('# candidate',f'# round {len(seen)}'), dict(prompt_tokens=10,completion_tokens=20)
+    directory, summary = run(model, lambda d:evaluator, CONFIG, output=tmp_path, rounds=3)
+    assert summary['passed'] and summary['best_round'] == 2 and summary['final_sol_ratio'] == .25
+    assert summary['total_tokens'] == 90 and summary['estimated_cost'] == pytest.approx(.00015)
+    assert [c[2] for c in evaluator.calls] == ['dev','dev','dev','hidden']
+    assert '# round 2' in evaluator.calls[-1][0] and '# round 2' in (directory/'best.py').read_text()
+    assert 'build_error' in seen[1][-1]['content']
+    assert seen[2][-1] == dict(role='user',content='HARNESS PASS')
+    assert all(s not in json.dumps(seen) for s in ('PRIVATE_',str(tmp_path)))
+    assert len([m for m in seen[-1] if m['role']=='system']) == 1
+    assert len((directory/'trajectory.jsonl').read_text().splitlines()) == 3
+    assert json.loads((directory/'summary.json').read_text()) == summary
+
+
+@pytest.mark.parametrize('reply', ['no code', '```python\n```', CODE+'\n'+CODE])
+def test_extraction_failure_round_limit(tmp_path, reply):
+    evaluator = ScriptedEvaluator(None, [])
+    directory, summary = run(FakeModel([reply,reply]), lambda d:evaluator, CONFIG, output=tmp_path, rounds=2)
+    assert not evaluator.calls and not summary['passed']
+    assert summary['stop_reason'] == 'round_limit' and summary['failure_categories'] == ['code_extraction']*2
+    assert 'code_extraction' in (directory/'trajectory.jsonl').read_text()
+    with pytest.raises(ValueError): extract_code(reply)
+
+
+@pytest.mark.parametrize('limit', [dict(token_budget=20), dict(cost_budget=.00001)])
+def test_budget_stops_and_reserves_one_hidden(tmp_path, limit):
+    evaluator = ScriptedEvaluator(None, [(True,.1,None)])
+    _, summary = run(FakeModel([CODE]*8), lambda d:evaluator, CONFIG, output=tmp_path, **limit)
+    assert summary['rounds'] == 1 and summary['stop_reason'] == 'budget'
+    assert [c[2] for c in evaluator.calls] == ['dev','hidden']
+
+
+def test_timeout_and_missing_usage_are_not_zero(tmp_path):
+    def timeout(*a): raise TimeoutError
+    _, summary = run(timeout, lambda d:None, CONFIG, output=tmp_path)
+    assert summary['stop_reason'] == 'timeout' and summary['estimated_cost'] is None
+    evaluator = ScriptedEvaluator(None, [(False,None,'build_error')])
+    _, summary = run(lambda *a:(CODE,None), lambda d:evaluator, CONFIG, output=tmp_path)
+    assert summary['stop_reason'] == 'usage_unavailable' and summary['total_tokens'] is None
+    _, summary = run(lambda *a:(None,dict(prompt_tokens=10,completion_tokens=20)),lambda d:None,CONFIG,output=tmp_path)
+    assert summary['stop_reason'] == 'model_error' and summary['total_tokens'] == 30
+    assert summary['estimated_cost'] == pytest.approx(.00005)
+
+
+def test_search_deadline_stops_before_evaluation(tmp_path):
+    now = [0.]
+    def slow_model(*args):
+        now[0] += 2
+        return CODE, dict(prompt_tokens=1,completion_tokens=1)
+    evaluator = ScriptedEvaluator(None, [])
+    _, summary = run(slow_model,lambda d:evaluator,CONFIG,output=tmp_path,seconds=1,clock=lambda:now[0])
+    assert summary['stop_reason'] == 'timeout' and not evaluator.calls
+
+
+def test_information_feedback_and_score_levels():
+    for task in ('c1','c2'):
+        messages = initial_messages(task, 'I0')
+        assert '3.4.0' in messages[0]['content'] and 'def prepare(' in messages[1]['content']
+    for level in ('I1','I2'):
+        with pytest.raises(ValueError,match='reserved'): initial_messages('c2',level)
+    result = dict(task='c2',split='dev',summary=dict(passed=True,failure_counts={}),cases=[],
+                  workloads=[dict(name='test',shape=[1,1],passed=True,score_eligible=True,sol_ratio=r) for r in (.1,.4)],
+                  result_path='PRIVATE',environment={})
+    assert envelope(result,'standard')['score'] == pytest.approx(.2)
+    assert 'PRIVATE' not in envelope(result,'standard')['feedback']
+    assert json.loads(envelope(result,'minimal')['feedback']) == dict(passed=True,failure_categories=[])
+    result['workloads'][0]['score_eligible'] = False
+    assert envelope(result,'standard')['score'] is None
+
+
+def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    def respond(request, timeout):
+        assert request.full_url.endswith('/v1/chat/completions')
+        assert request.headers['Authorization'] == 'Bearer TEST-SECRET-MARKER'
+        assert json.loads(request.data)['max_tokens'] == 32 and timeout == 5
+        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage=dict(prompt_tokens=1,completion_tokens=2))))
+    with pytest.raises(ValueError): ChatModel(CONFIG)
+    reply, usage = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
+    assert reply == CODE and usage['completion_tokens'] == 2
+    def fail(*a,**kw): raise RuntimeError('TEST-SECRET-MARKER')
+    model = ChatModel(CONFIG,allow_api=True,transport=fail)
+    directory, summary = run(model,lambda d:None,CONFIG,output=tmp_path)
+    assert summary['stop_reason'] == 'model_error' and summary['estimated_cost'] is None
+    assert 'TEST-SECRET-MARKER' not in ''.join(p.read_text() for p in directory.iterdir())
+
+
+@pytest.mark.parametrize('backend', ['local','h100'])
+def test_evaluator_transport_cleans_credentials(monkeypatch, tmp_path, backend):
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    def execute(command, **kw):
+        assert 'QKBENCH_API_KEY' not in kw['env']
+        assert 'TEST-SECRET-MARKER' not in json.dumps([command,kw])
+        assert kw['cwd'] == '/tmp'
+        payload=json.loads(kw['input'])
+        assert payload['measure'] == (backend == 'h100')
+        if backend == 'h100':
+            assert command[:4] == ['ssh','-o','BatchMode=yes','h100']
+            assert 'CUDA_VISIBLE_DEVICES=2' in command[4] and '--kill-after=5' in command[4]
+        return SimpleNamespace(returncode=0,stdout='{"feedback":"safe"}')
+    monkeypatch.setattr(transport.subprocess,'run',execute)
+    assert Evaluator(tmp_path,backend=backend,gpu=2)('code','c2','dev','minimal',10)['feedback'] == 'safe'
+    monkeypatch.setattr(transport.subprocess,'run',lambda *a,**kw:SimpleNamespace(returncode=124))
+    with pytest.raises(TimeoutError): Evaluator(tmp_path,backend=backend)('code','c2','dev','standard',1)
+
+
+def test_fake_model_real_harness_repairs_compile_error(tmp_path, monkeypatch):
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    # A scripted test response, never part of the real model's initial prompt.
+    source = (ROOT/'src/qkbench/baselines/c1c2/torch_fp64.py').read_text()
+    source = 'import os\nfrom pathlib import Path\nassert "QKBENCH_API_KEY" not in os.environ\nassert not Path("results").exists()\nassert not Path(".cache").exists()\n'+source
+    directory, summary = run(FakeModel(['```python\ninvalid python @@@\n```','```python\n'+source+'\n```']),
+                             partial(Evaluator,backend='local'), CONFIG,output=tmp_path,rounds=2)
+    assert summary['passed'] and summary['best_round'] == 2
+    assert summary['model_adapter'] == 'FakeModel'
+    assert summary['final_sol_ratio'] is None and summary['final']['custom_kernel'] is None
+    rows = [json.loads(s) for s in (directory/'trajectory.jsonl').read_text().splitlines()]
+    assert rows[0]['failure_category'] == 'build_error' and rows[1]['failure_category'] is None
+    assert len(list((directory/'evaluations').glob('*/result.json'))) == 3

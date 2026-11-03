@@ -50,7 +50,7 @@ class Session:
         # generators, parent evaluator or cached answers enter the import path.
         package = self.directory/'runtime/qkbench'
         (package/'harness').mkdir(parents=True)
-        for name in ('__init__.py', 'types.py', 'harness/__init__.py', 'harness/worker.py', 'harness/timing.py', 'harness/memory.py', 'harness/gpu_state.py'):
+        for name in ('__init__.py', 'types.py', 'harness/__init__.py', 'harness/worker.py', 'harness/timing.py', 'harness/memory.py', 'harness/gpu_state.py', 'harness/diagnostics.py'):
             shutil.copyfile(SRC/'qkbench'/name, package/name)
         shutil.copytree(SRC/'qkbench/baselines', package/'baselines', ignore=shutil.ignore_patterns('__pycache__'))
         self.log = (self.directory/'stderr.log').open('w+')

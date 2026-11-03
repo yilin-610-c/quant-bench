@@ -11,7 +11,7 @@ Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, tim
 提交导出 `prepare(weights, static_spec)`、`run(ctx, inputs, out)`、`release(ctx)`；输入是目标设备上的 tensor 字典，run 写满 out。题面和模板在 `src/qkbench/tasks/`。
 
 父进程保留答案；子进程在 prepare 后才收到激活，使用环境变量白名单、临时目录和超时进程组清理。子进程的独立运行包只含 worker/timing、公开数据类型和 baseline，不含 tasks 或父进程评测器，直接及 importlib 动态导入 reference/oracle 均失败。这是常见误用缓解，不是文件系统隔离。
-失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing。父进程 oracle 分歧直接报错。
+失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing、cpu_fallback。父进程 oracle 分歧直接报错。
 
 每次运行生成 `results/<时间>/result.json` 和 `feedback.txt`：
 
@@ -22,6 +22,7 @@ Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, tim
 | cases | dev **和 hidden** 的名称、tags、shape、逐调用检查、报错、prepare/first_run |
 | workloads | 检查结果、原始 GPU 样本、median/IQR、calibration_empty_call_us、SOL、score_eligible |
 | workloads[].verification | 缓存命中、源码版本、精确检查的调用下标和两档检查口径 |
+| custom_kernel / workloads[].diagnostic | 额外一次计时外 profiler 的自写 kernel 标记、符号/时长依据；未测为 null，口径见 [agent 说明](agent.md) |
 
 **result.json、API 返回值和 CLI JSON 是研究者的完整记录；只有 feedback.txt / feedback(result, level) 给 agent。** hidden 原始记录保留 seed、逐用例细节及错误，反馈只给汇总。`results/`（包括 `.cache/`）不能放在 agent 能读取的位置；部署 agent 时应通过 `--output` 指向研究者私有目录，不能把 CLI JSON 直接交给 agent。
 

@@ -9,6 +9,7 @@ import traceback
 import numpy as np
 import torch
 from .gpu_state import snapshot as gpu_snapshot
+from .diagnostics import gpu_only, profile_run, CPUFallback
 from .timing import Timer
 from .memory import allocated, extra_allocated, run_peak
 
@@ -73,7 +74,8 @@ class Worker:
         before = snapshot(self.inputs)
         out = torch.full(self.static['output_shape'], float('nan'), dtype=getattr(torch, self.static['output_dtype']),
                          device=self.device)
-        _, sample = self.timer.call(lambda: self.module.run(self.ctx, self.inputs, out), request['evict'])
+        with gpu_only(self.device):
+            _, sample = self.timer.call(lambda: self.module.run(self.ctx, self.inputs, out), request['evict'])
         mutations = changed(self.weight_before, snapshot(self.weights))
         mutations += changed(before, snapshot(self.inputs))
         np.save('output.npy', out.detach().cpu().numpy(), allow_pickle=False)
@@ -117,7 +119,9 @@ class Worker:
         Path('batch.npz').unlink()
         self.memory['run_extra_peak_bytes'] = run_peak(
             lambda: self.module.run(self.ctx, inputs[-1], outputs[-1]), self.device, baseline)
-        return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty,
+        diagnostic = profile_run(lambda: self.module.run(self.ctx, inputs[-1], outputs[-1]),
+                                 self.device, Path('solution.py').read_text() if self.timer.cuda else '')
+        return {'ok': True, 'diagnostic': diagnostic, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty,
                 'memory': self.memory, 'gpu_state': {'before': gpu_before, 'after': gpu_after}}
 
 
@@ -135,7 +139,7 @@ def main():
         except Exception as exc:
             build = (action == 'prepare' or isinstance(exc, (SyntaxError, ImportError))
                      or type(exc).__module__.startswith('triton.compiler.'))
-            response = {'ok': False, 'failure_category': 'build_error' if build else 'runtime_error',
+            response = {'ok': False, 'failure_category': 'cpu_fallback' if isinstance(exc, CPUFallback) else 'build_error' if build else 'runtime_error',
                         'error': traceback.format_exc()}
         control.write(json.dumps(response)+'\n'); control.flush()
 

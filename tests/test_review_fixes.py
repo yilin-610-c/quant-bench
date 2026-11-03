@@ -88,6 +88,7 @@ def test_batch_loop_defers_hashes_and_io(tmp_path, monkeypatch):
     original = worker.snapshot
     monkeypatch.setattr(worker, 'snapshot', lambda arrays: (events.append('hash'), original(arrays))[1])
     monkeypatch.setattr(worker, 'gpu_snapshot', lambda *a, **kw: (events.append('gpu'), {'status':'mock'})[1])
+    monkeypatch.setattr(worker, 'profile_run', lambda *a: (events.append('profile'), {'custom_kernel': None})[1])
     w = worker.Worker('cpu')
     w.weights = {'w':torch.ones(1)}; w.weight_before = original(w.weights)
     w.static = {'output_shape':[1,1], 'output_dtype':'float32'}; w.ctx = None
@@ -101,6 +102,8 @@ def test_batch_loop_defers_hashes_and_io(tmp_path, monkeypatch):
     assert events.count('gpu') == 2
     positions = [i for i, event in enumerate(events) if event == 'run']
     assert positions == list(range(positions[0], positions[0]+8))
+    assert events.count('profile') == 1 and events.index('profile') > positions[-1]
+    assert response['diagnostic']['custom_kernel'] is None
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason='CUDA required')
