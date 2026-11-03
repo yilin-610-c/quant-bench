@@ -60,3 +60,8 @@
 - 决定：冻结单对话、单候选、默认 8 轮的 I0 agent；仅 dev feedback 参与迭代，正确版本按默认 M=1/64 的 SOL 比例几何均值选择，最后单独评 hidden 一次。I1/I2 留接口并报未实现。
 - 原因：把 agent 用作可控测量工具；API 在本机控制器运行，H100 经 SSH 评测，避免依赖远端联网。T04 旧的 4060 性能验收由用户最新要求替换为 H100。
 - 范围：模型工作目录与研究者 results/缓存分离，不提供文件工具；子进程清除凭据。只按响应 usage 估算费用，缺失记 null；搜索预算耗尽后另保留一次限时 hidden 评测。真实 API 验收等待用户提供模型/key。
+
+## 2026-11-03  T04 DeepSeek 首轮真实验收设置
+- 决定：用户选择 DeepSeek 并提供 key 后，使用较便宜的 deepseek-flash（官方当前映射 V4.1-Flash-1017）连续跑三次 C2；每次 I0/standard、最多 8 轮、64k token、1800 秒搜索、单次评测 150 秒、费用预算 $0.15，max_tokens=16384。
+- 原因：保持相同 agent/prompt，采用服务默认 thinking=enabled/high；temperature=0 会被该模式忽略，reasoning_content 按无 tools 接口不回传，不为成绩调整策略。
+- 费用：按每百万输入 $0.30、输出 $1.20 的峰时未缓存价统一估算，作为保守估计，非实际账单；缓存/非峰时会更便宜。来源：[模型和价格](https://api-docs.deepseek.com/quick_start/pricing/)、[thinking 接口](https://api-docs.deepseek.com/guides/thinking_mode/)，本次运行前已核对。
