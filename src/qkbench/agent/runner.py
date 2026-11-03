@@ -18,18 +18,18 @@ from qkbench.tasks.c1c2.task import C1C2Task
 def extract_code(reply, diagnostics=None):
     blocks = re.findall(r'^[ \t]*```([^\n`]*)\n(.*?)^[ \t]*```[ \t\r]*$', reply, re.MULTILINE|re.DOTALL)
     if diagnostics is not None and len(blocks) > 1:
-        diagnostics['format_note'] = f'回复包含 {len(blocks)} 个代码块；选取最后一个包含完整接口的 Python 代码块。'
+        diagnostics['format_note'] = f'The reply contains {len(blocks)} code blocks; selecting the last Python block with the complete interface.'
     python = [code for language, code in blocks if language.strip().lower() in ('python','py','')]
     if not python:
-        raise ValueError('没有完整的 Python 代码块（需要起止代码围栏）。')
+        raise ValueError('No complete Python code block found (both opening and closing fences are required).')
     reasons = []
     for index, code in reversed(list(enumerate(python, 1))):
         missing = [name for name in ('prepare','run','release')
                    if not re.search(r'^def[ \t]+'+name+r'[ \t]*\(', code, re.MULTILINE)]
         if not missing:
             return code.strip()+'\n'
-        reasons.append(f'第 {index} 个 Python 代码块缺少接口函数：'+', '.join('def '+name for name in missing))
-    raise ValueError('；'.join(reasons)+'。')
+        reasons.append(f'Python code block {index} is missing required interface functions: '+', '.join('def '+name for name in missing))
+    raise ValueError('; '.join(reasons)+'.')
 
 
 def initial_messages(task_id, info_level):
@@ -93,8 +93,8 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         cost+=(usage['prompt_tokens']*config['input_price_per_million']+usage['completion_tokens']*config['output_price_per_million'])/1e6
                     if finish_reason == 'length':
                         n = usage.get('completion_tokens') if isinstance(usage, dict) else None
-                        position = f'{n} token' if type(n) is int and n >= 0 else '未知 token 数'
-                        protocol_notes.append(f'你的回复在 {position} 处被截断，请只输出完整代码。')
+                        position = f'{n} tokens' if type(n) is int and n >= 0 else 'an unknown token count'
+                        protocol_notes.append(f'Your reply was truncated at {position}. Please output only the complete code.')
                     if reply is None: reply = ''  # Thinking may exhaust the output budget before content.
                     if not isinstance(reply, str): raise ValueError('Non-text response')
                     messages.append(dict(role='assistant',content=reply))

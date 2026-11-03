@@ -184,12 +184,13 @@ def test_last_complete_interface_and_multiple_blocks_are_diagnostic(tmp_path):
     assert summary['passed'] and summary['failure_categories'] == [None]
     assert evaluator.calls[0][0] == extract_code(last)
     row = json.loads((directory/'trajectory.jsonl').read_text())
-    assert '3' in row['format_note'] and row['failure_category'] is None
+    assert 'reply contains 3 code blocks' in row['format_note'] and row['failure_category'] is None
+    assert row['format_note'].isascii()
 
 
 @pytest.mark.parametrize('level', ['minimal','standard'])
-@pytest.mark.parametrize('reply,reason', [('no code','没有完整的 Python'),
-    ('```python\ndef run(): pass\n```','缺少接口函数'), (None,'没有完整的 Python')])
+@pytest.mark.parametrize('reply,reason', [('no code','No complete Python code block'),
+    ('```python\ndef run(): pass\n```','missing required interface functions'), (None,'No complete Python code block')])
 def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, reply, reason):
     seen=[]
     def model(messages,*args):
@@ -198,17 +199,22 @@ def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, rep
     evaluator = ScriptedEvaluator(None, [])
     directory, summary = run(model,lambda d:evaluator,CONFIG,output=tmp_path,rounds=2,feedback_level=level)
     detail = seen[1][-1]['content']
-    assert '你的回复在 16384 token 处被截断，请只输出完整代码' in detail and reason in detail
+    assert 'Your reply was truncated at 16384 tokens. Please output only the complete code.' in detail and reason in detail
+    assert detail.isascii()
     assert summary['failure_categories'] == ['code_extraction']*2 and not evaluator.calls
     assert all(json.loads(line)['finish_reason']=='length' for line in (directory/'trajectory.jsonl').read_text().splitlines())
 
 
-def test_length_with_complete_code_still_evaluates_and_warns(tmp_path):
+@pytest.mark.parametrize('usage,position', [(dict(prompt_tokens=1,completion_tokens=42),'42 tokens'),
+                                          (None,'an unknown token count')])
+def test_length_with_complete_code_still_evaluates_and_warns(tmp_path, usage, position):
     evaluator = ScriptedEvaluator(None, [(True,.1,None)])
-    directory, summary = run(lambda *a:ModelReply(CODE,dict(prompt_tokens=1,completion_tokens=42),'length'),
+    directory, summary = run(lambda *a:ModelReply(CODE,usage,'length'),
                             lambda d:evaluator,CONFIG,output=tmp_path,rounds=1)
     assert summary['passed']
-    assert '42 token' in json.loads((directory/'trajectory.jsonl').read_text())['feedback']
+    detail = json.loads((directory/'trajectory.jsonl').read_text())['feedback']
+    assert f'Your reply was truncated at {position}. Please output only the complete code.' in detail
+    assert detail.isascii()
 
 
 @pytest.mark.parametrize('extra', [{}, {'usage':None}, {'usage':{}}, {'usage':{'prompt_tokens':None}}])
