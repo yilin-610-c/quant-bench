@@ -1,6 +1,6 @@
 # 参考 agent v1
 
-固定单对话、单候选，默认最多 8 轮。模型仅收到 system、题面、合同、接口和 harness dev feedback；没有文件工具，工作目录是独立临时目录。results/答案缓存仅供研究者，不能作为模型附件或工作目录。
+固定单对话、单候选，默认最多 8 轮。模型仅收到 system 提示词、英文题面规格（`src/qkbench/tasks/c1c2/c1.md`、`c2.md`，自成一体，含接口与手算例子）和 harness dev feedback；不再附带中文合同全文；没有文件工具，工作目录是独立临时目录。results/答案缓存仅供研究者，不能作为模型附件或工作目录。
 
 在本机仓库根目录运行。`/tmp/replies.json` 是回复字符串数组，每项含一个完整 Python code block；假模型不联网：
 ```bash

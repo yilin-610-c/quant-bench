@@ -1,3 +1,5 @@
+import sys
+import os
 import json
 from pathlib import Path
 import numpy as np
@@ -51,6 +53,14 @@ def test_prepare_has_no_activation_expected_or_api_keys(tmp_path, monkeypatch):
     assert run(tmp_path, 'out.fill_(12)', prepare=prep)['passed']
     env = clean_environment(tmp_path)
     assert 'CUSTOM_PROVIDER_SECRET' not in env
+
+
+def test_worker_path_finds_tools_next_to_interpreter(tmp_path, monkeypatch):
+    # CUDA C++ extensions need ninja from the evaluator's own environment even
+    # when Python is launched by absolute path with an unrelated PATH.
+    monkeypatch.setenv('PATH', '/usr/bin')
+    entries = clean_environment(tmp_path)['PATH'].split(os.pathsep)
+    assert entries[0] == str(Path(sys.executable).parent) and '/usr/bin' in entries
 
 
 def test_prepare_mutation_and_release_failure(tmp_path):

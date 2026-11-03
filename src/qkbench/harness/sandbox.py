@@ -18,6 +18,9 @@ SRC = Path(__file__).resolve().parents[2]
 def clean_environment(directory):
     allowed = ('PATH', 'CUDA_VISIBLE_DEVICES', 'CUDA_DEVICE_ORDER', 'LD_LIBRARY_PATH', 'SYSTEMROOT')
     env = {k: os.environ[k] for k in allowed if k in os.environ}
+    # Tools installed next to the interpreter (e.g. ninja for CUDA C++ extensions)
+    # must be found even when Python is invoked by absolute path.
+    env['PATH'] = os.pathsep.join(filter(None, (str(Path(sys.executable).parent), env.get('PATH'))))
     env.update(HOME=str(directory), TMPDIR=str(directory), PYTHONPATH=str(directory/'runtime'),
                PYTHONDONTWRITEBYTECODE='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
                TRITON_CACHE_DIR=str(directory/'triton_cache'))
