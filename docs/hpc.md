@@ -16,7 +16,7 @@ mkdir -p artifacts
 set -o pipefail
 CUDA_VISIBLE_DEVICES=1 PYTHONPATH=src ~/miniconda3/envs/qkbench/bin/python -m qkbench.baselines.c1c2.benchmark measure --output artifacts/c1c2-h100-full 2>&1 | tee -a artifacts/c1c2-h100-full.log
 ```
-程序先检查独占计算进程、负载下 P0 和 SM 频率 ≥ 最高频率的 80%，失败会说明原因。代码须已提交；同一命令自动续跑，改 commit/环境后换输出目录。可加 `--baselines triton_w4_tuned --tasks c2 --ms 1 64` 做短测。完整 sweep 为 144 次评测，保留 3 轮独立结果。
+程序先检查独占计算进程及负载前 GPU 无活动（防止进程列表不可见），再检查负载下 P0 和 SM 频率 ≥ 最高频率的 80%，失败会说明原因。代码须已提交；同一命令自动续跑，改 commit/环境后换输出目录。可加 `--baselines triton_w4_tuned --tasks c2 --ms 1 64` 做短测。完整 sweep 为 144 次评测，保留 3 轮独立结果。
 
 完成后在本机仓库根目录回传：
 ```bash

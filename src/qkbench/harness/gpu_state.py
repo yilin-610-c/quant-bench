@@ -13,6 +13,7 @@ def snapshot(device='cuda', exclude_pids=()):
     result = dict(timestamp=datetime.now(timezone.utc).isoformat(), status='unavailable',
                   pstate=None, sm_clock_mhz=None, memory_clock_mhz=None,
                   max_sm_clock_mhz=None, max_memory_clock_mhz=None,
+                  gpu_utilization_percent=None,
                   clocks_throttle_reasons=None, other_compute_processes=None)
     if not str(device).startswith('cuda'):
         return result | dict(status='not_measured', reason='CPU device')
@@ -30,6 +31,7 @@ def snapshot(device='cuda', exclude_pids=()):
             value = gpu.findtext(path, '')
             return int(value.split()[0]) if value.endswith(' MHz') else None
         reasons = gpu.find('clocks_throttle_reasons')
+        utilization = gpu.findtext('utilization/gpu_util', '')
         if reasons is None:
             reasons = gpu.find('clocks_event_reasons')
         processes = gpu.find('processes')
@@ -39,6 +41,7 @@ def snapshot(device='cuda', exclude_pids=()):
             count = sum(int(p.findtext('pid')) not in excluded
                         for p in processes.findall('process_info') if 'C' in p.findtext('type', ''))
         result.update(status='ok', pstate=gpu.findtext('performance_state'),
+                      gpu_utilization_percent=int(utilization.split()[0]) if utilization.endswith(' %') else None,
                       sm_clock_mhz=clock('clocks/sm_clock'), memory_clock_mhz=clock('clocks/mem_clock'),
                       max_sm_clock_mhz=clock('max_clocks/sm_clock'),
                       max_memory_clock_mhz=clock('max_clocks/mem_clock'),
@@ -58,6 +61,8 @@ def rejection_reasons(state, loaded=True):
     count = state['other_compute_processes']
     if count is None or count != 0:
         reasons.append(f'other compute processes: {count if count is not None else "unknown"}')
+    if not loaded and (state.get('gpu_utilization_percent') or 0) > 0:
+        reasons.append(f'GPU already active before preflight load: {state["gpu_utilization_percent"]}% utilization')
     if loaded:
         if state['pstate'] != 'P0':
             reasons.append(f'loaded pstate is {state["pstate"]}, required P0')
