@@ -2,7 +2,7 @@
 
 给定量化算法的数值规格，评估 kernel agent 能否生成正确且高效的 GPU kernel。
 通过分组、打包、动态激活量化和边界用例定位失败原因。
-当前为本科 capstone 原型，已有 C1/C2、四个 baseline 和通用评测器；方向见[项目计划](docs/PLAN.md)。
+当前为本科 capstone 原型，已有 C1/C2、baseline、通用评测器和[参考 agent](docs/agent.md)；方向见[项目计划](docs/PLAN.md)。
 
 - `src/qkbench/tasks/`：题面、合同入口、reference、独立 oracle 和用例。
 - `src/qkbench/baselines/`：Torch FP64、INT8 online/expanded、Triton W4。
@@ -19,5 +19,5 @@ python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1
 python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
 ```
 
-GPU 默认完整评测两个 workload，每次采样前清 L2；详细接口和反馈见[使用说明](docs/harness.md)。
+本机仅开发和正确性测试，性能评测使用 [H100](docs/hpc.md)。GPU 默认完整评测两个 workload，每次采样前清 L2；详细接口和反馈见[使用说明](docs/harness.md)。
 旧代码保存在 tag [`archive/pre-cleanup`](https://github.com/yilin-610-c/quant-bench/tree/archive/pre-cleanup)，原 `c1c2_prototype` 入口已由 `qkbench.harness.evaluate` 替代。

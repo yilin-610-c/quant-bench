@@ -1,0 +1,9 @@
+{
+  "base_url": "https://api.example.invalid/v1",
+  "model": "configure-after-user-approval",
+  "api_key_env": "QKBENCH_API_KEY",
+  "temperature": 0.0,
+  "max_tokens": 4096,
+  "input_price_per_million": 0.0,
+  "output_price_per_million": 0.0
+}

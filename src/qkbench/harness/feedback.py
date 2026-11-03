@@ -26,3 +26,10 @@ def feedback(result, level='standard'):
         if 'timing' in case:
             lines.append(f"run median/IQR (us): {case['timing']['gpu']}; SOL ratio: {case.get('sol_ratio')}")
     return '\n'.join(lines)
+
+
+def failure_feedback(category, level='standard'):
+    """Fixed public diagnostics for failures before a candidate can be evaluated."""
+    return feedback(dict(task='submission', split='dev', summary=dict(passed=False,
+        failure_counts={category:1}), cases=[dict(name='submission', shape=None,
+        passed=False, failure_category=category)], workloads=[]), level)

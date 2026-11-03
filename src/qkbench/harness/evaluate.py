@@ -39,6 +39,8 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
                 return result
             result['memory'] = response.get('memory')
             result['gpu_state'] = response.get('gpu_state')
+            result['diagnostic'] = response.get('diagnostic')
+            result['custom_kernel'] = (response.get('diagnostic') or {}).get('custom_kernel')
             result['calibration_empty_call_us'] = response['calibration_empty_call_us']
             result['first_run'] = response['timings'][0]
             result['samples'] = response['timings'][1+warmup:]
@@ -160,6 +162,8 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                 check.update(execution_passed=check['passed'], passed=None)
                 for key in ('max_ulps', 'max_absolute_error', 'error_locations'):
                     check.pop(key, None)
+    flags = [w.get('custom_kernel') for w in result['workloads']]
+    result['custom_kernel'] = (all(flags) if flags and all(f is not None for f in flags) else None)
     result['elapsed_seconds'] = time.perf_counter() - started
     directory = Path(output_dir)/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     directory.mkdir(parents=True)

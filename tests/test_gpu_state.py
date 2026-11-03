@@ -11,6 +11,7 @@ def xml(reasons='clocks_event_reasons', processes=''):
     return f'''<nvidia_smi_log><gpu><uuid>GPU-selected</uuid><performance_state>P0</performance_state>
     <clocks><sm_clock>1600 MHz</sm_clock><mem_clock>2600 MHz</mem_clock></clocks>
     <max_clocks><sm_clock>2000 MHz</sm_clock><mem_clock>2600 MHz</mem_clock></max_clocks>
+    <utilization><gpu_util>0 %</gpu_util></utilization>
     <{reasons}><clocks_event_reason_sw_power_cap>Not Active</clocks_event_reason_sw_power_cap></{reasons}>
     <processes>{processes}</processes></gpu></nvidia_smi_log>'''
 
@@ -27,6 +28,7 @@ def test_mapping_and_process_exclusions(monkeypatch, name):
     state = gs.snapshot('cuda:1', exclude_pids=(20,))
     assert devices == ['cuda:1'] and commands[0][-1] == 'GPU-selected'
     assert state['other_compute_processes'] == 1
+    assert state['gpu_utilization_percent'] == 0
     assert state['memory_clock_mhz'] == 2600 and state['sm_clock_mhz'] == 1600
     assert state['clocks_throttle_reasons']['sw_power_cap'] == 'Not Active'
     assert 'selected' not in json.dumps(state)
@@ -70,3 +72,14 @@ def test_preflight_samples_during_load_and_refuses_busy_before_load(monkeypatch)
     monkeypatch.setattr(gs, 'snapshot', lambda d: sample(d) | dict(other_compute_processes=1))
     with pytest.raises(RuntimeError, match='other compute processes: 1'): gs.preflight()
     assert not active
+
+
+def test_active_gpu_with_invisible_processes_is_refused(monkeypatch):
+    monkeypatch.setattr(gs.torch.cuda,'get_device_properties',lambda d:SimpleNamespace(uuid='selected'))
+    monkeypatch.setattr(gs.subprocess,'check_output',lambda *a,**kw:xml().replace('0 %','100 %'))
+    state=gs.snapshot()
+    assert state['other_compute_processes']==0 and state['gpu_utilization_percent']==100
+    assert not gs.rejection_reasons(state,loaded=True)
+    monkeypatch.setattr(gs,'sustained_load',lambda d:pytest.fail('Must reject before launching load'))
+    with pytest.raises(RuntimeError,match='already active'):
+        gs.preflight()

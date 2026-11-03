@@ -1,0 +1,11 @@
+Implement a standalone Python file. The evaluator provides CUDA tensors in named dictionaries. prepare sees canonical weights and static shape only. run receives fresh activations and must write out in-place; release drops private state. No task/reference/oracle imports.
+
+def prepare(weights, static_spec):
+    # static_spec: task_id, M, N, K, output_shape, output_dtype
+    raise NotImplementedError
+
+def run(ctx, inputs, out):
+    raise NotImplementedError
+
+def release(ctx):
+    pass

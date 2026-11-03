@@ -48,3 +48,15 @@
 - 结果/数字：实施阶段本机/H100 完整 pytest 均 256 passed（`artifacts/t03-validation/`）；H100 dev/hidden 20 组、325 用例通过，重复执行跳过全部 20 组（`artifacts/t03-contract-final/`）。
 - 问题与决定：未达到 30% SOL；保留 C1 M=1 tuned 与 C2 M=1 torch_fp64 的轮间波动，不剔除观察值；FP16 仅性能参照，所有性能数字只用 H100。
 - 下一步：推送同分支并开以 main 为 base 的 PR，等待用户/Claude 审阅，不合并。
+
+## 2026-11-03  T04 参考 agent 与 GPU 兜底诊断
+- 做了什么：从最新 main 新建 `feat/reference-agent`；实现固定顺序 Chat Completions 循环、预算/费用、dev 最佳选择与一次 hidden；模型仅接收公开规格和 harness feedback，工作目录不含 results/缓存，SSH 子进程去除 API key。
+- 做了什么：接入计时外 profiler 的 `custom_kernel` 诊断及常见 CPU 兜底检测；补题面 H100/Triton 3.4.0 和 GPU 库政策，添加 `docs/agent.md` 与 DECISIONS；未改合同、reference、oracle、fixtures 或容差。
+- 结果/数字：最终本机完整测试 281 passed（`artifacts/t04-validation/pytest-final.log`），新增 API 选项的离线 agent 回归 14 passed；假模型真实 CPU harness 流程覆盖编译错误后修复、dev/hidden、费用及信息边界，另有 mock Chat Completions 与 CLI 验证。
+- 结果/数字：H100 诊断测试 10 passed；干净快照 `0b91ebc` 的假模型端到端运行通过 2 次 dev + 1 次 hidden（55 用例、6 workload），选择第 2 轮，库/内联 Triton/hidden 的 custom_kernel 分别为 false/true/true（`results/agent_runs/20261103T093626-f6174b40/`、`artifacts/t04-validation/h100-validation.json`）。这是预置 baseline 回复的流程验证，不是模型能力实验。
+- 问题与决定：修复 NumPy 初始化误报；自写 kernel 按声明符号占 GPU kernel 时间 >50% 判断，未知记 null；H100 上补获“满载但进程不可见”，已新增利用率预检（20 项 mock 回归通过）。T04 原 4060 性能验收按用户要求改为 H100。
+- 真实验收：用户提供 key 后，干净快照 `0a5f88a`（tag `exp/c2-agent-pilot-1`）上用 deepseek-flash/non-thinking、I0/standard 在 H100 跑三次 C2；均 3 轮，正确候选 0/3，最终 SOL 均 null，无 best 所以不跑 hidden；第三次末轮接口适配器报 TypeError，原因未确认（`artifacts/t04-deepseek/summary.json`）。
+- 用量/费用：三次分别 85,852 / 101,363 / null token，保守估算 $0.031948 / $0.053934 / null；完整两次平均 93,607.5 token、$0.042941，三次完整均值为 null。第三次已知 56,044 token、$0.033178，但缺末次 usage；费用采用峰时未缓存价，非实际账单。64k 为响应后停止阈值，单请求可超出。
+- 失败分析：9 轮中 build_error 1、numerical_mismatch 3、code_extraction 4、model_error 1；三个候选均通过 24/24 小型 dev 后在两组大 workload 失败，custom_kernel=true；主要可见问题是 tl.dot 的 int32 输入不支持、多代码块/截断输出及大 shape 数值不符，不改 agent 提高分数。
+- 边界记录：先前默认 thinking 请求约 656 秒后接口失败（用量未知），另有 9-token 非思考连通性探测，均未混入三次正式统计；没有隐瞒失败或把 null 计成零。原始轨迹/评测在 `results/agent_runs/20261103T100600-91e624f4/`、`20261103T100709-194d766d/`、`20261103T100920-bf92c46e/`。
+- 下一步：更新 PR #12 等待用户/Claude 审阅，不合并；后续可单独诊断大 workload 的量化舍入问题及 API 响应解析异常。

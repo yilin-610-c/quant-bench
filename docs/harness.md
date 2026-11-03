@@ -11,7 +11,7 @@ Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, tim
 提交导出 `prepare(weights, static_spec)`、`run(ctx, inputs, out)`、`release(ctx)`；输入是目标设备上的 tensor 字典，run 写满 out。题面和模板在 `src/qkbench/tasks/`。
 
 父进程保留答案；子进程在 prepare 后才收到激活，使用环境变量白名单、临时目录和超时进程组清理。子进程的独立运行包只含 worker/timing、公开数据类型和 baseline，不含 tasks 或父进程评测器，直接及 importlib 动态导入 reference/oracle 均失败。这是常见误用缓解，不是文件系统隔离。
-失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing。父进程 oracle 分歧直接报错。
+失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing、cpu_fallback。父进程 oracle 分歧直接报错。
 
 每次运行生成 `results/<时间>/result.json` 和 `feedback.txt`：
 
@@ -22,6 +22,7 @@ Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, tim
 | cases | dev **和 hidden** 的名称、tags、shape、逐调用检查、报错、prepare/first_run |
 | workloads | 检查结果、原始 GPU 样本、median/IQR、calibration_empty_call_us、SOL、score_eligible |
 | workloads[].verification | 缓存命中、源码版本、精确检查的调用下标和两档检查口径 |
+| custom_kernel / workloads[].diagnostic | 额外一次计时外 profiler 的自写 kernel 标记、符号/时长依据；未测为 null，口径见 [agent 说明](agent.md) |
 
 **result.json、API 返回值和 CLI JSON 是研究者的完整记录；只有 feedback.txt / feedback(result, level) 给 agent。** hidden 原始记录保留 seed、逐用例细节及错误，反馈只给汇总。`results/`（包括 `.cache/`）不能放在 agent 能读取的位置；部署 agent 时应通过 `--output` 指向研究者私有目录，不能把 CLI JSON 直接交给 agent。
 
@@ -36,6 +37,6 @@ T03 扩展：API 可传 `workloads=[Workload(...)]`，CLI 可用 `--workload-m 1
 
 使用指定 Python 环境并设置 `PYTHONPATH=src`，运行 `python -m qkbench.baselines.c1c2.benchmark check`、`profile`、`measure`。默认保存至 `artifacts/c1c2-baselines/`：check 覆盖五个符合合同 baseline 的 C1/C2 dev/hidden；measure 对六个 baseline 的四种 M 独立运行三轮、轮换 baseline 顺序，每轮新建 worker 并重新 prepare，保留 5 次 warmup 和 60 个稳态样本。性能以 baseline/task/M/repeat 为单位，每次评测后立刻写结果和原子更新索引，默认共 144 次；`--baselines`、`--tasks`、`--ms` 可筛选，进度包含完成/跳过及预计剩余时间。原始结果使用相对路径，可同步回本机；同 commit、GPU 型号、驱动和软件版本下自动续跑（成功项跳过、失败/缺失项重跑），旧格式索引或环境变化须换 `--output` 目录。代码须已提交。API 的可选 `cache_dir` 供 sweep 在组合间共享答案缓存，默认行为不变。报告 run median 的三轮中位数和 min–max，不混合三轮的采样。
 
-每个性能 workload 的 `gpu_state.before/after` 在整个计时批次前后采集，包含 pstate、当前/最高 SM 和显存频率（MHz）、`clocks_throttle_reasons`、其他计算进程数；排除评测父进程与 worker，不保存 GPU UUID。新驱动的 clocks_event_reasons 归一到同一字段。CPU 或不可测字段为 null 并记录原因，采集不进入计时循环。benchmark 的 measure/profile 先在持续短负载下采三次状态，要求无其他计算进程、P0 且 SM ≥ 最高频率的 80%；未知状态也拒绝。前后快照只作诊断，不能保证共享卡在整个 sweep 期间始终独占。H100 操作见 [hpc.md](hpc.md)。
+每个性能 workload 的 `gpu_state.before/after` 在整个计时批次前后采集，包含 GPU 利用率、pstate、当前/最高 SM 和显存频率（MHz）、`clocks_throttle_reasons`、其他计算进程数；排除评测父进程与 worker，不保存 GPU UUID。新驱动的 clocks_event_reasons 归一到同一字段。CPU 或不可测字段为 null 并记录原因，采集不进入计时循环。benchmark 的 measure/profile 先在持续短负载下采三次状态，要求负载前 GPU 无活动、无其他计算进程、P0 且 SM ≥ 最高频率的 80%；未知状态也拒绝。前后快照只作诊断，不能保证共享卡在整个 sweep 期间始终独占。H100 操作见 [hpc.md](hpc.md)。
 
 standard 反馈展示 dev 名称、shape、最大 ULP、误差行列、截断报错和计时；minimal 只给状态和失败类别。hidden 两档都过滤名称、shape、seed、输出和报错细节。

@@ -28,7 +28,7 @@
 ## 2026-10-23  PR #10：研究记录和 agent 反馈分离
 - 决定：hidden 的 seed、逐用例细节和错误完整保存；仅 feedback 隐藏细节。results 及缓存必须在 agent 读不到的位置。
 - 原因：研究者需要失败分类和复现；子进程运行包不包含 tasks，公开 Weight/UnsupportedBackend 移到 qkbench.types，避免 baseline 依赖题目实现。
-- 待定：PyTorch/CPU 兜底政策由用户后续决定；memory.py 已于 T03 接入（见下）；后续扩大 hidden 未见 shape 覆盖。
+- 后续：PyTorch/CPU 兜底政策已于 T04 由用户确认（见下）；memory.py 已于 T03 接入；后续扩大 hidden 未见 shape 覆盖。
 
 ## 2026-10-24：性能参照与额外显存
 - `perf_reference_only` 表示不满足 C1/C2 数值合同、仅比较同 shape 的计算耗时；正确性记 null，排除正确率和 SOL 评分，保留执行完整性检查。
@@ -50,3 +50,19 @@
 - 决定：M=1 使用融合量化/INT32 GEMV/缩放并成对解码 W4，较大 M 保留 tiled/split-K；prepare 使用合成激活调优，不访问评测激活。
 - 原因：H100 profile 显示旧 tuned 主 kernel 约 48 μs；融合成对读取版本约 28 μs，但仍有重复量化、解包和归约成本，30% SOL 目标未达到。
 - 范围：正式 C2 M=1 为 31.14 μs、8.33% SOL；M=256 的 int8_expanded 快于 tuned，不把 tuned 视为全 shape 最优。数据与环境见 `reports/c1c2_baselines.md` 及同名 CSV，合同、oracle、fixtures 和容差未改。
+
+## 2026-11-03  T04 CPU 兜底与 GPU 库政策（用户确认）
+- 决定：run 禁止 CPU 数值计算/回传，允许 shape 算术和 launch 控制；允许 PyTorch/cuBLAS 等 GPU 库算子，题面固定 H100 / Triton 3.4.0。
+- 原因：分别观察数值正确性、速度及自写 kernel 使用情况，不因使用 GPU 库就判错；常见 CPU 兜底记 `cpu_fallback`，检查不进入稳态计时。
+- 口径：每个 workload 在计时外额外 profile 一次；提交文件声明的 Triton/CUDA 符号耗时占 GPU kernel 总时长 >50% 则 `custom_kernel: true`，否则 false；不可观测记 null 并说明。符号归属只是诊断，不改变合同、oracle、容差或 SOL 分数。
+
+## 2026-11-03  T04 固定顺序 agent 与信息边界
+- 决定：冻结单对话、单候选、默认 8 轮的 I0 agent；仅 dev feedback 参与迭代，正确版本按默认 M=1/64 的 SOL 比例几何均值选择，最后单独评 hidden 一次。I1/I2 留接口并报未实现。
+- 原因：把 agent 用作可控测量工具；API 在本机控制器运行，H100 经 SSH 评测，避免依赖远端联网。T04 旧的 4060 性能验收由用户最新要求替换为 H100。
+- 范围：模型工作目录与研究者 results/缓存分离，不提供文件工具；子进程清除凭据。只按响应 usage 估算费用，缺失记 null；搜索预算耗尽后另保留一次限时 hidden 评测。真实 API 仅在用户确认并提供模型/key 后调用。
+
+## 2026-11-03  T04 DeepSeek 首轮真实验收设置
+- 决定：用户选择 DeepSeek 并提供 key 后，使用较便宜的 deepseek-flash（官方当前映射 V4.1-Flash-1017）连续跑三次 C2；每次 I0/standard、最多 8 轮、64k token、1800 秒搜索、单次评测 150 秒、费用预算 $0.15，max_tokens=16384。
+- 原因：保持相同 agent/prompt，正式三次固定 thinking=disabled。先前默认 thinking 请求约 656 秒后 API 失败且无代码/usage；非思考极小探测约 1 秒成功。该配置调整用于控制接口等待，原因尚不能确定；保留失败记录，不计入三次能力验收。
+- 费用：按每百万输入 $0.30、输出 $1.20 的峰时未缓存价统一估算，作为保守估计，非实际账单；缓存/非峰时会更便宜。来源：[模型和价格](https://api-docs.deepseek.com/quick_start/pricing/)、[thinking 接口](https://api-docs.deepseek.com/guides/thinking_mode/)，本次运行前已核对。
+- 补充：真实运行前发现共享卡满载但进程列表为空；预检增加“负载前利用率非零即拒绝”，保留利用率快照，防止该类不可见进程污染性能反馈。
