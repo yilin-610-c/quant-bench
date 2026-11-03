@@ -12,7 +12,7 @@ local 只做 CPU 正确性/流程调试，不产性能成绩；CUDA/Triton 正�
 ```bash
 PYTHONPATH=src ~/miniconda3/envs/quantdec-vllm-sm89/bin/python -m qkbench.agent --config private/agent.json --allow-api --backend h100 --gpu 2 --task c2 --feedback-level standard --info-level I0 --rounds 8 --seconds 1800 --token-budget 64000 --eval-timeout 600
 ```
-配置字段：`base_url`（HTTPS，含 `/v1` 等前缀）、`model`、`api_key_env`（变量名）、`temperature`、`max_tokens`、`input_price_per_million`、`output_price_per_million`（同一货币的每百万 token 价格）。示例域名/价格仅用于假模型；正式运行须填写供应商价格。接口使用 [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)，不重试请求。
+配置字段：`base_url`（HTTPS，含 `/v1` 等前缀）、`model`、`api_key_env`（变量名）、`temperature`、`max_tokens`、`input_price_per_million`、`output_price_per_million`（同一货币的每百万 token 价格）。可选 `thinking` 为 enabled/disabled，仅对支持此字段的供应商设置；预置 `deepseek_flash.json` 关闭 thinking。示例域名/价格仅用于假模型；正式运行须填写供应商价格。接口使用 [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)，不重试请求。
 
 `--seconds` 是搜索阶段预算，token 和可选 `--cost-budget` 按响应 usage 累加，达到后不发下一次请求；单次响应可能跨过预算。usage 缺失即停止，费用/token 记 null。搜索结束后另留一次 `--eval-timeout` 的 hidden 评测预算。dev 正确版本按两个默认 workload（M=1/64）的 SOL 比例几何均值选最高者，同分保留较早版本；local 无计时则保留首个正确版本。支持 minimal/standard 反馈；I1/I2 明确报未实现。
 

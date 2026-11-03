@@ -125,6 +125,20 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
     directory, summary = run(model,lambda d:None,CONFIG,output=tmp_path)
     assert summary['stop_reason'] == 'model_error' and summary['estimated_cost'] is None
     assert 'TEST-SECRET-MARKER' not in ''.join(p.read_text() for p in directory.iterdir())
+    assert 'RuntimeError' in json.loads((directory/'trajectory.jsonl').read_text())['controller_error']
+
+
+def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch):
+    path=tmp_path/'config.json'
+    path.write_text(json.dumps(CONFIG | dict(thinking='disabled')))
+    config=load_config(path)
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    def respond(request,**kw):
+        assert json.loads(request.data)['thinking']==dict(type='disabled')
+        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage={})))
+    assert ChatModel(config,allow_api=True,transport=respond)([],5,32)[0]==CODE
+    path.write_text(json.dumps(CONFIG | dict(thinking='unknown')))
+    with pytest.raises(ValueError,match='thinking'): load_config(path)
 
 
 @pytest.mark.parametrize('backend', ['local','h100'])

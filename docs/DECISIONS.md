@@ -63,6 +63,6 @@
 
 ## 2026-11-03  T04 DeepSeek 首轮真实验收设置
 - 决定：用户选择 DeepSeek 并提供 key 后，使用较便宜的 deepseek-flash（官方当前映射 V4.1-Flash-1017）连续跑三次 C2；每次 I0/standard、最多 8 轮、64k token、1800 秒搜索、单次评测 150 秒、费用预算 $0.15，max_tokens=16384。
-- 原因：保持相同 agent/prompt，采用服务默认 thinking=enabled/high；temperature=0 会被该模式忽略，reasoning_content 按无 tools 接口不回传，不为成绩调整策略。
+- 原因：保持相同 agent/prompt，正式三次固定 thinking=disabled。先前默认 thinking 请求约 656 秒后 API 失败且无代码/usage；非思考极小探测约 1 秒成功。该配置调整用于控制接口等待，原因尚不能确定；保留失败记录，不计入三次能力验收。
 - 费用：按每百万输入 $0.30、输出 $1.20 的峰时未缓存价统一估算，作为保守估计，非实际账单；缓存/非峰时会更便宜。来源：[模型和价格](https://api-docs.deepseek.com/quick_start/pricing/)、[thinking 接口](https://api-docs.deepseek.com/guides/thinking_mode/)，本次运行前已核对。
 - 补充：真实运行前发现共享卡满载但进程列表为空；预检增加“负载前利用率非零即拒绝”，保留利用率快照，防止该类不可见进程污染性能反馈。

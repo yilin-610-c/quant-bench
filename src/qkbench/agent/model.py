@@ -4,6 +4,7 @@ import math
 import os
 import re
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 
@@ -11,10 +12,16 @@ FIELDS = ('base_url', 'model', 'api_key_env', 'temperature', 'max_tokens',
           'input_price_per_million', 'output_price_per_million')
 
 
+class ModelError(RuntimeError):
+    """Sanitized transport diagnostic, safe to retain in researcher logs."""
+
+
 def load_config(path):
     config = json.loads(path.read_text())
-    if set(config) != set(FIELDS):
-        raise ValueError('Configuration must contain exactly: ' + ', '.join(FIELDS))
+    if set(config)-{'thinking'} != set(FIELDS):
+        raise ValueError('Configuration requires: ' + ', '.join(FIELDS) + '; optional: thinking')
+    if 'thinking' in config and config['thinking'] not in ('enabled','disabled'):
+        raise ValueError('thinking must be enabled or disabled')
     url = urlsplit(config['base_url'])
     if url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise ValueError('base_url must be HTTPS without embedded credentials/query')
@@ -39,6 +46,8 @@ class ChatModel:
         key = os.environ[c['api_key_env']]
         body = {k: c[k] for k in ('model', 'temperature')}
         body.update(messages=messages, max_tokens=max_tokens, stream=False)
+        if 'thinking' in c:
+            body['thinking'] = {'type':c['thinking']}
         request = Request(c['base_url'].rstrip('/')+'/chat/completions',
                           data=json.dumps(body).encode(), headers={
                               'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
@@ -48,7 +57,8 @@ class ChatModel:
                 data = json.load(response)
             return data['choices'][0]['message']['content'], data.get('usage')
         except Exception as exc:
-            raise RuntimeError(f'Chat Completions request failed ({type(exc).__name__})') from None
+            status = f', HTTP {exc.code}' if isinstance(exc, HTTPError) else ''
+            raise ModelError(f'Chat Completions request failed ({type(exc).__name__}{status})') from None
 
 
 class FakeModel:

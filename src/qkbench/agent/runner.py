@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 from uuid import uuid4
+from .model import ModelError
 from qkbench.harness.environment import ROOT
 from qkbench.harness.feedback import failure_feedback
 from qkbench.tasks.c1c2.task import C1C2Task
@@ -92,9 +93,10 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                             (directory/'best.py').write_text(row['code'])
                 except TimeoutError:
                     category='timeout'; reason='timeout'
-                except Exception:
+                except Exception as exc:
                     category='model_error' if row['reply'] is None else 'evaluation_error'
                     reason=category
+                    row['controller_error'] = str(exc) if isinstance(exc,ModelError) else type(exc).__name__
                 if row['usage'] is None:
                     known=False  # A failed request may still have incurred provider charges.
                 if row['feedback'] is None:
