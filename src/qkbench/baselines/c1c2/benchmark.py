@@ -18,6 +18,24 @@ BASELINES = ('torch_fp64', 'int8_online', 'int8_expanded', 'triton_w4',
 MS = (1,16,64,256)
 
 
+def profile_kernels(events):
+    kernels = sorted((e for e in events if e.get('cat') == 'kernel'),key=lambda e:e['ts'])
+    spans = [e for e in events if e.get('cat') == 'user_annotation' and e.get('name','').startswith('baseline_run_')]
+    correlations = {e.get('args',{}).get('correlation'): span['name']
+                    for span in spans for e in events if e.get('cat') in ('cuda_runtime', 'cuda_driver')
+                    and span['ts'] <= e['ts'] < span['ts'] + span['dur']}
+    ends, observations = {}, []
+    for event in kernels:
+        run = correlations.get(event.get('args',{}).get('correlation'))
+        if run is None: continue  # exclude L2 flush and profiler bookkeeping
+        end = ends.get(run)
+        observations.append(dict(name=event['name'],us=event['dur'],
+                                 run=run,
+                                 gap_before_us=None if end is None else max(0,event['ts']-end)))
+        ends[run] = max(end or 0,event['ts']+event['dur'])
+    return observations
+
+
 def profile(root, baselines=('triton_w4', 'int8_expanded', 'triton_w4_tuned'), tasks=('c2',), ms=MS):
     from torch.profiler import profile as profiler, ProfilerActivity, record_function
     from qkbench.harness.timing import Timer
@@ -46,21 +64,7 @@ def profile(root, baselines=('triton_w4', 'int8_expanded', 'triton_w4_tuned'), t
                     torch.cuda.synchronize()
                 path = folder/f'{task}-{name}-m{m}.json'
                 trace.export_chrome_trace(str(path))
-                events = json.loads(path.read_text())['traceEvents']
-                kernels = sorted((e for e in events if e.get('cat') == 'kernel'),key=lambda e:e['ts'])
-                spans = [e for e in events if e.get('name','').startswith('baseline_run_')]
-                correlations = {e.get('args',{}).get('correlation'): span['name']
-                                for span in spans for e in events if e.get('cat') == 'cuda_runtime'
-                                and span['ts'] <= e['ts'] < span['ts'] + span['dur']}
-                ends, observations = {}, []
-                for event in kernels:
-                    run = correlations.get(event.get('args',{}).get('correlation'))
-                    if run is None: continue  # exclude L2 flush and profiler bookkeeping
-                    end = ends.get(run)
-                    observations.append(dict(name=event['name'],us=event['dur'],
-                                             run=run,
-                                             gap_before_us=None if end is None else max(0,event['ts']-end)))
-                    ends[run] = max(end or 0,event['ts']+event['dur'])
+                observations = profile_kernels(json.loads(path.read_text())['traceEvents'])
                 if not observations: raise RuntimeError(f'No correlated CUDA kernels in {path}')
                 records.append(dict(task=task,baseline=name,M=m,trace=str(path),kernels=observations))
                 module.release(ctx)

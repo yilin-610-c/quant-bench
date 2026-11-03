@@ -79,3 +79,17 @@ def test_preflight_failure_prevents_evaluate(tmp_path, runner, monkeypatch):
     monkeypatch.setattr(b, 'preflight', fail)
     with pytest.raises(RuntimeError, match='refused'): b.sweep(tmp_path)
     assert not runner[0]
+
+
+def test_profile_links_runtime_and_driver_and_excludes_flush():
+    events = [dict(cat='user_annotation',name='baseline_run_0',ts=10,dur=20),
+              dict(cat='gpu_user_annotation',name='baseline_run_0',ts=100,dur=20),
+              dict(cat='cuda_driver',ts=12,args={'correlation':1}),
+              dict(cat='cuda_runtime',ts=15,args={'correlation':2}),
+              dict(cat='cuda_runtime',ts=5,args={'correlation':3}),
+              dict(cat='kernel',name='quantize',ts=100,dur=3,args={'correlation':1}),
+              dict(cat='kernel',name='dot',ts=108,dur=10,args={'correlation':2}),
+              dict(cat='kernel',name='flush',ts=90,dur=5,args={'correlation':3})]
+    observed = b.profile_kernels(events)
+    assert [e['name'] for e in observed] == ['quantize','dot']
+    assert observed[1]['gap_before_us'] == 5
