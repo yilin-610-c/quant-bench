@@ -58,3 +58,36 @@ def tuner(m, k):
                             num_warps=warps, num_stages=4)
                for split in splits for bn, warps in ((16, 2), (32, 4))]
     return triton.autotune(configs=configs, key=['M', 'N', 'K'])(dot)
+
+
+@triton.jit
+def gemv(Q, B, Z, SW, X, A, SA, Y, N: tl.constexpr, K: tl.constexpr,
+         C2: tl.constexpr, BK: tl.constexpr, BN: tl.constexpr):
+    """One row: reuse its quantization within each CTA, avoid padded tensor-core rows."""
+    ks = tl.arange(0, BK)
+    cols = tl.program_id(0)*BN + tl.arange(0, BN)
+    if C2:
+        x = tl.load(X + ks, ks < K, other=0).to(tl.float32)
+        maximum = tl.max(tl.abs(x), 0)
+        sa = tl.where(maximum == 0, 1., tl.div_rn(maximum, 127.))
+        a = tl.minimum(127., tl.maximum(-127., libdevice.nearbyint(tl.div_rn(x, sa)))).to(tl.int32)
+    else:
+        a = tl.load(A + ks, ks < K, other=0).to(tl.int32)
+        sa = tl.load(SA)
+    packed = tl.load(Q + cols[:, None]*(K//2) + ks[None, :]//2,
+                     (cols[:, None] < N) & (ks[None, :] < K), other=0).to(tl.int32)
+    q = (packed >> ((ks[None, :] % 2)*4)) & 15
+    offsets = cols[:, None]*(K//128) + ks[None, :]//128
+    valid = (cols[:, None] < N) & (ks[None, :] < K)
+    b = tl.load(B + offsets, valid, other=0).to(tl.int32)
+    z = tl.load(Z + offsets, valid, other=0).to(tl.int32)
+    acc = tl.sum(b*(q-z)*a[None, :], 1)
+    sw = tl.load(SW + cols, cols < N, other=1).to(tl.float64)
+    y = (acc.to(tl.float64)*sa.to(tl.float64))*sw
+    tl.store(Y + cols, y.to(tl.float32), cols < N)
+
+
+def gemv_tuner():
+    configs = [triton.Config({'BN': bn}, num_warps=warps)
+               for bn in (1, 2, 4, 8) for warps in (4, 8)]
+    return triton.autotune(configs=configs, key=['N', 'K', 'C2'])(gemv)

@@ -105,3 +105,21 @@ def test_perf_reference_never_claims_correctness(tmp_path, body, category):
 def test_tuned_full_contract(tmp_path, task_id, split):
     result = evaluate(task_id,BASELINES/'triton_w4_tuned.py',split,seed=741,measure=False,output_dir=tmp_path)
     assert result['summary']['passed'], result['summary']
+
+
+@GPU
+@pytest.mark.parametrize('task_id', ['c1','c2'])
+@pytest.mark.parametrize('bn', [1,8])
+@pytest.mark.parametrize('k', [384,4096])
+def test_fused_gemv_tails_and_quantization(task_id, bn, k):
+    import triton
+    from qkbench.baselines.c1c2.triton_w4_tuned_kernel import gemv
+    f = random_pair((1,33,k),151)[0 if task_id == 'c1' else 1]
+    w = {key:torch.tensor(value,device='cuda') for key,value in f.weight.arrays().items()}
+    values = {key:torch.tensor(value,device='cuda') for key,value in f.calls[0].items()}
+    y = torch.empty((1,33),device='cuda')
+    gemv[(triton.cdiv(33,bn),)](w['qW'],w['b'],w['z'],w['sW'],values.get('X',y),
+        values.get('A',y),values.get('sA',y),y,33,k,task_id == 'c2',triton.next_power_of_2(k),
+        bn,num_warps=4,enable_fp_fusion=False)
+    expected = reference.evaluate(task_id.upper(),f.weight,f.calls[0])
+    np.testing.assert_array_max_ulp(y.cpu().numpy(),expected,maxulp=2)
