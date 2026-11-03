@@ -15,11 +15,21 @@ from qkbench.harness.feedback import failure_feedback
 from qkbench.tasks.c1c2.task import C1C2Task
 
 
-def extract_code(reply):
-    blocks = re.findall(r'^```(?:python|py)?\s*\n(.*?)^```\s*$', reply, re.MULTILINE|re.DOTALL)
-    if len(blocks) != 1 or not blocks[0].strip():
-        raise ValueError('Exactly one Python code block required')
-    return blocks[0].strip()+'\n'
+def extract_code(reply, diagnostics=None):
+    blocks = re.findall(r'^[ \t]*```([^\n`]*)\n(.*?)^[ \t]*```[ \t\r]*$', reply, re.MULTILINE|re.DOTALL)
+    if diagnostics is not None and len(blocks) > 1:
+        diagnostics['format_note'] = f'回复包含 {len(blocks)} 个代码块；选取最后一个包含完整接口的 Python 代码块。'
+    python = [code for language, code in blocks if language.strip().lower() in ('python','py','')]
+    if not python:
+        raise ValueError('没有完整的 Python 代码块（需要起止代码围栏）。')
+    reasons = []
+    for index, code in reversed(list(enumerate(python, 1))):
+        missing = [name for name in ('prepare','run','release')
+                   if not re.search(r'^def[ \t]+'+name+r'[ \t]*\(', code, re.MULTILINE)]
+        if not missing:
+            return code.strip()+'\n'
+        reasons.append(f'第 {index} 个 Python 代码块缺少接口函数：'+', '.join('def '+name for name in missing))
+    raise ValueError('；'.join(reasons)+'。')
 
 
 def initial_messages(task_id, info_level):
@@ -33,13 +43,15 @@ def initial_messages(task_id, info_level):
 
 
 def run(model, evaluator_factory, config, task='c2', *, output='results/agent_runs',
-        rounds=8, seconds=1800, token_budget=64000, cost_budget=None,
+        rounds=8, seconds=1800, token_budget=None, cost_budget=None,
         feedback_level='standard', info_level='I0', eval_timeout=600, clock=time.monotonic):
-    if (rounds < 1 or not math.isfinite(seconds) or seconds <= 0 or token_budget < 1
+    if (rounds < 1 or not math.isfinite(seconds) or seconds <= 0
             or not math.isfinite(eval_timeout) or eval_timeout <= 0 or feedback_level not in ('minimal','standard')):
-        raise ValueError('Invalid round/time/token/feedback settings')
+        raise ValueError('Invalid round/time/feedback settings')
     if cost_budget is not None and (not math.isfinite(cost_budget) or cost_budget <= 0):
         raise ValueError('cost_budget must be finite and positive')
+    if token_budget is not None and (type(token_budget) is not int or token_budget < 1):
+        raise ValueError('token_budget must be a positive integer or None')
     messages = initial_messages(task, info_level)
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid4().hex[:8]
     directory = Path(output).resolve()/run_id
@@ -61,26 +73,37 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
             for number in range(1, rounds+1):
                 remaining = seconds-(clock()-started)
                 if remaining <= 0: reason='timeout'; break
-                if prompt_tokens+completion_tokens >= token_budget or (cost_budget is not None and cost >= cost_budget):
+                if ((token_budget is not None and prompt_tokens+completion_tokens >= token_budget)
+                        or (cost_budget is not None and cost >= cost_budget)):
                     reason='budget'; break
                 row = dict(round=number, prompt_summary=[dict(role=m['role'], characters=len(m['content'])) for m in messages],
-                           reply=None, code=None, feedback=None, usage=None)
+                           reply=None, code=None, feedback=None, usage=None, finish_reason=None)
+                protocol_notes = []
                 tick = clock()
                 category, verdict = None, None
                 try:
-                    reply, usage = model(messages, remaining, min(config['max_tokens'],token_budget-prompt_tokens-completion_tokens))
-                    row.update(reply=reply, usage=usage)
+                    limit = config['max_tokens'] if token_budget is None else min(
+                        config['max_tokens'], token_budget-prompt_tokens-completion_tokens)
+                    reply, usage, finish_reason = model(messages, remaining, limit)
+                    row.update(reply=reply, usage=usage, finish_reason=finish_reason)
                     if not isinstance(usage, dict) or any(type(usage.get(k)) is not int or usage[k] < 0 for k in ('prompt_tokens','completion_tokens')):
                         known=False
                     else:
                         prompt_tokens+=usage['prompt_tokens']; completion_tokens+=usage['completion_tokens']
                         cost+=(usage['prompt_tokens']*config['input_price_per_million']+usage['completion_tokens']*config['output_price_per_million'])/1e6
+                    if finish_reason == 'length':
+                        n = usage.get('completion_tokens') if isinstance(usage, dict) else None
+                        position = f'{n} token' if type(n) is int and n >= 0 else '未知 token 数'
+                        protocol_notes.append(f'你的回复在 {position} 处被截断，请只输出完整代码。')
+                    if reply is None: reply = ''  # Thinking may exhaust the output budget before content.
                     if not isinstance(reply, str): raise ValueError('Non-text response')
                     messages.append(dict(role='assistant',content=reply))
                     try:
-                        row['code'] = extract_code(reply)
-                    except ValueError:
+                        row['code'] = extract_code(reply, row)
+                    except ValueError as exc:
                         category='code_extraction'
+                        row['extraction_error'] = str(exc)
+                        protocol_notes.append(str(exc))
                     if row['code'] is not None:
                         left = seconds-(clock()-started)
                         if left <= 0: raise TimeoutError
@@ -101,13 +124,16 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                     known=False  # A failed request may still have incurred provider charges.
                 if row['feedback'] is None:
                     row['feedback'] = failure_feedback(category, feedback_level)
+                if protocol_notes:
+                    detail = '\n'.join(protocol_notes)
+                    row['feedback'] = (json.dumps(json.loads(row['feedback']) | {'protocol_detail':detail}, ensure_ascii=False)
+                                       if feedback_level == 'minimal' else row['feedback']+'\n'+detail)
                 row.update(elapsed_seconds=clock()-tick, failure_category=category)
                 with (directory/'trajectory.jsonl').open('a') as log:
                     log.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
                 count+=1; failures.append(category)
                 messages.append(dict(role='user',content=row['feedback']))
                 if reason in ('timeout','model_error','evaluation_error'): break
-                if not known: reason='usage_unavailable'; break
             final = None
             if best is not None:
                 try:

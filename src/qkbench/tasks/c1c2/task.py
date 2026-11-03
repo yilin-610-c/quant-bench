@@ -5,13 +5,13 @@ import numpy as np
 from qkbench.tasks.base import Case, Workload
 from qkbench.harness.check import compare_output
 from .spec import CONTRACT, POLICY
-from .fixtures import diagnostic_fixtures, random_pair, Fixture
+from .fixtures import diagnostic_fixtures, random_pair, Fixture, a8_tie_stress
 from .int8_cases import positive_cases, lifecycle_cases, extra_witness_cases
 from .expectations import verified_expectations
 
 
-def from_fixture(f):
-    expected = verified_expectations(f)
+def from_fixture(f, *, sample_oracle=False):
+    expected = verified_expectations(f, sample_oracle=sample_oracle)
     a = f.calls[0]['A' if f.task == 'C1' else 'X']
     tags = ['packed_w4', 'nibble_order', 'outer_scale']
     if f.weight.k > 128:
@@ -69,7 +69,10 @@ class C1C2Task:
         sequence.calls = [first, second, {k: v.copy() for k, v in first.items()}]
         sequence.name = 'activation-x0-x1-x0'
         sequence.hardcoded = None
-        return [from_fixture(f) for f in selected + [sequence]]
+        cases = [from_fixture(f) for f in selected + [sequence]]
+        if self.task_id == 'c2':
+            cases.append(from_fixture(a8_tie_stress(split, seed), sample_oracle=True))
+        return cases
 
     def check(self, output, expected, case):
         return compare_output(output, expected, POLICY['max_output_ulps'])

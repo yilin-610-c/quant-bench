@@ -6,6 +6,7 @@ import re
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
+from typing import NamedTuple
 
 
 FIELDS = ('base_url', 'model', 'api_key_env', 'temperature', 'max_tokens',
@@ -14,6 +15,12 @@ FIELDS = ('base_url', 'model', 'api_key_env', 'temperature', 'max_tokens',
 
 class ModelError(RuntimeError):
     """Sanitized transport diagnostic, safe to retain in researcher logs."""
+
+
+class ModelReply(NamedTuple):
+    content: str | None
+    usage: dict | None
+    finish_reason: str | None = None
 
 
 def load_config(path):
@@ -55,7 +62,18 @@ class ChatModel:
         try:
             with self.transport(request, timeout=timeout) as response:
                 data = json.load(response)
-            return data['choices'][0]['message']['content'], data.get('usage')
+            choices = data.get('choices') if isinstance(data, dict) else None
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise ModelError('Chat Completions response has no valid choices')
+            choice = choices[0]
+            message = choice.get('message')
+            if not isinstance(message, dict):
+                raise ModelError('Chat Completions response has no valid message')
+            usage = data.get('usage')
+            return ModelReply(message.get('content'), usage if isinstance(usage, dict) else None,
+                              choice.get('finish_reason'))
+        except ModelError:
+            raise
         except Exception as exc:
             status = f', HTTP {exc.code}' if isinstance(exc, HTTPError) else ''
             raise ModelError(f'Chat Completions request failed ({type(exc).__name__}{status})') from None
@@ -66,4 +84,4 @@ class FakeModel:
         self.responses = iter(responses)
 
     def __call__(self, messages, timeout, max_tokens):
-        return next(self.responses), dict(prompt_tokens=10, completion_tokens=10, total_tokens=20)
+        return ModelReply(next(self.responses), dict(prompt_tokens=10, completion_tokens=10, total_tokens=20))

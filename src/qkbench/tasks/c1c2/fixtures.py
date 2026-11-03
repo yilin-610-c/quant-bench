@@ -86,6 +86,29 @@ def a8_witness(tie=False):
                    hardcoded=[np.array([[0 if tie else 1]], np.float32)])
 
 
+def a8_tie_stress(split, seed):
+    """Many signed FP16 half-maxima straddle A8's FP32 63.5 rounding boundary."""
+    rng = np.random.default_rng([seed, int(split == 'hidden')])
+    m, n, k = 64, 64, 4096
+    # Both are exactly representable in FP16. RN32(max/127) followed by
+    # RN32((max/2)/sA) lands just below 63.5 or exactly on it, respectively.
+    # Power-of-two scaling preserves those boundary positions.
+    maxima = np.resize(np.array([1.0029296875, 1.013671875], np.float32), m)
+    maxima *= np.exp2(rng.integers(-3, 4, m)).astype(np.float32)
+    signs = np.resize(np.array([1, 1, -1, -1], np.float32), m)
+    order = rng.permutation(m)
+    maxima, signs = maxima[order], signs[order]
+    x = np.repeat((signs*maxima/2)[:, None], k, axis=1).astype(np.float16)
+    x[np.arange(m), rng.integers(0, k, m)] = (signs*maxima).astype(np.float16)
+    # Positive reconstructed weights prevent cancellation of the repeated
+    # one-code quantization error; seeded b/q/scales keep dev/hidden distinct.
+    w = weight_from_codes(rng.integers(9, 16, (n, k), dtype=np.uint8),
+                          rng.integers(1, 17, (n, k//128), dtype=np.uint8),
+                          np.full((n, k//128), 8, np.uint8),
+                          rng.uniform(.5, 1.5, n).astype(np.float32))
+    return Fixture(f'a8-tie-stress-{split}', 'C2', w, [{'X': x}], seed=seed)
+
+
 def boundary_witness(b=128, z=1, q0=0, expected=-128):
     q = np.full((1, 128), z, np.uint8)
     q[0, 0] = q0
