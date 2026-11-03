@@ -1,6 +1,29 @@
 from collections.abc import Mapping
 import numpy as np
-from qkbench.tasks.c1c2.spec import metric
+import torch
+
+
+def metric(value=None, unit='bytes', status='not_measured', reason='not requested', method=None, evidence=None):
+    return dict(value=value, unit=unit, status=status, reason=reason, method=method, evidence=evidence)
+
+
+def allocated(device):
+    return torch.cuda.memory_allocated(device) if str(device).startswith('cuda') else None
+
+
+def extra_allocated(device, baseline):
+    return None if baseline is None else max(0, allocated(device) - baseline)
+
+
+def run_peak(action, device, baseline):
+    """Untimed replay after latency measurement; all caller buffers already exist."""
+    if baseline is None:
+        return None
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    action()
+    torch.cuda.synchronize(device)
+    return max(0, torch.cuda.max_memory_allocated(device) - baseline)
 
 
 def storage_inventory(ctx):

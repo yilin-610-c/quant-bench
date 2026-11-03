@@ -92,7 +92,10 @@ def test_batch_loop_defers_hashes_and_io(tmp_path, monkeypatch):
     w.static = {'output_shape':[1,1], 'output_dtype':'float32'}; w.ctx = None
     w.module = SimpleNamespace(run=lambda ctx, inputs, out: (events.append('run'), out.fill_(12)))
     np.savez('batch.npz', **{f'{i}/A':np.ones((1,1),np.float32) for i in range(8)})
-    assert w.batch({'keys':['A'],'count':8,'warmup':1})['ok']
+    response = w.batch({'keys':['A'],'count':8,'warmup':1})
+    assert response['ok']
+    assert response['memory']['prepared_extra_bytes'] is None
+    assert response['memory']['run_extra_peak_bytes'] is None
     positions = [i for i, event in enumerate(events) if event == 'run']
     assert positions == list(range(positions[0], positions[0]+8))
 

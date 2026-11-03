@@ -6,6 +6,10 @@ def feedback(result, level='standard'):
     if level not in ('minimal', 'standard'):
         raise ValueError('feedback level must be minimal or standard')
     summary = result['summary']
+    if result.get('perf_reference_only'):
+        return json.dumps({'mode': 'perf_reference_only', 'passed': None, 'score_eligible': False,
+                           'execution_passed': summary['execution_passed'],
+                           'failure_counts': summary['failure_counts']})
     if level == 'minimal':
         return json.dumps({'passed': summary['passed'], 'failure_categories': sorted(summary['failure_counts'])})
     if result['split'] == 'hidden':

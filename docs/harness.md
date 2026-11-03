@@ -29,4 +29,11 @@ Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, tim
 性能每次输出做有限值及 FP64 向量化结果的 4-ULP 筛查；随机 3 次加最后一次另做精确 2-ULP 检查，其答案仍用独立 oracle 抽样交叉验证。答案按 task/seed/shape/reference 源码 hash 缓存至输出根目录 `.cache/`，还纳入调用数和生成器版本；命中后复用完整输入与答案，随机精确下标随该缓存保留；父进程后台生成与正确性阶段重叠，计时前全部等待完成，避免 CPU 争用。dev seed 固定，重复评测可复用；正确性阶段不使用此放宽筛查。
 SOL 为 max(外部字节数/带宽, 2MNK/稠密 INT8 峰值)，参数来源见 `devices.json`；低于 0.8×下界不计分。未知设备/CPU 的 GPU 指标为 null。
 
+T03 扩展：API 可传 `workloads=[Workload(...)]`，CLI 可用 `--workload-m 1 16 64 256`，默认 workload 不变。
+`--perf-reference-only` / `perf_reference_only=True` 是研究者显式选择的性能参照模式：跳过合同用例及数值距离判定，仍检查性能输出形状、FP32 dtype、有限值、输入修改和 stream 完成；`passed`/`passed_cases` 为 null，`execution_passed` 仅表示执行检查通过，`score_eligible=false`、`sol_ratio=null`。默认模式不变，不得把该模式计入正确率。FP16 参照在统一 run 边界内计入激活转换、F.linear 和输出写回，不宣称覆盖合同的极端 scale 域。
+
+`memory.prepared_extra_bytes` 是 canonical 权重及 harness 缓冲区已分配之后，prepare 返回时 PyTorch CUDA allocated bytes 的增量；`memory.run_extra_peak_bytes` 是输入、输出已分配后，相对 run 前基线的峰值增量（含懒分配的持久空间）。峰值通过计时结束后重放最后一次输入测量，输出检查仍使用原计时调用的输出。两者分开报告，非 PyTorch 分配不可见，CPU 写 null。`configuration` 是可选的候选配置说明，只作诊断，不用于判定或计分。
+
+使用指定 Python 环境并设置 `PYTHONPATH=src`，运行 `python -m qkbench.baselines.c1c2.benchmark check`、`profile`、`measure`。默认保存至 `artifacts/c1c2-baselines/`：check 覆盖五个符合合同 baseline 的 C1/C2 dev/hidden；measure 对六个 baseline 的四种 M 独立运行三轮、轮换 baseline 顺序，每轮新建 worker 并重新 prepare，保留 5 次 warmup 和 60 个稳态样本。已有索引会续跑，新的完整实验使用新的 `--output` 目录。报告 run median 的三轮中位数和 min–max，不混合三轮的采样。
+
 standard 反馈展示 dev 名称、shape、最大 ULP、误差行列、截断报错和计时；minimal 只给状态和失败类别。hidden 两档都过滤名称、shape、seed、输出和报错细节。

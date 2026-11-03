@@ -29,3 +29,9 @@
 - 决定：hidden 的 seed、逐用例细节和错误完整保存；仅 feedback 隐藏细节。results 及缓存必须在 agent 读不到的位置。
 - 原因：研究者需要失败分类和复现；子进程运行包不包含 tasks，公开 Weight/UnsupportedBackend 移到 qkbench.types，避免 baseline 依赖题目实现。
 - 待定：PyTorch/CPU 兜底政策由用户后续决定；T03 接入或删除当前未接入评测的 memory.py；后续扩大 hidden 未见 shape 覆盖。
+
+## 2026-10-24：性能参照与额外显存
+- `perf_reference_only` 表示不满足 C1/C2 数值合同、仅比较同 shape 的计算耗时；正确性记 null，排除正确率和 SOL 评分，保留执行完整性检查。
+- FP16 参照与合同 baseline 使用同一 run 边界，计入转换和写回；prepare 可用内部合成激活调优，但不得访问当前或未来输入。
+- 接入 `memory.py`，分别记录 prepare 后额外 CUDA allocated bytes 与计时外重放得到的 run 峰值增量；不把不可观测的非 PyTorch 分配当作零。
+- 4060 每配置至少三次独立评测，报告中位数和范围，仅比较趋势；H100 正式数据后补。
