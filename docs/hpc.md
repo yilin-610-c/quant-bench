@@ -4,7 +4,7 @@
 
 本机仓库根目录同步（远端不能联网；保留两端原始结果）：
 ```bash
-rsync -az --delete --exclude artifacts/ --exclude results/ --exclude '.venv*' --exclude __pycache__/ ./ h100:~/kernel-agent-bench/
+rsync -az --delete --exclude artifacts/ --exclude results/ --exclude '.venv*' --exclude __pycache__/ --exclude private/ --exclude '.env*' ./ h100:~/kernel-agent-bench/
 ssh h100
 nvidia-smi
 tmux new -s c1c2
