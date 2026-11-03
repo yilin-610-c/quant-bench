@@ -8,21 +8,24 @@ from pathlib import Path
 import secrets
 import sys
 import time
+import traceback
 from .check import compare_output
 from .environment import environment
 from .feedback import feedback
 from .sandbox import Session
+from .audit import audit_flags
+from .failures import exception_source, failure_source, combined_source
 from .timing import summarize, score_timing
 
 
 def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=False):
     result = {'name': case.name, 'tags': case.tags, 'shape': case.static_spec['output_shape'],
-              'passed': False, 'failure_category': None, 'checks': [], 'samples': []}
+              'passed': False, 'failure_category': None, 'failure_source': None, 'checks': [], 'samples': []}
     alive = True
     try:
         prep = session.prepare(case.weights, case.static_spec, measure)
         if not prep['ok']:
-            result.update(failure_category=prep['failure_category'], error=prep['error'])
+            result.update(failure_category=prep['failure_category'], failure_source=prep.get('failure_source'), error=prep['error'])
             return result
         result['prepare'] = prep['timing']
         result['memory'] = prep.get('memory')
@@ -35,7 +38,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
         if measure:
             response, outputs = session.batch(case.inputs, warmup)
             if not response['ok']:
-                result.update(failure_category=response['failure_category'], error=response['error'])
+                result.update(failure_category=response['failure_category'], failure_source=response.get('failure_source'), error=response['error'])
                 return result
             result['memory'] = response.get('memory')
             result['gpu_state'] = response.get('gpu_state')
@@ -65,7 +68,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
             for index, (inputs, expected) in enumerate(zip(case.inputs, case.expected, strict=True)):
                 response, output = session.call(inputs)
                 if not response['ok']:
-                    result.update(failure_category=response['failure_category'], error=response['error'])
+                    result.update(failure_category=response['failure_category'], failure_source=response.get('failure_source'), error=response['error'])
                     return result
                 check = task.check(output, expected, case)
                 check['input_identities'] = response['input_identities']
@@ -79,19 +82,23 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
                     result['failure_category'] = check['failure_category']
                     return result
         result['passed'] = bool(result['checks']) and all(c['passed'] for c in result['checks'])
-    except (TimeoutError, BrokenPipeError, RuntimeError) as exc:
+    except Exception as exc:
         alive = False
-        result.update(failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc))
+        result.update(passed=False, failure_category=getattr(exc, 'category', 'harness_error'),
+                      failure_source=exception_source(exc), error=traceback.format_exc())
     finally:
-        if alive:
+        if alive and result['failure_source'] not in ('infrastructure', 'unknown'):
             try:
                 release = session.release()
                 result['release_completed'] = release['ok']
                 if not release['ok']:
-                    result.update(passed=False, failure_category='runtime_error', error=release['error'])
-            except (TimeoutError, BrokenPipeError, RuntimeError) as exc:
+                    result.update(passed=False, failure_category='runtime_error', failure_source=release.get('failure_source'), error=release['error'])
+            except Exception as exc:
                 result.update(passed=False, release_completed=False,
-                              failure_category='timeout' if isinstance(exc, TimeoutError) else 'runtime_error', error=str(exc))
+                              failure_category=getattr(exc, 'category', 'harness_error'),
+                              failure_source=exception_source(exc), error=traceback.format_exc())
+        if result['failure_category'] and not result['failure_source']:
+            result['failure_source'] = failure_source(result['failure_category'], result.get('error', ''))
     if measure:
         result['timing'] = summarize(result['samples'])
         result['timing_method'] = {'warmup': warmup, 'samples': len(result['samples']),
@@ -103,7 +110,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
 
 def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, timeout=120,
              measure=True, output_dir='results', warmup=5, samples=60, progress=False,
-             workloads=None, perf_reference_only=False, cache_dir=None):
+             workloads=None, perf_reference_only=False, cache_dir=None, include_baselines=False, audit_submission=False):
     started = time.perf_counter()
     if isinstance(task, str):
         from qkbench.tasks.c1c2.task import C1C2Task
@@ -115,9 +122,11 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
     seed = (secrets.randbits(32) if split == 'hidden' else 0) if seed is None else seed
     result = {'schema_version': 2, 'task': task.task_id, 'split': split, 'seed': seed,
               'perf_reference_only': perf_reference_only, 'solution': Path(solution_path).name, 'environment': environment(device), 'cases': [], 'workloads': []}
-    cases = [] if perf_reference_only else task.cases(split, seed)  # Oracle disagreement is a harness error, never a candidate verdict.
+    result['audit_flags'] = audit_flags(Path(solution_path).read_text()) if audit_submission else []
+    cases = []
     try:
-        with ThreadPoolExecutor(max_workers=1) as answers, Session(solution_path, device, timeout) as session:
+        cases = [] if perf_reference_only else task.cases(split, seed)
+        with ThreadPoolExecutor(max_workers=1) as answers, Session(solution_path, device, timeout, include_baselines=include_baselines) as session:
             workloads = (task.workloads() if workloads is None else list(workloads)) if measure and str(device).startswith('cuda') else []
             # Parent-only answer generation overlaps correctness/compilation.
             # Join ALL work before timing so CPU contention cannot distort run.
@@ -126,7 +135,7 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
             for case in cases:
                 record = run_case(session, task, case)
                 result['cases'].append(record)
-                if record['failure_category'] == 'timeout':
+                if record['failure_category'] == 'timeout' or record.get('failure_source') in ('infrastructure', 'unknown'):
                     break
             if measure and str(device).startswith('cuda') and all(c['passed'] for c in result['cases']):
                 prepared = [future.result() for future in pending]
@@ -139,20 +148,24 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                     score = (dict(failure_category=None, score_eligible=False, sol_ratio=None) if perf_reference_only
                              else score_timing(latency, record['sol']['lower_bound_us'], record['passed']))
                     if score['failure_category']:
-                        record.update(passed=False, failure_category=score['failure_category'])
+                        record.update(passed=False, failure_category=score['failure_category'], failure_source='candidate')
                     record.update(score_eligible=score['score_eligible'], sol_ratio=score['sol_ratio'])
                     result['workloads'].append(record)
-                    if record['failure_category'] == 'timeout':
+                    if record['failure_category'] == 'timeout' or record.get('failure_source') in ('infrastructure', 'unknown'):
                         break
             for future in pending:
-                future.cancel()
-    except (SyntaxError, ValueError, OSError) as exc:
-        result['cases'].append({'name': 'solution-load', 'shape': None, 'passed': False,
-                                'failure_category': 'build_error', 'error': str(exc)})
+                if not future.cancel():
+                    future.result()  # An oracle failure also invalidates a numerically failing candidate.
+    except Exception as exc:
+        result['cases'].append({'name': 'evaluation', 'shape': None, 'passed': False,
+                                'failure_category': getattr(exc, 'category', 'harness_error'),
+                                'failure_source': exception_source(exc), 'error': traceback.format_exc()})
     records = result['cases'] + result['workloads']
+    result['failure_source'] = combined_source(records)
     result['summary'] = {'passed': len(result['cases']) == len(cases) and all(c['passed'] for c in records),
                          'cases': len(cases), 'passed_cases': sum(c['passed'] for c in result['cases']),
                          'failure_counts': dict(Counter(c['failure_category'] for c in records if c['failure_category']))}
+    result['requires_manual_review'] = bool(result['summary']['passed'] and result['audit_flags'])
     if perf_reference_only:
         result['summary'].update(execution_passed=bool(result['workloads']) and result['summary']['passed'],
                                  passed=None, cases=None, passed_cases=None)
@@ -181,6 +194,7 @@ def main():
     parser.add_argument('--device', default='cuda')
     parser.add_argument('--seed', type=int)
     parser.add_argument('--timeout', type=float, default=120)
+    parser.add_argument('--include-baselines', action='store_true', help='Trusted baseline evaluations only')
     parser.add_argument('--no-timing', action='store_true')
     parser.add_argument('--perf-reference-only', action='store_true')
     parser.add_argument('--workload-m', type=int, nargs='+', help='M values; N=K=4096')
@@ -189,7 +203,7 @@ def main():
     args = parser.parse_args()
     from qkbench.tasks.base import Workload
     result = evaluate(args.task, args.solution, args.split, args.device, seed=args.seed,
-                      timeout=args.timeout, measure=not args.no_timing, output_dir=args.output, progress=True,
+                      timeout=args.timeout, include_baselines=args.include_baselines, measure=not args.no_timing, output_dir=args.output, progress=True,
                       perf_reference_only=args.perf_reference_only,
                       workloads=None if args.workload_m is None else [Workload(m,4096,4096) for m in args.workload_m])
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))

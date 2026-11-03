@@ -83,3 +83,13 @@
 - 结果/数字：合同 §12 的全部手算例子及打包字节由 reference 复核一致；H100 上 load_inline 修复前失败（缺 ninja）、修复后编译成功约 35 秒；完整回归见 PR。
 - 问题与决定：首轮 DeepSeek 试跑的轨迹由 Claude 复核，第 2 轮失败根因为量化中的近似除法（替换为 `tl.div_rn` 后 30/30 正确），harness 无误。
 - 下一步：合并后用 DeepSeek 思考模式在 C2 上跑正式试点 v2（3 次），再加入 ChatGPT 模型对比。
+
+## 2026-11-03  T04c Pilot v2 就绪准备
+- 做了什么：从最新 main 新建 feat/pilot-readiness；Session 默认移除 baselines，可信评测显式启用；agent 路径固定关闭，源码 audit_flags 不影响判定或模型反馈，通过且带标记的提交要求人工复查。
+- 做了什么：串通 worker、harness、SSH 控制器和 runner 的 candidate/infrastructure/unknown 分类；后两类立即停止运行及批次，不再反馈或调用模型，保留逐轮源码/评测记录并标记 valid_for_analysis=false。
+- 做了什么：记录响应 model/system_fingerprint、served_models、不可确定的不可变版本 null 及原因、实际提示词 SHA256；正式 pilot 检查两端干净且 commit 一致，allow-dirty 调试标记 formal=false。
+- 做了什么：新增 c2_pilot_v2.json 和顺序批次入口，强制固定设置并记录原文和 GPU 编号；纳入原样的 cuda_naive.py，可显式用 --baselines cuda_naive 选择；补合同试点说明、DECISIONS 和使用文档。
+- 结果/数字：最终完整 CPU 回归 297 passed、42 skipped，耗时 182.37 秒（artifacts/t04c/pytest-cpu-final.log）；直接/动态 baseline 导入隔离、可信 baseline、失败后无额外模型调用、hidden 停止、元数据、代码状态和配置覆盖均通过。
+- 结果/数字：仅使用本机指定 Python、CUDA_VISIBLE_DEVICES=''、假模型和 mock HTTP/SSH；未请求真实模型 API，未连接 H100。42 项 GPU 测试跳过，包含需要 CUDA/nvcc 的两项新回归，不声称本次验证了 CUDA 执行。
+- 问题与决定：同用户绝对路径访问仍需审计和人工复查；批次/整次超时无法定位单次调用时归 unknown；不可变模型版本不以请求别名代替。合同仅新增状态说明，数学正文、reference、oracle、fixtures 和容差未改。
+- 下一步：推送本分支并创建以 main 为 base 的 PR，等待审阅，不合并；正式 Pilot v2 另行授权后运行。

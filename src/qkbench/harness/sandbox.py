@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import numpy as np
+from .failures import EvaluationFailure
 
 SRC = Path(__file__).resolve().parents[2]
 
@@ -39,13 +40,17 @@ def validate_solution(path):
 
 
 class Session:
-    def __init__(self, solution_path, device='cpu', timeout=120):
+    def __init__(self, solution_path, device='cpu', timeout=120, *, include_baselines=False):
         self.solution_path = Path(solution_path).resolve()
         self.device, self.timeout = device, timeout
+        self.include_baselines = include_baselines
         self.process = None
 
     def __enter__(self):
-        validate_solution(self.solution_path)
+        try:
+            validate_solution(self.solution_path)
+        except (SyntaxError, ValueError) as exc:
+            raise EvaluationFailure('build_error', 'candidate', str(exc)) from exc
         self.temp = tempfile.TemporaryDirectory(prefix='qkbench-')
         self.directory = Path(self.temp.name)
         shutil.copyfile(self.solution_path, self.directory/'solution.py')
@@ -53,9 +58,10 @@ class Session:
         # generators, parent evaluator or cached answers enter the import path.
         package = self.directory/'runtime/qkbench'
         (package/'harness').mkdir(parents=True)
-        for name in ('__init__.py', 'types.py', 'harness/__init__.py', 'harness/worker.py', 'harness/timing.py', 'harness/memory.py', 'harness/gpu_state.py', 'harness/diagnostics.py'):
+        for name in ('__init__.py', 'types.py', 'harness/__init__.py', 'harness/worker.py', 'harness/timing.py', 'harness/memory.py', 'harness/gpu_state.py', 'harness/diagnostics.py', 'harness/failures.py'):
             shutil.copyfile(SRC/'qkbench'/name, package/name)
-        shutil.copytree(SRC/'qkbench/baselines', package/'baselines', ignore=shutil.ignore_patterns('__pycache__'))
+        if self.include_baselines:
+            shutil.copytree(SRC/'qkbench/baselines', package/'baselines', ignore=shutil.ignore_patterns('__pycache__'))
         self.log = (self.directory/'stderr.log').open('w+')
         self.process = subprocess.Popen(
             [sys.executable, '-m', 'qkbench.harness.worker', self.device],
@@ -69,11 +75,12 @@ class Session:
         if not select.select([self.process.stdout], [], [], self.timeout)[0]:
             os.killpg(self.process.pid, signal.SIGKILL)
             self.process.wait()
-            raise TimeoutError(f'Worker exceeded {self.timeout}s')
+            source = 'candidate' if message['action'] in ('prepare', 'run') else 'unknown'
+            raise EvaluationFailure('timeout', source, f"Worker {message['action']} exceeded {self.timeout}s")
         line = self.process.stdout.readline()
         if not line:
             self.log.flush(); self.log.seek(0)
-            raise RuntimeError('Worker exited: '+self.log.read())
+            raise EvaluationFailure('worker_exit', 'unknown', 'Worker exited: '+self.log.read())
         return json.loads(line)
 
     def prepare(self, weights, static_spec, measure=False):

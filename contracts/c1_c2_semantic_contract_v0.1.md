@@ -1,5 +1,7 @@
 # C1/C2 Semantic Contract v0.1 — 人工 review 草案
 
+> **试点状态（2026-11-03，用户决定）**：S1–S5、2-ULP 验收和 §6 的 ABI 在试点阶段暂定采用，尚未永久冻结。R1–R11 按当前 harness 实现暂定：允许完整展开权重并记录额外显存；编译和 autotune 计入 prepare；稳态 run 使用当前流 GPU events，预热后每次清 L2，输入搬运、输出分配和检查不计入，性能 shape 为 M∈{1,64}、N=K=4096；允许 GPU 库算子，禁止 run 中 CPU 数值计算；主指标为 SOL 比例，采用 T04 参考 agent 协议及 T04b/T04c 修正。以后可以调整，调整时升版本并在 DECISIONS 记录。下文草案标记保留历史状态，不否定上述试点暂定采用；本说明不改变任何公式或合法输入范围。
+
 日期：2026-10-14。状态：**DRAFT / NOT FROZEN**。
 
 本文把已批准的 C1/C2 设计写成可供后续 reference/evaluator 实现使用的语义草案。**A8 的最终版本仍待人工确认，canonical ABI 也只是本轮提案；因此本文目前不能被当作已经冻结的 correctness authority。** 人工批准并更新状态后，应以本文件中的语义为唯一 authority，不从 QServe kernel、旧 brief 或某个 reference 的偶然行为补充规则。

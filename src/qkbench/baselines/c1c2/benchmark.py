@@ -148,7 +148,7 @@ def sweep(root, check=False, baselines=BASELINES, tasks=('c1', 'c2'), ms=MS):
             print(f'[{number}/{len(plan)}] skipped={skipped} {key} remaining~{eta}', flush=True)
             started = time.monotonic()
             result = evaluate(key['task'], Path(__file__).with_name(key['baseline']+'.py'), key['split'],
-                              seed=741 if check else 0, timeout=600, measure=not check,
+                              seed=741 if check else 0, timeout=600, measure=not check, include_baselines=True,
                               output_dir=folder, cache_dir=root/'runs'/'.cache', progress=True,
                               workloads=None if check else [Workload(key['M'],4096,4096)],
                               perf_reference_only=key['baseline'] == 'fp16_dense_reference')
@@ -200,7 +200,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['check','measure','profile','summarize'])
     parser.add_argument('--output',type=Path,default=Path('artifacts/c1c2-baselines'))
-    parser.add_argument('--baselines', nargs='+', choices=BASELINES)
+    parser.add_argument('--baselines', nargs='+', choices=BASELINES+('cuda_naive',))
     parser.add_argument('--tasks', nargs='+', choices=('c1','c2'))
     parser.add_argument('--ms', nargs='+', type=int, default=list(MS))
     args = parser.parse_args()

@@ -63,7 +63,7 @@ def test_ordinary_division_mutant_rejected_by_new_dev_case(tmp_path, mutation):
     wrapper=re.sub(r'^from qkbench.baselines.c1c2.triton_w4_tuned_kernel import .*\n','',wrapper,flags=re.MULTILINE)
     candidate=tmp_path/'mutant.py'
     candidate.write_text(kernels+'\n'+wrapper)
-    result=evaluate('c2',candidate,'dev','cuda',seed=0,measure=False,output_dir=tmp_path/'results')
+    result=evaluate('c2',candidate,'dev','cuda',seed=0,measure=False,include_baselines=True,output_dir=tmp_path/'results')
     stress=next(c for c in result['cases'] if c['name']=='a8-tie-stress-dev')
     assert stress['failure_category']=='numerical_mismatch', stress
     assert not result['summary']['passed']
