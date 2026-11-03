@@ -39,3 +39,12 @@
 - 结果/数字：干净代码提交 eb3b5dc 的 C2 dev CLI 总耗时 20.94 秒（缓存命中），24 用例及两组各 60 次稳态全部通过；首次建缓存的评测内部耗时 29.85 秒，不含 Python 启动。环境、原始样本、校准值及路径由结果自动汇总至 `results/t02-review/acceptance.json`。
 - 问题与决定：results/.cache 也只供研究者，不能置于 agent 可读目录；GPU 预热排除初始升频干扰，稳态墙钟逐调用指标为 null；PyTorch/CPU 兜底政策、memory.py 接线与更多未见 shape 记录在 DECISIONS，留待后续任务。
 - 下一步：更新同分支 PR #10，请用户复审；不合并。
+
+## 2026-11-03  T03 H100 完整 sweep 汇总与提交审阅
+- 做了什么：修复 Worker batch 显存初始化；接入 GPU 状态/负载预检、按组合即时保存和续跑、筛选及 ETA；优化 M=1 W4 成对读取 GEMV，补齐 H100 操作文档与规则。
+- 做了什么：本次取回用户运行的 `d283ec1` 完整 sweep，核验 144/144 次，生成 `reports/c1c2_baselines.md`、48 行 CSV 和 `artifacts/c1c2-h100-full/validation.json`；未重跑完整性能实验。
+- 结果/数字：120 次合同性能评测及 24 次 FP16 执行检查通过；288 个快照均为 P0、SM 1980 MHz、显存 2619 MHz、其他计算进程 0、限频原因未活动；评测耗时合计 35.77 分钟。
+- 结果/数字：C2 M=1 tuned 31.14 μs（31.01–31.36）、8.33% SOL，相对原 triton_w4 快 5.00×；M=256 仍慢于 int8_expanded。正式原始结果位于 `artifacts/c1c2-h100-full/`。
+- 结果/数字：实施阶段本机/H100 完整 pytest 均 256 passed（`artifacts/t03-validation/`）；H100 dev/hidden 20 组、325 用例通过，重复执行跳过全部 20 组（`artifacts/t03-contract-final/`）。
+- 问题与决定：未达到 30% SOL；保留 C1 M=1 tuned 与 C2 M=1 torch_fp64 的轮间波动，不剔除观察值；FP16 仅性能参照，所有性能数字只用 H100。
+- 下一步：推送同分支并开以 main 为 base 的 PR，等待用户/Claude 审阅，不合并。

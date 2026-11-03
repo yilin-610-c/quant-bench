@@ -2,12 +2,15 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import traceback
 import numpy as np
 import torch
+from .gpu_state import snapshot as gpu_snapshot
 from .timing import Timer
+from .memory import allocated, extra_allocated, run_peak
 
 
 def snapshot(arrays):
@@ -27,6 +30,8 @@ class Worker:
         self.device = device
         self.module = self.ctx = None
         self.weights = self.inputs = None
+        self.memory = {'prepared_extra_bytes': None, 'run_extra_peak_bytes': None,
+                       'method': 'PyTorch CUDA allocated bytes; excludes caller buffers and non-PyTorch allocations'}
         self.timer = Timer(device)
         torch.set_num_threads(1)
 
@@ -46,9 +51,15 @@ class Worker:
         self.weight_before = snapshot(self.weights)
         self.inputs = None
         self.static = request['static_spec']
+        baseline = allocated(self.device)
         self.ctx, sample = self.timer.call(lambda: self.module.prepare(self.weights, self.static))
+        self.memory = {'prepared_extra_bytes': extra_allocated(self.device, baseline),
+                       'run_extra_peak_bytes': None,
+                       'method': 'PyTorch CUDA allocated bytes; excludes caller buffers and non-PyTorch allocations'}
         mutations = changed(self.weight_before, snapshot(self.weights))
-        return {'ok': True, 'timing': sample, 'mutations': mutations,
+        configuration = getattr(self.module, 'configuration', lambda ctx: None)(self.ctx)
+        return {'ok': True, 'timing': sample, 'mutations': mutations, 'memory': self.memory,
+                'configuration': configuration,
                 'device_warmup_ms': self.timer.device_warmup_ms,
                 'flush_bytes': self.timer.flush.numel() if self.timer.flush is not None else 0}
 
@@ -86,8 +97,11 @@ class Worker:
         outputs = [torch.full(self.static['output_shape'], float('nan'),
                               dtype=getattr(torch, self.static['output_dtype']), device=self.device)
                    for _ in inputs]
+        baseline = allocated(self.device)
+        gpu_before = gpu_snapshot(self.device, exclude_pids=(os.getppid(),))
         samples, captures, empty = self.timer.batch(
             lambda values, out: self.module.run(self.ctx, values, out), inputs, outputs, request['warmup'])
+        gpu_after = gpu_snapshot(self.device, exclude_pids=(os.getppid(),))
         # All diagnostics and output serialization follow the entire timing loop.
         weight_changes = changed(self.weight_before, snapshot(self.weights))
         checks, arrays = [], {}
@@ -101,7 +115,10 @@ class Worker:
             arrays[str(i)] = final
         np.savez('outputs.npz', **arrays)
         Path('batch.npz').unlink()
-        return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty}
+        self.memory['run_extra_peak_bytes'] = run_peak(
+            lambda: self.module.run(self.ctx, inputs[-1], outputs[-1]), self.device, baseline)
+        return {'ok': True, 'checks': checks, 'timings': samples, 'calibration_empty_call_us': empty,
+                'memory': self.memory, 'gpu_state': {'before': gpu_before, 'after': gpu_after}}
 
 
 def main():

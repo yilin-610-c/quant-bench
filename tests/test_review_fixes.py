@@ -87,12 +87,18 @@ def test_batch_loop_defers_hashes_and_io(tmp_path, monkeypatch):
     events = []
     original = worker.snapshot
     monkeypatch.setattr(worker, 'snapshot', lambda arrays: (events.append('hash'), original(arrays))[1])
+    monkeypatch.setattr(worker, 'gpu_snapshot', lambda *a, **kw: (events.append('gpu'), {'status':'mock'})[1])
     w = worker.Worker('cpu')
     w.weights = {'w':torch.ones(1)}; w.weight_before = original(w.weights)
     w.static = {'output_shape':[1,1], 'output_dtype':'float32'}; w.ctx = None
     w.module = SimpleNamespace(run=lambda ctx, inputs, out: (events.append('run'), out.fill_(12)))
     np.savez('batch.npz', **{f'{i}/A':np.ones((1,1),np.float32) for i in range(8)})
-    assert w.batch({'keys':['A'],'count':8,'warmup':1})['ok']
+    response = w.batch({'keys':['A'],'count':8,'warmup':1})
+    assert response['ok']
+    assert response['memory']['prepared_extra_bytes'] is None
+    assert response['memory']['run_extra_peak_bytes'] is None
+    assert response['gpu_state'] == {'before': {'status':'mock'}, 'after': {'status':'mock'}}
+    assert events.count('gpu') == 2
     positions = [i for i, event in enumerate(events) if event == 'run']
     assert positions == list(range(positions[0], positions[0]+8))
 

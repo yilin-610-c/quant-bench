@@ -78,7 +78,7 @@
 - 核心部分（spec/reference/oracle/fixtures/checker/measurement）必须有单元测试；基础设施代码只测关键路径。
 - 函数要短小可读，注释解释"为什么"。同一个功能不要维护多套并行实现。
 - 可以在项目自己的 venv 里安装需要的包，并写进 `pyproject.toml`；不要改系统环境或共享环境。
-- 本机有 RTX 4060 Laptop GPU，开发和调试优先在本机做；H100 只用于正式测量，而且需要用户安排。
+- 本机只用于开发和正确性测试；所有性能数字在 H100 上测量，使用方式见 docs/hpc.md。
 
 ## 8. Git 与 PR
 

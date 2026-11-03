@@ -15,7 +15,7 @@ from .sandbox import Session
 from .timing import summarize, score_timing
 
 
-def run_case(session, task, case, measure=False, warmup=5):
+def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=False):
     result = {'name': case.name, 'tags': case.tags, 'shape': case.static_spec['output_shape'],
               'passed': False, 'failure_category': None, 'checks': [], 'samples': []}
     alive = True
@@ -25,6 +25,8 @@ def run_case(session, task, case, measure=False, warmup=5):
             result.update(failure_category=prep['failure_category'], error=prep['error'])
             return result
         result['prepare'] = prep['timing']
+        result['memory'] = prep.get('memory')
+        result['configuration'] = prep.get('configuration')
         result['flush_bytes'] = prep['flush_bytes']
         result['device_warmup_ms'] = prep['device_warmup_ms']
         if prep['mutations']:
@@ -35,14 +37,17 @@ def run_case(session, task, case, measure=False, warmup=5):
             if not response['ok']:
                 result.update(failure_category=response['failure_category'], error=response['error'])
                 return result
+            result['memory'] = response.get('memory')
+            result['gpu_state'] = response.get('gpu_state')
             result['calibration_empty_call_us'] = response['calibration_empty_call_us']
             result['first_run'] = response['timings'][0]
             result['samples'] = response['timings'][1+warmup:]
             result['verification'] = case.performance
             for index, (output, details) in enumerate(zip(outputs, response['checks'], strict=True)):
-                check = (compare_output(output, case.expected[index], 4) if case.performance
+                check = (compare_output(output, output) if perf_reference_only and output.shape == tuple(case.static_spec['output_shape'])
+                         else compare_output(output, case.expected[index], 4) if case.performance
                          else task.check(output, case.expected[index], case))
-                if index in case.exact_expected:
+                if not perf_reference_only and index in case.exact_expected:
                     exact = task.check(output, case.exact_expected[index], case)
                     check['exact_check'] = exact
                     if not exact['passed']:
@@ -95,7 +100,8 @@ def run_case(session, task, case, measure=False, warmup=5):
 
 
 def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, timeout=120,
-             measure=True, output_dir='results', warmup=5, samples=60, progress=False):
+             measure=True, output_dir='results', warmup=5, samples=60, progress=False,
+             workloads=None, perf_reference_only=False, cache_dir=None):
     started = time.perf_counter()
     if isinstance(task, str):
         from qkbench.tasks.c1c2.task import C1C2Task
@@ -106,15 +112,15 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
         raise ValueError('warmup must be nonnegative and samples positive')
     seed = (secrets.randbits(32) if split == 'hidden' else 0) if seed is None else seed
     result = {'schema_version': 2, 'task': task.task_id, 'split': split, 'seed': seed,
-              'solution': Path(solution_path).name, 'environment': environment(device), 'cases': [], 'workloads': []}
-    cases = task.cases(split, seed)  # Oracle disagreement is a harness error, never a candidate verdict.
+              'perf_reference_only': perf_reference_only, 'solution': Path(solution_path).name, 'environment': environment(device), 'cases': [], 'workloads': []}
+    cases = [] if perf_reference_only else task.cases(split, seed)  # Oracle disagreement is a harness error, never a candidate verdict.
     try:
         with ThreadPoolExecutor(max_workers=1) as answers, Session(solution_path, device, timeout) as session:
-            workloads = task.workloads() if measure and str(device).startswith('cuda') else []
+            workloads = (task.workloads() if workloads is None else list(workloads)) if measure and str(device).startswith('cuda') else []
             # Parent-only answer generation overlaps correctness/compilation.
             # Join ALL work before timing so CPU contention cannot distort run.
             pending = [answers.submit(task.workload_case, workload, seed, 1+warmup+samples,
-                                      cache_dir=Path(output_dir)/'.cache') for workload in workloads]
+                                      cache_dir=Path(output_dir)/'.cache' if cache_dir is None else Path(cache_dir)) for workload in workloads]
             for case in cases:
                 record = run_case(session, task, case)
                 result['cases'].append(record)
@@ -125,10 +131,11 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                 for index, (workload, case) in enumerate(zip(workloads, prepared, strict=True), 1):
                     if progress:
                         print(f'Evaluating workload {index} in worker...', file=sys.stderr, flush=True)
-                    record = run_case(session, task, case, True, warmup)
+                    record = run_case(session, task, case, True, warmup, perf_reference_only)
                     record['sol'] = task.sol(workload, result['environment']['device_profile'])
                     latency = record.get('timing', {}).get('gpu', {}).get('median_us')
-                    score = score_timing(latency, record['sol']['lower_bound_us'], record['passed'])
+                    score = (dict(failure_category=None, score_eligible=False, sol_ratio=None) if perf_reference_only
+                             else score_timing(latency, record['sol']['lower_bound_us'], record['passed']))
                     if score['failure_category']:
                         record.update(passed=False, failure_category=score['failure_category'])
                     record.update(score_eligible=score['score_eligible'], sol_ratio=score['sol_ratio'])
@@ -144,6 +151,15 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
     result['summary'] = {'passed': len(result['cases']) == len(cases) and all(c['passed'] for c in records),
                          'cases': len(cases), 'passed_cases': sum(c['passed'] for c in result['cases']),
                          'failure_counts': dict(Counter(c['failure_category'] for c in records if c['failure_category']))}
+    if perf_reference_only:
+        result['summary'].update(execution_passed=bool(result['workloads']) and result['summary']['passed'],
+                                 passed=None, cases=None, passed_cases=None)
+        for record in records:
+            record.update(execution_passed=record['passed'], passed=None, perf_reference_only=True)
+            for check in record.get('checks', []):
+                check.update(execution_passed=check['passed'], passed=None)
+                for key in ('max_ulps', 'max_absolute_error', 'error_locations'):
+                    check.pop(key, None)
     result['elapsed_seconds'] = time.perf_counter() - started
     directory = Path(output_dir)/datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     directory.mkdir(parents=True)
@@ -162,14 +178,19 @@ def main():
     parser.add_argument('--seed', type=int)
     parser.add_argument('--timeout', type=float, default=120)
     parser.add_argument('--no-timing', action='store_true')
+    parser.add_argument('--perf-reference-only', action='store_true')
+    parser.add_argument('--workload-m', type=int, nargs='+', help='M values; N=K=4096')
     parser.add_argument('--output', type=Path, default=Path('results'))
     parser.add_argument('--feedback', choices=['minimal', 'standard'], default='standard')
     args = parser.parse_args()
+    from qkbench.tasks.base import Workload
     result = evaluate(args.task, args.solution, args.split, args.device, seed=args.seed,
-                      timeout=args.timeout, measure=not args.no_timing, output_dir=args.output, progress=True)
+                      timeout=args.timeout, measure=not args.no_timing, output_dir=args.output, progress=True,
+                      perf_reference_only=args.perf_reference_only,
+                      workloads=None if args.workload_m is None else [Workload(m,4096,4096) for m in args.workload_m])
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
     print(feedback(result, args.feedback))
-    return 0 if result['summary']['passed'] else 1
+    return 0 if result['summary'].get('execution_passed', result['summary']['passed']) else 1
 
 
 if __name__ == '__main__':

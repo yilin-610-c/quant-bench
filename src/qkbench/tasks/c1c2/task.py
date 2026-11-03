@@ -82,11 +82,17 @@ class C1C2Task:
         return workload_case(self.task_id, workload, seed, calls, cache_dir)
 
     def sol(self, workload, device):
+        """Canonical external traffic, not expanded weights or intermediate buffers."""
         m, n, k = workload.m, workload.n, workload.k
-        weights = n*k//2 + 2*n*k//128 + 4*n
+        if min(m, n, k) <= 0 or k % 128:
+            raise ValueError('Positive M/N/K and K divisible by 128 required')
+        weights = n*(k//2) + 2*n*(k//128) + 4*n
         inputs = m*k + 4*m if self.task_id == 'c1' else 2*m*k
         count = weights + inputs + 4*m*n
         flops = 2*m*n*k
+        if device is not None and any(not np.isfinite(device[key]) or device[key] <= 0
+                                     for key in ('bandwidth_bytes_s', 'dense_int8_ops_s')):
+            raise ValueError('Device ceilings must be finite and positive')
         bound = None if device is None else max(count/device['bandwidth_bytes_s'],
                                                 flops/device['dense_int8_ops_s'])*1e6
         return {'bytes': count, 'flops': flops, 'lower_bound_us': bound}
