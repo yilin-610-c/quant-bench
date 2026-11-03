@@ -52,6 +52,7 @@
 ## 2026-11-03  T04 参考 agent 与 GPU 兜底诊断
 - 做了什么：从最新 main 新建 `feat/reference-agent`；实现固定顺序 Chat Completions 循环、预算/费用、dev 最佳选择与一次 hidden；模型仅接收公开规格和 harness feedback，工作目录不含 results/缓存，SSH 子进程去除 API key。
 - 做了什么：接入计时外 profiler 的 `custom_kernel` 诊断及常见 CPU 兜底检测；补题面 H100/Triton 3.4.0 和 GPU 库政策，添加 `docs/agent.md` 与 DECISIONS；未改合同、reference、oracle、fixtures 或容差。
-- 结果/数字：本机完整测试 279 passed（`artifacts/t04-validation/pytest-local.log`）；假模型真实 CPU harness 流程覆盖编译错误后修复、dev/hidden、费用及信息边界，另有 mock Chat Completions 与 CLI 验证。
+- 结果/数字：本机完整测试 279 passed（`artifacts/t04-validation/pytest-local.log`），最终 agent 回归另跑 13 passed；假模型真实 CPU harness 流程覆盖编译错误后修复、dev/hidden、费用及信息边界，另有 mock Chat Completions 与 CLI 验证。
+- 结果/数字：H100 诊断测试 10 passed；干净快照 `0b91ebc` 的假模型端到端运行通过 2 次 dev + 1 次 hidden（55 用例、6 workload），选择第 2 轮，库/内联 Triton/hidden 的 custom_kernel 分别为 false/true/true（`results/agent_runs/20261103T093626-f6174b40/`、`artifacts/t04-validation/h100-validation.json`）。这是预置 baseline 回复的流程验证，不是模型能力实验。
 - 问题与决定：修复 NumPy 初始化误报；自写 kernel 按声明符号占 GPU kernel 时间 >50% 判断，未知记 null。未调用真实 API；T04 原 4060 性能验收按用户要求改为 H100。
-- 下一步：在 H100 验证无 API 的 SSH/profiler 链路，再等待用户提供模型与 key 后执行三次 C2；开 PR，不合并。
+- 下一步：等待用户提供模型与 key 后在 H100 执行三次真实 C2 运行并补验收记录；本次实现提交 PR 审阅，不合并。

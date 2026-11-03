@@ -16,6 +16,6 @@ PYTHONPATH=src ~/miniconda3/envs/quantdec-vllm-sm89/bin/python -m qkbench.agent 
 
 `--seconds` 是搜索阶段预算，token 和可选 `--cost-budget` 按响应 usage 累加，达到后不发下一次请求；单次响应可能跨过预算。usage 缺失即停止，费用/token 记 null。搜索结束后另留一次 `--eval-timeout` 的 hidden 评测预算。dev 正确版本按两个默认 workload（M=1/64）的 SOL 比例几何均值选最高者，同分保留较早版本；local 无计时则保留首个正确版本。支持 minimal/standard 反馈；I1/I2 明确报未实现。
 
-本机 `results/agent_runs/<run_id>/` 保存逐轮即时写入的 `trajectory.jsonl`、配置/commit/dirty/用量/费用/最终成绩的 `summary.json` 和 `best.py`。H100 原始评测另存同 run_id 下的 `evaluations/`（含答案缓存）；回传：`rsync -az h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/`。不要把这些目录作为模型工作目录或附件。
+本机 `results/agent_runs/<run_id>/` 保存逐轮即时写入的 `trajectory.jsonl`、配置/commit/dirty/用量/费用/最终成绩的 `summary.json` 和 `best.py`；`model_adapter: FakeModel` 表示假模型及合成 usage，不能作为真实 API 成本或能力结果。H100 原始评测另存同 run_id 下的 `evaluations/`（含答案缓存）；回传：`rsync -az h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/`。不要把这些目录作为模型工作目录或附件。
 
 正式评测额外进行一次不计时的 profiler 调用（每个 workload），按提交文件声明的 JIT/CUDA 符号占 GPU kernel 时间 >50% 标记 `custom_kernel`，保留核函数名/时长；无事件或 profiler 不可用记 null。汇总字段仅当所有 workload 都为 true 才是 true，任一未知则为 null。CUDA run 检查 CPU tensor、主机标量回传和常见 NumPy 调用；该诊断不保证发现任意 Python/C 扩展计算，符号归属也不是代码来源的安全证明。
