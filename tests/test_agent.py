@@ -9,13 +9,13 @@ from types import SimpleNamespace
 import pytest
 from qkbench.agent import evaluator as transport
 from qkbench.agent.evaluator import Evaluator, envelope
-from qkbench.agent.model import ChatModel, FakeModel, load_config
+from qkbench.agent.model import ChatModel, FakeModel, ModelReply, load_config
 from qkbench.agent.runner import extract_code, initial_messages, run
 from qkbench.harness.environment import ROOT
 from qkbench.harness.feedback import failure_feedback
 
 CONFIG = load_config(ROOT/'configs/agents/example.json') | dict(input_price_per_million=1, output_price_per_million=2)
-CODE = '```python\n# candidate\ndef run(): pass\n```'
+CODE = '```python\n# candidate\ndef prepare(w, s): pass\ndef run(c, i, o): pass\ndef release(c): pass\n```'
 
 
 class ScriptedEvaluator:
@@ -40,7 +40,7 @@ def test_convergence_best_hidden_once_and_context_boundary(tmp_path):
         assert Path.cwd() != ROOT and not (Path.cwd()/'results').exists()
         assert not (Path.cwd()/'.cache').exists() and not tmp_path.is_relative_to(Path.cwd())
         seen.append(deepcopy(messages))
-        return CODE.replace('# candidate',f'# round {len(seen)}'), dict(prompt_tokens=10,completion_tokens=20)
+        return ModelReply(CODE.replace('# candidate',f'# round {len(seen)}'), dict(prompt_tokens=10,completion_tokens=20))
     directory, summary = run(model, lambda d:evaluator, CONFIG, output=tmp_path, rounds=3)
     assert summary['passed'] and summary['best_round'] == 2 and summary['final_sol_ratio'] == .25
     assert summary['total_tokens'] == 90 and summary['estimated_cost'] == pytest.approx(.00015)
@@ -54,7 +54,7 @@ def test_convergence_best_hidden_once_and_context_boundary(tmp_path):
     assert json.loads((directory/'summary.json').read_text()) == summary
 
 
-@pytest.mark.parametrize('reply', ['no code', '```python\n```', CODE+'\n'+CODE])
+@pytest.mark.parametrize('reply', ['no code', '```python\n```', '```python\ndef run(): pass\n```'])
 def test_extraction_failure_round_limit(tmp_path, reply):
     evaluator = ScriptedEvaluator(None, [])
     directory, summary = run(FakeModel([reply,reply]), lambda d:evaluator, CONFIG, output=tmp_path, rounds=2)
@@ -76,11 +76,11 @@ def test_timeout_and_missing_usage_are_not_zero(tmp_path):
     def timeout(*a): raise TimeoutError
     _, summary = run(timeout, lambda d:None, CONFIG, output=tmp_path)
     assert summary['stop_reason'] == 'timeout' and summary['estimated_cost'] is None
-    evaluator = ScriptedEvaluator(None, [(False,None,'build_error')])
-    _, summary = run(lambda *a:(CODE,None), lambda d:evaluator, CONFIG, output=tmp_path)
-    assert summary['stop_reason'] == 'usage_unavailable' and summary['total_tokens'] is None
-    _, summary = run(lambda *a:(None,dict(prompt_tokens=10,completion_tokens=20)),lambda d:None,CONFIG,output=tmp_path)
-    assert summary['stop_reason'] == 'model_error' and summary['total_tokens'] == 30
+    evaluator = ScriptedEvaluator(None, [(False,None,'build_error')]*2)
+    _, summary = run(lambda *a:ModelReply(CODE,None), lambda d:evaluator, CONFIG, output=tmp_path, cost_budget=1,rounds=2)
+    assert summary['stop_reason'] == 'round_limit' and summary['rounds']==2 and summary['total_tokens'] is None
+    _, summary = run(lambda *a:ModelReply(None,dict(prompt_tokens=10,completion_tokens=20)),lambda d:None,CONFIG,output=tmp_path,rounds=1)
+    assert summary['failure_categories'] == ['code_extraction'] and summary['total_tokens'] == 30
     assert summary['estimated_cost'] == pytest.approx(.00005)
 
 
@@ -88,7 +88,7 @@ def test_search_deadline_stops_before_evaluation(tmp_path):
     now = [0.]
     def slow_model(*args):
         now[0] += 2
-        return CODE, dict(prompt_tokens=1,completion_tokens=1)
+        return ModelReply(CODE, dict(prompt_tokens=1,completion_tokens=1))
     evaluator = ScriptedEvaluator(None, [])
     _, summary = run(slow_model,lambda d:evaluator,CONFIG,output=tmp_path,seconds=1,clock=lambda:now[0])
     assert summary['stop_reason'] == 'timeout' and not evaluator.calls
@@ -116,10 +116,10 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
         assert request.full_url.endswith('/v1/chat/completions')
         assert request.headers['Authorization'] == 'Bearer TEST-SECRET-MARKER'
         assert json.loads(request.data)['max_tokens'] == 32 and timeout == 5
-        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage=dict(prompt_tokens=1,completion_tokens=2))))
+        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE),finish_reason='length')],usage=dict(prompt_tokens=1,completion_tokens=2))))
     with pytest.raises(ValueError): ChatModel(CONFIG)
-    reply, usage = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
-    assert reply == CODE and usage['completion_tokens'] == 2
+    reply, usage, finish = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
+    assert reply == CODE and usage['completion_tokens'] == 2 and finish == 'length'
     def fail(*a,**kw): raise RuntimeError('TEST-SECRET-MARKER')
     model = ChatModel(CONFIG,allow_api=True,transport=fail)
     directory, summary = run(model,lambda d:None,CONFIG,output=tmp_path)
@@ -128,13 +128,14 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
     assert 'RuntimeError' in json.loads((directory/'trajectory.jsonl').read_text())['controller_error']
 
 
-def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch):
+@pytest.mark.parametrize('thinking', ['disabled','enabled'])
+def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch, thinking):
     path=tmp_path/'config.json'
-    path.write_text(json.dumps(CONFIG | dict(thinking='disabled')))
+    path.write_text(json.dumps(CONFIG | dict(thinking=thinking)))
     config=load_config(path)
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
     def respond(request,**kw):
-        assert json.loads(request.data)['thinking']==dict(type='disabled')
+        assert json.loads(request.data)['thinking']==dict(type=thinking)
         return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage={})))
     assert ChatModel(config,allow_api=True,transport=respond)([],5,32)[0]==CODE
     path.write_text(json.dumps(CONFIG | dict(thinking='unknown')))
@@ -165,7 +166,7 @@ def test_fake_model_real_harness_repairs_compile_error(tmp_path, monkeypatch):
     # A scripted test response, never part of the real model's initial prompt.
     source = (ROOT/'src/qkbench/baselines/c1c2/torch_fp64.py').read_text()
     source = 'import os\nfrom pathlib import Path\nassert "QKBENCH_API_KEY" not in os.environ\nassert not Path("results").exists()\nassert not Path(".cache").exists()\n'+source
-    directory, summary = run(FakeModel(['```python\ninvalid python @@@\n```','```python\n'+source+'\n```']),
+    directory, summary = run(FakeModel([CODE.replace('# candidate','invalid python @@@'),'```python\n'+source+'\n```']),
                              partial(Evaluator,backend='local'), CONFIG,output=tmp_path,rounds=2)
     assert summary['passed'] and summary['best_round'] == 2
     assert summary['model_adapter'] == 'FakeModel'
@@ -173,3 +174,79 @@ def test_fake_model_real_harness_repairs_compile_error(tmp_path, monkeypatch):
     rows = [json.loads(s) for s in (directory/'trajectory.jsonl').read_text().splitlines()]
     assert rows[0]['failure_category'] == 'build_error' and rows[1]['failure_category'] is None
     assert len(list((directory/'evaluations').glob('*/result.json'))) == 3
+
+
+def test_last_complete_interface_and_multiple_blocks_are_diagnostic(tmp_path):
+    last = CODE.replace('# candidate', '# final')
+    reply = CODE+'\n'+last+'\n```python\ndef run(): pass\n```'
+    evaluator = ScriptedEvaluator(None, [(True,.1,None)])
+    directory, summary = run(FakeModel([reply]),lambda d:evaluator,CONFIG,output=tmp_path,rounds=1)
+    assert summary['passed'] and summary['failure_categories'] == [None]
+    assert evaluator.calls[0][0] == extract_code(last)
+    row = json.loads((directory/'trajectory.jsonl').read_text())
+    assert 'reply contains 3 code blocks' in row['format_note'] and row['failure_category'] is None
+    assert row['format_note'].isascii()
+
+
+@pytest.mark.parametrize('level', ['minimal','standard'])
+@pytest.mark.parametrize('reply,reason', [('no code','No complete Python code block'),
+    ('```python\ndef run(): pass\n```','missing required interface functions'), (None,'No complete Python code block')])
+def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, reply, reason):
+    seen=[]
+    def model(messages,*args):
+        seen.append(deepcopy(messages))
+        return ModelReply(reply,dict(prompt_tokens=10,completion_tokens=16384),'length')
+    evaluator = ScriptedEvaluator(None, [])
+    directory, summary = run(model,lambda d:evaluator,CONFIG,output=tmp_path,rounds=2,feedback_level=level)
+    detail = seen[1][-1]['content']
+    assert 'Your reply was truncated at 16384 tokens. Please output only the complete code.' in detail and reason in detail
+    assert detail.isascii()
+    assert summary['failure_categories'] == ['code_extraction']*2 and not evaluator.calls
+    assert all(json.loads(line)['finish_reason']=='length' for line in (directory/'trajectory.jsonl').read_text().splitlines())
+
+
+@pytest.mark.parametrize('usage,position', [(dict(prompt_tokens=1,completion_tokens=42),'42 tokens'),
+                                          (None,'an unknown token count')])
+def test_length_with_complete_code_still_evaluates_and_warns(tmp_path, usage, position):
+    evaluator = ScriptedEvaluator(None, [(True,.1,None)])
+    directory, summary = run(lambda *a:ModelReply(CODE,usage,'length'),
+                            lambda d:evaluator,CONFIG,output=tmp_path,rounds=1)
+    assert summary['passed']
+    detail = json.loads((directory/'trajectory.jsonl').read_text())['feedback']
+    assert f'Your reply was truncated at {position}. Please output only the complete code.' in detail
+    assert detail.isascii()
+
+
+@pytest.mark.parametrize('extra', [{}, {'usage':None}, {'usage':{}}, {'usage':{'prompt_tokens':None}}])
+def test_mock_chat_missing_usage_continues_without_cost_cap(tmp_path, monkeypatch, extra):
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    def respond(*args,**kwargs):
+        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE),finish_reason='stop')]) | extra))
+    evaluator = ScriptedEvaluator(None, [(True,.1,None)]*2)
+    directory, summary = run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:evaluator,
+                            CONFIG,output=tmp_path,rounds=2)
+    assert summary['rounds']==2 and summary['passed'] and not summary['usage_complete']
+    assert summary['estimated_cost'] is None and summary['total_tokens'] is None
+    assert 'TypeError' not in (directory/'trajectory.jsonl').read_text()
+
+
+def test_no_cumulative_token_limit(tmp_path):
+    evaluator = ScriptedEvaluator(None, [(False,None,'build_error')]*8)
+    limits=[]
+    def model(messages,timeout,max_tokens):
+        limits.append(max_tokens)
+        return ModelReply(CODE,dict(prompt_tokens=64000,completion_tokens=100))
+    _, summary = run(model,lambda d:evaluator,CONFIG,output=tmp_path)
+    assert summary['rounds']==8 and summary['stop_reason']=='round_limit'
+    assert summary['total_tokens']==8*64100 and limits==[CONFIG['max_tokens']]*8
+    assert summary['token_budget'] is None
+    assert load_config(ROOT/'configs/agents/deepseek_flash_thinking.json')['thinking']=='enabled'
+
+
+@pytest.mark.parametrize('payload', [{'choices':None}, {'choices':[]}, {'choices':[{'message':None}]}])
+def test_invalid_provider_response_has_explicit_sanitized_error(monkeypatch, payload):
+    from qkbench.agent.model import ModelError
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    model=ChatModel(CONFIG,allow_api=True,transport=lambda *a,**kw:io.StringIO(json.dumps(payload)))
+    with pytest.raises(ModelError,match='no valid'):
+        model([],5,32)

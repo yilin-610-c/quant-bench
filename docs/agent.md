@@ -11,9 +11,11 @@ local 只做 CPU 正确性/流程调试，不给性能分。正式运行先按 [
 ```bash
 PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/deepseek_flash.json --allow-api --backend h100 --gpu 4 --task c2 --eval-timeout 150
 ```
-配置字段：`base_url`（HTTPS 前缀）、`model`、`api_key_env`（变量名，禁止填 key）、`temperature`、`max_tokens`、`input_price_per_million`、`output_price_per_million`（同一货币）。可选 `thinking` 为 enabled/disabled，仅对支持此参数的供应商设置。示例域名/零价格仅供假模型；DeepSeek 配置使用非思考模式和保守价格，来源见 [DECISIONS](DECISIONS.md)。请求失败不自动重试。
+配置字段：`base_url`（HTTPS 前缀）、`model`、`api_key_env`（变量名，禁止填 key）、`temperature`、`max_tokens`、`input_price_per_million`、`output_price_per_million`（美元）。可选 `thinking` 为 enabled/disabled，仅对支持此参数的供应商设置。`deepseek_flash.json` 为非思考模式，`deepseek_flash_thinking.json` 启用思考；两者保留 T04 的保守估价，来源见 [DECISIONS](DECISIONS.md)。请求失败不自动重试。
 
-控制开关：`--feedback-level minimal|standard`（默认 standard）；`--info-level I0|I1|I2`（只实现 I0）。`--rounds 8 --seconds 1800 --token-budget 64000` 为默认搜索预算，可加 `--cost-budget`。**token/费用按响应 usage 检查，是停止阈值，单请求可能超出；usage 缺失则停止并记 null。** 搜索后另留一次 `--eval-timeout` 的 hidden 预算。
+控制开关：`--feedback-level minimal|standard`（默认 standard）；`--info-level I0|I1|I2`（只实现 I0）。默认 `--rounds 8 --seconds 1800`，可加 `--cost-budget 0.15`（美元）；保留 `--token-budget`，默认不限制，仍记录用量，`max_tokens` 仅限制单次回复。**费用/token 按响应 usage 检查，是停止阈值，单请求可能超出；usage 缺失记 null 并继续，阈值只能依据已知用量判断。** 搜索后另留一次 `--eval-timeout` 的 hidden 预算。
+
+从回复中取最后一个同时含 `def prepare/run/release` 的完整 Python 代码块；多个块只记 `format_note`。无合格块才记 `code_extraction`，反馈说明没有完整块或缺少接口函数；`finish_reason=length` 时反馈截断位置和“请只输出完整代码”，已闭合的完整候选仍可评测。
 
 dev 正确版本按 M=1/64 的 SOL 比例几何均值选 best，同分保留较早版本；local 无计时则保留首个正确版本。没有正确候选时不执行 hidden，最终 SOL 为 null；hidden 不再反馈给模型。
 

@@ -60,3 +60,20 @@
 - 失败分析：9 轮中 build_error 1、numerical_mismatch 3、code_extraction 4、model_error 1；三个候选均通过 24/24 小型 dev 后在两组大 workload 失败，custom_kernel=true；主要可见问题是 tl.dot 的 int32 输入不支持、多代码块/截断输出及大 shape 数值不符，不改 agent 提高分数。
 - 边界记录：先前默认 thinking 请求约 656 秒后接口失败（用量未知），另有 9-token 非思考连通性探测，均未混入三次正式统计；没有隐瞒失败或把 null 计成零。原始轨迹/评测在 `results/agent_runs/20261103T100600-91e624f4/`、`20261103T100709-194d766d/`、`20261103T100920-bf92c46e/`。
 - 下一步：更新 PR #12 等待用户/Claude 审阅，不合并；后续可单独诊断大 workload 的量化舍入问题及 API 响应解析异常。
+
+## 2026-11-03  T04b agent 协议修正与 A8 舍入压力用例
+- 做了什么：按用户确认合并 PR #12，以最新 main 为基线在 `fix/agent-protocol` 实现增量修正；选取最后一个完整接口代码块，多块仅记 format_note，反馈具体提取失败原因及 finish_reason=length 的截断位置。
+- 做了什么：保留可选 token_budget，默认 None；默认 8 轮/1800 秒及可选美元费用阈值，缺失 usage 记未知并继续；补充 thinking=enabled 配置、脱敏响应结构错误及假模型回归。
+- 做了什么：C2 dev/hidden 各追加 M=64、N=64、K=4096 的 dynamic_a8/a8_tie 用例；每行 4095 个量化商接近 ±63.5，正重构权重避免误差抵消，完整 reference 期望值经独立 oracle 抽取 2 行×4 列、完整 K 核对。
+- 结果/数字：本机完整回归 302 passed（`artifacts/t04b/pytest-full.log`）；最后恢复可选 token 参数等协议细节后，最终 agent 回归 31 passed（`artifacts/t04b/agent-tests-final.log`）。本机压力/mutation/原版对照 9 passed。
+- 结果/数字：H100 0 号卡启动前显存/利用率均 0、无计算进程，负载预检通过；torch 2.8.0/Triton 3.4.0 上 7 passed，原版 tuned 25/25 dev、8/8 hidden 通过，新用例最大误差均 0 ULP（`artifacts/t04b/h100-tests-final.log`、`h100-summary.json`、`h100-results/`）。
+- 结果/数字：只将量化商替换为 `/`、将全部量化除法替换为 `/` 两种变体，本机与 H100 都在新增 dev 用例报 numerical_mismatch，最大 259,585 ULP；未变动原 baseline，合同/reference/oracle/2-ULP 容差不变。
+- 结果/数字：两个 seed 下全部 130 个原有 C1/C2 dev/hidden 用例的名称、标签、输入、权重及期望值逐字节一致（`artifacts/t04b/existing-cases-unchanged.json`）；旧试跑 4 条提取失败回复的离线回放有 2 条可提取完整候选，没有重评或改写旧成绩（`historical-extraction-replay.json`）。
+- 问题与决定：首次 H100 测试因输出父目录缺失而有 4 项准备错误，补建并重新检查空闲后通过；不修改共享环境。usage 未知时费用阈值只能依据已知部分判断；本次无真实 API 请求、无性能实验。
+- 下一步：推送并创建以 main 为 base 的 T04b PR，等待审阅，不合并。
+
+## 2026-11-03  PR #13 协议提示语言审阅修正
+- 做了什么：将 format_note、代码提取失败原因、已知/未知 token 数的截断提示统一为英文，同步测试断言；给人看的文档保持中文。
+- 结果/数字：本机 agent 回归 32 passed（`artifacts/t04b/agent-tests-english.log`），包含协议提示仅使用英文字符的断言。
+- 问题与决定：仅调整协议文案，不改变提取、预算和评测行为；本次不调用真实 API 或 H100，不修改 PR 描述。
+- 下一步：按用户明确授权推送追加提交并直接合并 PR #13，随后清理分支。
