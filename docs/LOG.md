@@ -115,3 +115,25 @@
 - 结果/数字：最终完整 CPU 回归 358 passed、42 skipped，203.73 秒（artifacts/pilot_v2/protocol-fix/pytest-cpu.log）；CPU baseline C2 dev 25/25、仓库文档链接检查通过。新增 27 个用例覆盖截断恢复、批次继续、API 故障停止、用量及费用边界。
 - 问题与决定：满输出按旧样本外推约 394 秒/轮；8 轮加 dev 评测可能超过一小时，seconds_per_run 改 5400。首轮满输出估算 $0.07940，8 轮思考占 90% 时约 $0.690，极长正文累计时可达 $1.186（均未含反馈增长）；$1 软上限不变，不认定会经常超支。
 - 下一步：连同先前未提交 LOG 开以 main 为 base 的 PR，等待 CI 通过与审阅合并；本次未调用真实模型 API 或 H100。合并后按新上限单轮验证，核对思考/回答 token、耗时、费用和 H100 评测，正常再启动 3 次后台批次。
+
+## 2026-11-04  Pilot v2 连通性通过并启动正式批次
+- 做了什么：核对最新 main=f3920ee，两端干净且 commit 一致；按 hpc.md 同步，单次空闲检查选择 H100 0 号卡（无进程、显存 0 MiB、利用率 0%）。
+- 结果/数字：单轮连通性 20261104T064936-4eedcbf7 正常返回，思考 57,751、回答 3,215、输入 2,532 token，总耗时 364.52 秒，估算 $0.0739188；dev 25/25、hidden 8/8 及各 2 个 workload 通过，failure_source=null、audit_flags=[]。结果在 artifacts/pilot_v2/connectivity-post17/，明确排除于正式试点统计。
+- 做了什么：按原 pilot 配置用本机 nohup 独立会话启动 3 次顺序运行，GPU 0，每次 8 轮/5400 秒/$1 软上限，额外 hidden 最多 600 秒；PID 192267，日志 artifacts/pilot_v2/batch.log，结果 artifacts/pilot_v2/runs/，首个 run_id=20261104T065953-d58ef6f9。
+- 问题与决定：首次后台启动在 runner 执行前退出，日志为空且无运行目录；确认无进程后改为独立会话启动，父启动器退出后已确认存活。启动信息在 artifacts/pilot_v2/batch-launch.json；此后结束会话，不等待批次完成。
+- 下一步：用户通知完成后回收 H100 原始评测，写一页以内 reports/c2_pilot_v2.md、打 exp/c2-pilot-v2 tag、开 PR 不合并。本条暂存 artifacts，批次结束后再追加到 docs/LOG.md，避免运行中 dirty 检查拒绝后续运行。
+
+## 2026-11-04  Pilot v2 共享 GPU 占用导致整批停止
+- 做了什么：收到用户报错后核对 batch.log、summary、3 轮 trajectory 与主机 PID，回收 H100 原始评测；确认 PID 192267 已退出，第 2、3 次运行未启动。
+- 结果/数字：第 1 次运行 20261104T065953-d58ef6f9 的前两轮 dev 均通过，第 3 轮 API 正常返回后，GPU 预检发现其他计算进程 1 个、利用率 72%，在候选评测前拒绝；stop_reason/failure_source=infrastructure、failure_category=harness_error、valid_for_analysis=false，未运行 hidden。
+- 结果/数字：此次尝试 3 轮、548.67 秒，思考 83,966、回答 9,157、总计 112,188 token，按配置估算 $0.1174671；原始数据在 artifacts/pilot_v2/runs/20261104T065953-d58ef6f9/，失败轮源码保留，feedback=null，没有后续模型调用。
+- 问题与决定：整次尝试排除于正式成绩，不能把它算成候选失败。15:42 北京时间单次检查 0 号卡已无进程、0 MiB、0%（artifacts/pilot_v2/gpu0-after-stop.json）；无法据此追认先前占用进程的身份，也未发现当前遗留进程。
+- 下一步：遵守既定规则，不自动重试或中途恢复；待用户决定重跑时重新检查空闲卡并整次重新开始。此次仅记录和归档，不改实验代码、配置或原始结果。
+
+## 2026-11-04  Pilot v2 每次选卡、有限等待与干扰计时标记
+- 做了什么：pilot 增加 gpus=0–7、max_gpu_wait_seconds=7200，--gpu 改为可选单卡限制；每次 dev/hidden 用 nvidia-smi 选择无进程、0% 利用率、≤16 MiB 的首张卡，无卡每 300 秒只查询，候选执行前抢占回到同一有限等待额度。
+- 做了什么：逐轮及 final 记录实际 GPU、前后快照和 gpu_wait_seconds，汇总区分墙钟/有效运行时间并累计 hidden 等待；等待不消耗搜索和评测超时。等待到期、SSH/query/harness 等故障仍停止整批。
+- 做了什么：结束快照有其他计算进程则 measurement_contended=true，汇总计数；正确性和 agent feedback 不变，研究者 SOL 分数排除，保留原始比例/样本，不自动重评；不可观测的结束快照也不采用计时。
+- 结果/数字：最终完整 CPU 回归 391 passed、42 skipped，215.54 秒（artifacts/pilot_v2/gpu-availability/pytest-cpu.log）；C2 baseline dev 25/25、文档链接检查通过。新增 33 个 mock 用例覆盖选卡顺序、轮间换卡、等待/时限、单卡覆盖、抢占竞态、干扰与反馈保持。
+- 问题与决定：DECISIONS 记录接续仅为后备方案，本次不实现；之前作废尝试仍排除。恢复能力、GPU 预留/锁、自动重评均未加入，5400 秒、8 轮和每次 $1 软上限不变。
+- 下一步：按用户明确授权开 PR，等 push/pull_request CI 都通过后直接合并；同步干净 main 到 H100、跳过连通性测试，重新 nohup 启动完整 3 次批次。墙钟耗时需在有效运行时间上加实际等待；启动后结束 session，结果报告留到批次完成后。

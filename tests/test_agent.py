@@ -151,6 +151,7 @@ def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch, thin
 @pytest.mark.parametrize('backend', ['local','h100'])
 def test_evaluator_transport_cleans_credentials(monkeypatch, tmp_path, backend):
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    monkeypatch.setattr(Evaluator,'_inventory',lambda self:[dict(gpu=2,process_count=0,gpu_utilization_percent=0,memory_used_mib=0)])
     def execute(command, **kw):
         assert 'QKBENCH_API_KEY' not in kw['env']
         assert 'TEST-SECRET-MARKER' not in json.dumps([command,kw])

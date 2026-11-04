@@ -9,11 +9,41 @@ import xml.etree.ElementTree as ET
 import torch
 
 
+class GpuBusyError(RuntimeError):
+    """Availability changed before candidate execution; safe to select again."""
+    def __init__(self, message, state):
+        super().__init__(message)
+        self.state = state
+
+
+def inventory(xml):
+    """Parse a read-only nvidia-smi query without initializing CUDA or retaining UUIDs."""
+    states = []
+    for index, gpu in enumerate(ET.fromstring(xml).findall('gpu')):
+        def number(path, unit):
+            value = gpu.findtext(path, '')
+            return int(value.split()[0]) if value.endswith(unit) else None
+        processes = gpu.find('processes')
+        visible = processes is not None and (processes.text or '').strip() not in ('N/A', 'Not Supported')
+        states.append(dict(gpu=index, timestamp=datetime.now(timezone.utc).isoformat(),
+                           process_count=len(processes.findall('process_info')) if visible else None,
+                           gpu_utilization_percent=number('utilization/gpu_util', ' %'),
+                           memory_used_mib=number('fb_memory_usage/used', ' MiB')))
+    if not states:
+        raise ValueError('No GPU observations returned')
+    return states
+
+
+def idle(state):
+    return (state['process_count'] == 0 and state['gpu_utilization_percent'] == 0
+            and state['memory_used_mib'] is not None and 0 <= state['memory_used_mib'] <= 16)
+
+
 def snapshot(device='cuda', exclude_pids=()):
     result = dict(timestamp=datetime.now(timezone.utc).isoformat(), status='unavailable',
                   pstate=None, sm_clock_mhz=None, memory_clock_mhz=None,
                   max_sm_clock_mhz=None, max_memory_clock_mhz=None,
-                  gpu_utilization_percent=None,
+                  gpu_utilization_percent=None, memory_used_mib=None,
                   clocks_throttle_reasons=None, other_compute_processes=None)
     if not str(device).startswith('cuda'):
         return result | dict(status='not_measured', reason='CPU device')
@@ -32,6 +62,7 @@ def snapshot(device='cuda', exclude_pids=()):
             return int(value.split()[0]) if value.endswith(' MHz') else None
         reasons = gpu.find('clocks_throttle_reasons')
         utilization = gpu.findtext('utilization/gpu_util', '')
+        memory = gpu.findtext('fb_memory_usage/used', '')
         if reasons is None:
             reasons = gpu.find('clocks_event_reasons')
         processes = gpu.find('processes')
@@ -41,6 +72,7 @@ def snapshot(device='cuda', exclude_pids=()):
             count = sum(int(p.findtext('pid')) not in excluded
                         for p in processes.findall('process_info') if 'C' in p.findtext('type', ''))
         result.update(status='ok', pstate=gpu.findtext('performance_state'),
+                      memory_used_mib=int(memory.split()[0]) if memory.endswith(' MiB') else None,
                       gpu_utilization_percent=int(utilization.split()[0]) if utilization.endswith(' %') else None,
                       sm_clock_mhz=clock('clocks/sm_clock'), memory_clock_mhz=clock('clocks/mem_clock'),
                       max_sm_clock_mhz=clock('max_clocks/sm_clock'),
@@ -107,10 +139,14 @@ def preflight(device='cuda'):
     before = snapshot(device)
     reasons = rejection_reasons(before, loaded=False)
     if reasons:
+        if (before['other_compute_processes'] or 0) > 0 or (before.get('gpu_utilization_percent') or 0) > 0:
+            raise GpuBusyError('GPU preflight refused: ' + '; '.join(reasons), before)
         raise RuntimeError('GPU preflight refused: ' + '; '.join(reasons))
     with sustained_load(device):
         loaded = [snapshot(device) for _ in range(3)]
     reasons = list(dict.fromkeys(reason for state in loaded for reason in rejection_reasons(state)))
     if reasons:
+        if any((state['other_compute_processes'] or 0) > 0 for state in loaded):
+            raise GpuBusyError('GPU preflight refused: ' + '; '.join(reasons), before)
         raise RuntimeError('GPU preflight refused: ' + '; '.join(reasons))
     return dict(before=before, under_load=loaded)

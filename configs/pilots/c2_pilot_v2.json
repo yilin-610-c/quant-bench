@@ -11,6 +11,8 @@
   "feedback_level": "standard",
   "info_level": "I0",
   "backend": "h100",
+  "gpus": [0, 1, 2, 3, 4, 5, 6, 7],
+  "max_gpu_wait_seconds": 7200,
   "hidden_rule": "best_correct_dev_once",
-  "infrastructure_policy": "On infrastructure or unknown failures, stop the run and batch immediately, do not feed the failure back to the model, and mark valid_for_analysis=false. Rerun the entire attempt afterwards; no automatic retries. The USD cap is checked after each response and may be exceeded."
+  "infrastructure_policy": "Before each dev/hidden evaluation, select the first idle configured GPU; if none is idle, query nvidia-smi every 300 seconds for up to max_gpu_wait_seconds per evaluation, excluding GPU waiting from seconds_per_run. Contended measurements retain correctness and agent feedback but are excluded from SOL analysis; no automatic reevaluation. On GPU wait expiry, infrastructure or unknown failures, stop the run and batch, do not feed the failure back, and mark valid_for_analysis=false. No run resume or automatic retry. The USD cap is checked after each response and may be exceeded."
 }

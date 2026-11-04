@@ -220,17 +220,17 @@ def test_agent_endpoint_cannot_enable_baselines(monkeypatch,tmp_path,capsys,pref
     assert (tmp_path/'failure.json').exists()
 
 
-def test_cli_uses_pilot_model_backend_and_requires_explicit_gpu(monkeypatch,tmp_path):
+@pytest.mark.parametrize('gpu', [None,2])
+def test_cli_uses_pilot_gpu_pool_or_explicit_override(monkeypatch,tmp_path,gpu):
     from qkbench.agent import __main__ as cli
     replies=tmp_path/'replies.json'; replies.write_text(json.dumps([CODE]))
     argv=['agent','--pilot-config',str(ROOT/'configs/pilots/c2_pilot_v2.json'),
           '--fake-responses',str(replies),'--backend','local','--rounds','1']
-    monkeypatch.setattr(sys,'argv',argv)
-    with pytest.raises(SystemExit): cli.main()
-    monkeypatch.setattr(sys,'argv',argv+['--gpu','2'])
+    monkeypatch.setattr(sys,'argv',argv+(['--gpu',str(gpu)] if gpu is not None else []))
     def batch(p,text,model_factory,evaluator_factory,config,**kw):
         assert isinstance(model_factory(),FakeModel) and config['thinking']=='enabled' and config['max_tokens']==65536
-        assert evaluator_factory.keywords==dict(backend='h100',gpu=2,call_timeout=120)
+        assert evaluator_factory.keywords==dict(backend='h100',gpu=gpu,gpus=list(range(8)),
+                                               max_gpu_wait_seconds=7200,call_timeout=120)
         assert p['rounds']==8 and 'rounds' not in kw
         return [(tmp_path,dict(valid_for_analysis=False))]
     monkeypatch.setattr(cli,'run_batch',batch)

@@ -13,8 +13,17 @@ def load_pilot(path):
     required = {'pilot_id', 'task', 'agent_config', 'runs', 'rounds', 'seconds_per_run',
                 'cost_soft_cap_usd', 'eval_timeout', 'call_timeout', 'feedback_level',
                 'info_level', 'backend', 'hidden_rule', 'infrastructure_policy'}
-    if set(pilot) != required:
+    if set(pilot)-{'gpus','max_gpu_wait_seconds'} != required:
         raise ValueError('Pilot configuration requires: '+', '.join(sorted(required)))
+    pilot.setdefault('gpus', list(range(8)))
+    pilot.setdefault('max_gpu_wait_seconds', 7200)
+    if (not isinstance(pilot['gpus'], list) or not pilot['gpus']
+            or any(type(g) is not int or g < 0 for g in pilot['gpus'])
+            or len(set(pilot['gpus'])) != len(pilot['gpus'])):
+        raise ValueError('gpus must be a nonempty list of unique nonnegative integers')
+    wait = pilot['max_gpu_wait_seconds']
+    if type(wait) not in (int,float) or not math.isfinite(wait) or wait < 0:
+        raise ValueError('max_gpu_wait_seconds must be finite and nonnegative')
     for key in ('runs', 'rounds'):
         if type(pilot[key]) is not int or pilot[key] < 1:
             raise ValueError(f'{key} must be a positive integer')
@@ -60,7 +69,8 @@ def run_batch(pilot, text, model_factory, evaluator_factory, config, **options):
     settings = dict(task=pilot['task'], rounds=pilot['rounds'], seconds=pilot['seconds_per_run'],
                     token_budget=None, cost_budget=pilot['cost_soft_cap_usd'], eval_timeout=pilot['eval_timeout'],
                     call_timeout=pilot['call_timeout'], feedback_level=pilot['feedback_level'],
-                    info_level=pilot['info_level'], backend=pilot['backend'])
+                    info_level=pilot['info_level'], backend=pilot['backend'], gpus=pilot['gpus'],
+                    max_gpu_wait_seconds=pilot['max_gpu_wait_seconds'])
     for index in range(1, pilot['runs']+1):
         print(f"Pilot {pilot['pilot_id']}: run {index}/{pilot['runs']}", flush=True)
         directory, summary = run(model_factory(), evaluator_factory, config, **(options | settings),
