@@ -27,7 +27,11 @@ Pilot 配置强制覆盖 task、agent_config、backend、轮数/时间/费用及
 
 API 使用 stream=True、stream_options.include_usage=true；分别累积 delta.content 与 delta.reasoning_content，最终 usage、finish_reason、served model 和思考 token 仍按原口径记录。完整最终块前连接中断、IncompleteRead 或读超时，以相同请求最多重试两次，分别等待 30/120 秒；HTTP 错误和格式异常不重试。失败片段不反馈、不评测、不计轮数，重试及退避计入现有有效时限。requests.jsonl 即时记录每次尝试及耗时、usage（未知为 null）；trajectory 中仅完整回复进入后续对话，附研究者可见的 reasoning_content 和 request_attempts。
 
+每次尝试另存 `streams/round-NN-attempt-NN.request.json`（请求正文，不含请求头）和 `.sse`（解析器实际读取的 SSE 字节，逐行写入并刷新；遇到 [DONE] 即结束，不额外读取尾随空行）。已知 API key 若意外出现在记录中会脱敏并计数。request_attempts 中的 stream_diagnostics 保存响应 id、白名单响应头中的 request/trace id、HTTP 状态、SSE/JSON 事件数、非空正文/思考增量数、收到字节数及 finish/usage/[DONE] 标记；明确区分 done、eof 和 transport_error，保留最终块后发生但不影响完整回复接受的连接异常。响应文件仅在本机研究者结果目录，不反馈给模型；原有空正文判定、重试条件及计时口径不变。
+
 用户已批准 Pilot v2 累计最多 3 次整批重启、所有尝试总计 $5（见 [AGENTS](../AGENTS.md)）；可加 `--supervise --prior-cost-bound <历史费用保守上界> --restarts-used <历史重启数>` 在后台执行。监督器保留原批次，基础设施失败后从头重启三次运行；HTTP 4xx、预算不足或重启额度用完则停止。每次发送前按官方最大上下文和完整输出上限预留费用，未知失败费用保留预留，不用零代替；此全局授权检查不改变每次 $1 软上限。supervision.json 显示状态、累计费用上界、重启次数及被选入报告的批次；结果目录 LOG.md 记录故障/处置，结束后并入 docs/LOG.md，运行时不改源码。
+
+用户另行授权只重做某一次时，可用 `--pilot-run 3 --prior-cost-bound <全部历史费用保守上界>` 代替 --supervise；只执行编号 3，从初始提示词和第 1 轮开始，不恢复失败对话、不重复已完成的编号 1/2。保留原 pilot 配置原文（runs=3），summary 的 pilot_run=3；仍要求干净且相同的两端 commit。此入口不重置历史重启次数，也不自动启动新批次，需使用新的 output 目录；budget.json 在每次尝试前后保存全局 $5 费用预留/结算。跨提交保留的结果须在报告中分别披露 commit。
 
 `results/agent_runs/<run_id>/` 每轮即时保存 trajectory.jsonl、round-N.py、best.py 和 summary.json。汇总含配置原文、GPU、代码状态、实际提示词 SHA256、served_models、用量/费用/有效性；每轮记响应 model/system_fingerprint，未提供的字段及不可确定的不可变版本均为 null，绝不以请求别名冒充版本。FakeModel 用量为合成值。远端原始结果在同名目录的 evaluations/，可用 `rsync -az --exclude .cache/ h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/` 回传。
 

@@ -26,7 +26,9 @@ def main():
     p.add_argument('--eval-timeout',type=float,default=600)
     p.add_argument('--allow-dirty',action='store_true',help='Debug only; marks formal=false')
     p.add_argument('--output',type=Path,default=Path('results/agent_runs'))
-    p.add_argument('--supervise',action='store_true',help='Use the approved Pilot v2 total budget and restart policy')
+    execution=p.add_mutually_exclusive_group()
+    execution.add_argument('--supervise',action='store_true',help='Use the approved Pilot v2 total budget and restart policy')
+    execution.add_argument('--pilot-run',type=int,help='Explicitly authorized single pilot run; starts a fresh conversation')
     p.add_argument('--prior-cost-bound',type=float,help='All prior pilot charges plus conservative unknown-usage reserves, USD')
     p.add_argument('--restarts-used',type=int,help='Number of prior whole-batch restarts, including invalid ones')
     group=p.add_mutually_exclusive_group(required=True)
@@ -39,16 +41,29 @@ def main():
         p.error('--gpu must be nonnegative')
     gpu=args.gpu
     config=load_config(ROOT/pilot['agent_config'] if pilot else args.config)
+    if args.pilot_run is not None and (not pilot or not 1 <= args.pilot_run <= pilot['runs']):
+        p.error('--pilot-run requires a valid index in --pilot-config')
     budget = None
-    if args.supervise:
+    if args.supervise or (args.pilot_run is not None and args.allow_api):
         if (not pilot or pilot['pilot_id'] != 'c2_pilot_v2' or not args.allow_api
-                or args.prior_cost_bound is None or args.restarts_used is None
-                or not 0 <= args.restarts_used < 3 or config['model'] != 'deepseek-flash'):
-            p.error('--supervise requires authorized Pilot v2, --allow-api, prior cost and remaining restarts')
+                or args.prior_cost_bound is None or config['model'] != 'deepseek-flash'
+                or (args.supervise and (args.restarts_used is None or not 0 <= args.restarts_used < 3))):
+            p.error('Authorized Pilot v2 requires --allow-api and prior cost; supervision also requires remaining restarts')
         # Official 1M context, conservatively interpreted as 2**20 tokens, plus
         # the full output allowance at the configured peak/cache-miss prices.
         ceiling = (2**20*config['input_price_per_million']+config['max_tokens']*config['output_price_per_million'])/1e6
         budget = CostBudget(5., args.prior_cost_bound, ceiling)
+        if args.pilot_run is not None:
+            args.output.mkdir(parents=True,exist_ok=True)
+            budget_path=(args.output/'budget.json').resolve()
+            if budget_path.exists(): p.error('Existing budget state must not be overwritten')
+            def checkpoint():
+                temp=budget_path.with_suffix('.tmp')
+                temp.write_text(json.dumps(dict(pilot_run=args.pilot_run,total_budget_usd=budget.limit,
+                                               cost_bound_usd=budget.spent),indent=2))
+                temp.replace(budget_path)
+            budget.checkpoint=checkpoint
+            checkpoint()
     replies=json.loads(args.fake_responses.read_text()) if args.fake_responses else None
     def model_factory():
         return FakeModel(replies) if replies is not None else ChatModel(config,allow_api=args.allow_api,budget=budget)
@@ -61,7 +76,7 @@ def main():
             results=run_supervised(pilot,text,model_factory,evaluator,config,budget=budget,
                                    restarts_used=args.restarts_used,**options)
         else:
-            results=run_batch(pilot,text,model_factory,evaluator,config,**options)
+            results=run_batch(pilot,text,model_factory,evaluator,config,pilot_run=args.pilot_run,**options)
     else:
         results=[run(model_factory(),evaluator,config,args.task,**options,backend=backend,
             rounds=args.rounds,seconds=args.seconds,token_budget=args.token_budget,cost_budget=args.cost_budget,

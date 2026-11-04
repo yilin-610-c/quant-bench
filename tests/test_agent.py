@@ -137,7 +137,7 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
     model = ChatModel(CONFIG,allow_api=True,transport=fail)
     directory, summary = run(model,lambda d:None,CONFIG,output=tmp_path)
     assert summary['stop_reason'] == 'infrastructure' and summary['estimated_cost'] is None
-    assert 'TEST-SECRET-MARKER' not in ''.join(p.read_text() for p in directory.iterdir())
+    assert 'TEST-SECRET-MARKER' not in ''.join(p.read_text() for p in directory.rglob('*') if p.is_file())
     assert 'RuntimeError' in json.loads((directory/'trajectory.jsonl').read_text())['controller_error']
 
 

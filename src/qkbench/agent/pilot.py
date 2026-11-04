@@ -65,7 +65,7 @@ def revisions(backend, formal_requested, allow_dirty):
     return dict(local=local, remote=remote), formal_requested and not allow_dirty
 
 
-def run_batch(pilot, text, model_factory, evaluator_factory, config, **options):
+def run_batch(pilot, text, model_factory, evaluator_factory, config, *, pilot_run=None, **options):
     from .runner import run
     results = []
     settings = dict(task=pilot['task'], rounds=pilot['rounds'], seconds=pilot['seconds_per_run'],
@@ -73,7 +73,9 @@ def run_batch(pilot, text, model_factory, evaluator_factory, config, **options):
                     call_timeout=pilot['call_timeout'], feedback_level=pilot['feedback_level'],
                     info_level=pilot['info_level'], backend=pilot['backend'], gpus=pilot['gpus'],
                     max_gpu_wait_seconds=pilot['max_gpu_wait_seconds'])
-    for index in range(1, pilot['runs']+1):
+    if pilot_run is not None and (type(pilot_run) is not int or not 1 <= pilot_run <= pilot['runs']):
+        raise ValueError('pilot_run must select an existing pilot run')
+    for index in ([pilot_run] if pilot_run is not None else range(1, pilot['runs']+1)):
         print(f"Pilot {pilot['pilot_id']}: run {index}/{pilot['runs']}", flush=True)
         directory, summary = run(model_factory(), evaluator_factory, config, **(options | settings),
                                  pilot_config=pilot, pilot_config_text=text, pilot_run=index)
