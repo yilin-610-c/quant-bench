@@ -101,3 +101,17 @@
 - 结果/数字：修正后的 baseline CLI 通过 C2 dev 25/25（artifacts/t04c-review/baseline-cli.log）；仓库 Markdown 链接检查通过。仅 CPU/假模型/mock nvidia-smi，未请求真实模型 API，未连接 H100。
 - 问题与决定：核对旧 CI 的 pytest 已通过，失败点是 baseline CLI 漏显式导入开关；本机 CLI 按文档设置 PYTHONPATH=src 后验证通过。DECISIONS 记录异步归因与 OOM 诊断口径。
 - 下一步：追加提交并推送到 PR #16，等待新提交的 push 和 pull_request CI 均结束且通过后再回复；PR 描述不改，不合并。
+
+## 2026-11-04  Pilot v2 单轮连通性测试停止
+- 做了什么：将 main 更新至 975e3a5，按 hpc.md 同步 H100 并核对两端干净、commit 一致；单次检查选用无进程、0 MiB、0% 利用率的 H100 0 号卡。
+- 做了什么：使用独立 connectivity 配置（仅修改 pilot_id、runs=1、rounds=1）请求 DeepSeek 思考模式；测试明确排除于正式试点统计。
+- 结果/数字：98.48 秒后停止；served model=deepseek-flash，输入 2,532、输出 16,384、总计 18,916 token，按配置估算 $0.0204204；summary/trajectory 核对通过（artifacts/pilot_v2/connectivity-check.json）。
+- 问题与决定：全部输出 token 为 reasoning_tokens，finish_reason=length、正文为空；按现有规则记录 model_error/infrastructure、valid_for_analysis=false，没有候选代码，未进入 H100 评测。原始记录：artifacts/pilot_v2/connectivity/20261104T040118-99dea557/。
+- 下一步：按用户要求停止，不启动 3 次批次，不重试；需先解决思考耗尽输出额度，再做单轮验证。报告、tag 和 PR 留待正式批次完成后。
+
+## 2026-11-04  Pilot v2 思考额度与截断协议修正
+- 做了什么：核对 DeepSeek 官方 Chat Completions、思考模式和价格文档，在 DECISIONS 记录链接与查阅日期；max_tokens 从 16384 改为 65536，不发送思考档位或预算参数，保留供应商默认行为。
+- 做了什么：finish_reason=length 且空正文或无完整候选时归 truncated_no_code/candidate，英文反馈后继续下一轮；HTTP、超时及畸形响应仍停止。逐轮及汇总增加 reasoning_tokens/answer_tokens，保留原始 usage，缺失记 null，思考不重复计费。
+- 结果/数字：最终完整 CPU 回归 358 passed、42 skipped，203.73 秒（artifacts/pilot_v2/protocol-fix/pytest-cpu.log）；CPU baseline C2 dev 25/25、仓库文档链接检查通过。新增 27 个用例覆盖截断恢复、批次继续、API 故障停止、用量及费用边界。
+- 问题与决定：满输出按旧样本外推约 394 秒/轮；8 轮加 dev 评测可能超过一小时，seconds_per_run 改 5400。首轮满输出估算 $0.07940，8 轮思考占 90% 时约 $0.690，极长正文累计时可达 $1.186（均未含反馈增长）；$1 软上限不变，不认定会经常超支。
+- 下一步：连同先前未提交 LOG 开以 main 为 base 的 PR，等待 CI 通过与审阅合并；本次未调用真实模型 API 或 H100。合并后按新上限单轮验证，核对思考/回答 token、耗时、费用和 H100 评测，正常再启动 3 次后台批次。

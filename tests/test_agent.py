@@ -139,7 +139,9 @@ def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch, thin
     config=load_config(path)
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
     def respond(request,**kw):
-        assert json.loads(request.data)['thinking']==dict(type=thinking)
+        body=json.loads(request.data)
+        assert body['thinking']==dict(type=thinking)
+        assert 'reasoning_effort' not in body and 'budget_tokens' not in body['thinking']
         return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage={})))
     assert ChatModel(config,allow_api=True,transport=respond)([],5,32)[0]==CODE
     path.write_text(json.dumps(CONFIG | dict(thinking='unknown')))
@@ -193,7 +195,9 @@ def test_last_complete_interface_and_multiple_blocks_are_diagnostic(tmp_path):
 
 
 @pytest.mark.parametrize('level', ['minimal','standard'])
-@pytest.mark.parametrize('reply,reason', [('no code','No complete Python code block'),
+@pytest.mark.parametrize('reply,reason', [(None,'No complete Python code block'),
+    ('','No complete Python code block'), (' \n','No complete Python code block'),
+    ('no code','No complete Python code block'), ('```python\ndef run(', 'No complete Python code block'),
     ('```python\ndef run(): pass\n```','missing required interface functions')])
 def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, reply, reason):
     seen=[]
@@ -203,10 +207,13 @@ def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, rep
     evaluator = ScriptedEvaluator(None, [])
     directory, summary = run(model,lambda d:evaluator,CONFIG,output=tmp_path,rounds=2,feedback_level=level)
     detail = seen[1][-1]['content']
-    assert 'Your reply was truncated at 16384 tokens. Please output only the complete code.' in detail and reason in detail
+    assert 'Your response reached the output token limit before producing code' in detail
     assert detail.isascii()
-    assert summary['failure_categories'] == ['code_extraction']*2 and not evaluator.calls
-    assert all(json.loads(line)['finish_reason']=='length' for line in (directory/'trajectory.jsonl').read_text().splitlines())
+    assert summary['failure_categories'] == ['truncated_no_code']*2 and not evaluator.calls
+    assert summary['valid_for_analysis'] and summary['stop_reason']=='round_limit'
+    rows=[json.loads(line) for line in (directory/'trajectory.jsonl').read_text().splitlines()]
+    assert all(row['finish_reason']=='length' and row['failure_source']=='candidate' for row in rows)
+    assert all(reason in row['extraction_error'] for row in rows)
 
 
 @pytest.mark.parametrize('usage,position', [(dict(prompt_tokens=1,completion_tokens=42),'42 tokens'),
@@ -254,3 +261,101 @@ def test_invalid_provider_response_has_explicit_sanitized_error(monkeypatch, pay
     model=ChatModel(CONFIG,allow_api=True,transport=lambda *a,**kw:io.StringIO(json.dumps(payload)))
     with pytest.raises(ModelError,match='no valid'):
         model([],5,32)
+
+
+@pytest.mark.parametrize('empty_reply', ['',None])
+def test_reasoning_only_truncation_recovers_with_usage_and_no_double_billing(tmp_path, monkeypatch, empty_reply):
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    requests=[]
+    usages=[dict(prompt_tokens=2532,completion_tokens=16384,total_tokens=18916,
+                 completion_tokens_details=dict(reasoning_tokens=16384)),
+            dict(prompt_tokens=2600,completion_tokens=100,total_tokens=2700,
+                 completion_tokens_details=dict(reasoning_tokens=40))]
+    def respond(request,**kw):
+        requests.append(json.loads(request.data))
+        index=len(requests)-1
+        return io.StringIO(json.dumps(dict(model='served-model',usage=usages[index],choices=[dict(
+            message=dict(content=empty_reply if index==0 else CODE),finish_reason='length' if index==0 else 'stop')])))
+    evaluator=ScriptedEvaluator(None,[(True,.1,None)])
+    directory,summary=run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:evaluator,
+                          CONFIG,output=tmp_path,rounds=2)
+    assert len(requests)==2 and summary['passed'] and summary['valid_for_analysis']
+    assert [call[2] for call in evaluator.calls]==['dev','hidden'] and summary['best_round']==2
+    assert requests[1]['messages'][-2]==dict(role='assistant',content='')
+    assert 'Your response reached the output token limit before producing code' in requests[1]['messages'][-1]['content']
+    rows=[json.loads(line) for line in (directory/'trajectory.jsonl').read_text().splitlines()]
+    assert rows[0]['failure_category']=='truncated_no_code' and rows[0]['failure_source']=='candidate'
+    assert [row['usage'] for row in rows]==usages
+    assert [(row['reasoning_tokens'],row['answer_tokens']) for row in rows]==[(16384,0),(40,60)]
+    assert (summary['reasoning_tokens'],summary['answer_tokens'])==(16424,60)
+    assert summary['completion_tokens']==16484 and summary['total_tokens']==21616
+    assert summary['estimated_cost']==pytest.approx((5132+2*16484)/1e6)
+
+
+@pytest.mark.parametrize('extra,expected', [({},(None,None)),
+    ({'completion_tokens_details':None},(None,None)),
+    ({'completion_tokens_details':{'reasoning_tokens':None}},(None,None)),
+    ({'reasoning_tokens':4},(4,6)),
+    ({'completion_tokens_details':{'reasoning_tokens':0}},(0,10)),
+    ({'completion_tokens_details':{'reasoning_tokens':True}},(None,None)),
+    ({'completion_tokens_details':{'reasoning_tokens':-1}},(None,None)),
+    ({'completion_tokens_details':{'reasoning_tokens':11}},(11,None))])
+def test_reasoning_breakdown_missing_or_invalid_preserves_raw_usage(tmp_path, extra, expected):
+    usage=dict(prompt_tokens=2,completion_tokens=10)|extra
+    directory,summary=run(lambda *a:ModelReply('no code',usage,'stop'),lambda d:None,
+                          CONFIG,output=tmp_path,rounds=1)
+    row=json.loads((directory/'trajectory.jsonl').read_text())
+    assert row['usage']==usage and (row['reasoning_tokens'],row['answer_tokens'])==expected
+    assert (summary['reasoning_tokens'],summary['answer_tokens'])==expected
+    assert summary['usage_complete'] and summary['total_tokens']==12
+
+
+def test_missing_reasoning_in_one_round_makes_aggregate_unknown(tmp_path):
+    replies=iter([ModelReply('no code',dict(prompt_tokens=2,completion_tokens=10),'length'),
+                  ModelReply('no code',dict(prompt_tokens=2,completion_tokens=10,reasoning_tokens=4),'length')])
+    directory,summary=run(lambda *a:next(replies),lambda d:None,CONFIG,output=tmp_path,rounds=2)
+    rows=[json.loads(line) for line in (directory/'trajectory.jsonl').read_text().splitlines()]
+    assert rows[0]['reasoning_tokens'] is None and rows[1]['reasoning_tokens']==4
+    assert summary['reasoning_tokens'] is None and summary['answer_tokens'] is None
+    assert summary['total_tokens']==24 and summary['usage_complete']
+
+
+def test_truncated_empty_reply_without_usage_is_candidate_with_unknown_cost(tmp_path):
+    directory,summary=run(lambda *a:ModelReply('',None,'length'),lambda d:None,
+                          CONFIG,output=tmp_path,rounds=2,cost_budget=1)
+    rows=[json.loads(line) for line in (directory/'trajectory.jsonl').read_text().splitlines()]
+    assert summary['rounds']==2 and summary['valid_for_analysis'] and summary['stop_reason']=='round_limit'
+    assert summary['total_tokens'] is None and summary['estimated_cost'] is None
+    assert all(row['failure_category']=='truncated_no_code' and row['failure_source']=='candidate' for row in rows)
+    assert all(row['reasoning_tokens'] is None and row['answer_tokens'] is None for row in rows)
+
+
+@pytest.mark.parametrize('fault', ['http','timeout','json','missing_content','invalid_content'])
+def test_api_faults_still_stop_without_feedback_or_retry(tmp_path, monkeypatch, fault):
+    from urllib.error import HTTPError
+    monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
+    calls=[]
+    def respond(*a,**kw):
+        calls.append(1)
+        if fault=='http': raise HTTPError('https://example.invalid',429,'TEST-SECRET-MARKER',{},None)
+        if fault=='timeout': raise TimeoutError('TEST-SECRET-MARKER')
+        if fault=='json': return io.StringIO('invalid JSON TEST-SECRET-MARKER')
+        message={} if fault=='missing_content' else dict(content=['invalid'])
+        return io.StringIO(json.dumps(dict(choices=[dict(message=message,finish_reason='length')])))
+    directory,summary=run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:None,
+                          CONFIG,output=tmp_path,rounds=2)
+    row=json.loads((directory/'trajectory.jsonl').read_text())
+    assert calls==[1] and summary['stop_reason']=='infrastructure' and not summary['valid_for_analysis']
+    assert row['failure_source']=='infrastructure' and row['failure_category']=='model_error'
+    assert row['feedback'] is None and row['reasoning_tokens'] is None and row['answer_tokens'] is None
+    assert 'TEST-SECRET-MARKER' not in (directory/'trajectory.jsonl').read_text()
+
+
+def test_truncated_no_code_still_respects_cost_soft_cap(tmp_path):
+    calls=[]
+    def model(*a):
+        calls.append(1)
+        return ModelReply('',dict(prompt_tokens=10,completion_tokens=20),'length')
+    _,summary=run(model,lambda d:None,CONFIG,output=tmp_path,rounds=8,cost_budget=.00001)
+    assert calls==[1] and summary['stop_reason']=='budget' and summary['valid_for_analysis']
+    assert summary['failure_categories']==['truncated_no_code']

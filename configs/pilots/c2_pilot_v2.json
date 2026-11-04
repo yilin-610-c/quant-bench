@@ -4,7 +4,7 @@
   "agent_config": "configs/agents/deepseek_flash_thinking.json",
   "runs": 3,
   "rounds": 8,
-  "seconds_per_run": 3600,
+  "seconds_per_run": 5400,
   "cost_soft_cap_usd": 1.0,
   "eval_timeout": 600,
   "call_timeout": 120,

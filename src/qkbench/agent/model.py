@@ -71,8 +71,10 @@ class ChatModel:
             message = choice.get('message')
             if not isinstance(message, dict):
                 raise ModelError('Chat Completions response has no valid message')
+            if 'content' not in message or (message['content'] is not None and not isinstance(message['content'], str)):
+                raise ModelError('Chat Completions response has no valid content field')
             usage = data.get('usage')
-            return ModelReply(message.get('content'), usage if isinstance(usage, dict) else None,
+            return ModelReply(message['content'], usage if isinstance(usage, dict) else None,
                               choice.get('finish_reason'), data.get('model'), data.get('system_fingerprint'))
         except ModelError:
             raise

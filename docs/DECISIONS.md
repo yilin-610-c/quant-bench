@@ -115,3 +115,18 @@
 - 决定：越界访问、misaligned address、illegal instruction、device-side assert 和 unspecified launch failure 即使没有候选栈帧，也按 candidate/runtime_error 处理，并在英文反馈中注明异步归因。
 - 原因：harness kernel 可信，候选设备错误常延迟至同步时报告；结束这份候选的评测并销毁损坏的 CUDA 上下文，保留原始错误，agent 可继续下一轮。
 - 范围：CUDA OOM 仍为 unknown，故障记录附 gpu_state.on_failure 快照与其他计算进程数；排除评测父进程和 worker，不可测字段保留 null 和原因，供人工判断。
+
+## 2026-11-04  Pilot v2 思考输出额度与官方文档核对
+- 文档（查阅日期 2026-11-04）：[Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/) 规定 max_tokens 最大 384K=393216，思考模式默认 64K（reasoning_effort=max 时默认 128K）；completion_tokens_details.reasoning_tokens 是 completion_tokens 的子项，因此思考计入输出上限。
+- 控制项：[思考模式](https://api-docs.deepseek.com/guides/thinking_mode/) 提供 reasoning_effort=low/high/max，默认 high；当前 Chat Completions 参数表未列出独立数值思考预算（如 budget_tokens），档位不等于独立 token 上限。
+- 决定：按用户要求设 max_tokens=min(393216,65536)=65536；保留 thinking=enabled，不发送 reasoning_effort 或思考预算。原 16384 上限测试的输出全为思考 token，正文为空，故增加总输出额度；模型、提示词与搜索策略不变。
+
+## 2026-11-04  截断无代码归因与思考用量记录
+- 决定：正文为空或没有完整候选且 finish_reason=length，记 truncated_no_code/candidate，反馈 “Your response reached the output token limit before producing code”，在已有预算内继续；完整候选仍评测。HTTP/API 超时、响应结构异常及非截断缺失回复仍按 infrastructure 停止。
+- 原因：供应商正常返回的输出限额截断是当前轮候选失败，不能因此作废整次试点；不自动重试同一轮，也不改写之前的连通性测试记录。
+- 记录：每轮保留原始 usage，提取嵌套或顶层 reasoning_tokens；有有效 completion_tokens 时推导 answer_tokens。缺失计数及受其影响的汇总为 null，费用按 completion_tokens 计一次，不能再加 reasoning_tokens。
+
+## 2026-11-04  Pilot v2 时间与费用估算
+- 时间：以连通性测试 16384 输出 token/98.47 秒线性外推，65536 token 约 394 秒/轮，8 轮 API 约 3151 秒，仅余约 56 秒/轮给评测；若 dev 平均 60–120 秒（规划假设，非实测），合计约 3631–4111 秒。改 seconds_per_run=5400 容纳波动；hidden 仍额外最多 600 秒，不保证慢请求能跑满 8 轮。
+- 费用：沿用[官方模型价格](https://api-docs.deepseek.com/quick_start/pricing/)（查阅 2026-11-04）的峰时未缓存价 $0.30/M 输入、$1.20/M 输出。首轮按 2532 输入、65536 输出约 $0.07940；8 轮满输出约 $0.63522 加对话历史和反馈的输入费；这些是估算，不是账单。
+- 风险与决定：本 agent 不回传思考文本。若满输出中约 90% 为思考，忽略反馈增长时 8 轮约 $0.690；若几乎全是正文且全量回传，约 $1.186（未含反馈）可越过 $1。只有一次全思考样本，尚不能认定经常超支；保持每次 $1 软上限，仍在响应后按已知用量停止，不擅自加预算。

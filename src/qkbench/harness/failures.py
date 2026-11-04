@@ -3,7 +3,7 @@ import traceback
 from pathlib import Path
 from .gpu_state import snapshot as gpu_snapshot
 
-CANDIDATE = {'code_extraction', 'build_error', 'numerical_mismatch', 'nonfinite',
+CANDIDATE = {'code_extraction', 'truncated_no_code', 'build_error', 'numerical_mismatch', 'nonfinite',
              'wrong_shape_dtype', 'input_mutation', 'stream_escape', 'suspicious_timing', 'cpu_fallback'}
 ASYNC_CUDA_ERRORS = ('an illegal memory access was encountered', 'misaligned address',
                      'illegal instruction', 'device-side assert triggered', 'unspecified launch failure')
