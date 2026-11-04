@@ -45,6 +45,21 @@ def initial_messages(task_id, info_level):
             dict(role='user', content=task.task_path.read_text())]
 
 
+def token_breakdown(usage):
+    """Keep unknown counts null; reasoning is already included in completion."""
+    if not isinstance(usage, dict):
+        return None, None
+    details = usage.get('completion_tokens_details')
+    reasoning = details.get('reasoning_tokens') if isinstance(details, dict) else None
+    if reasoning is None:
+        reasoning = usage.get('reasoning_tokens')
+    if type(reasoning) is not int or reasoning < 0:
+        return None, None
+    completion = usage.get('completion_tokens')
+    answer = completion-reasoning if type(completion) is int and completion >= reasoning else None
+    return reasoning, answer
+
+
 def run(model, evaluator_factory, config, task='c2', *, output='results/agent_runs',
         rounds=8, seconds=1800, token_budget=None, cost_budget=None,
         feedback_level='standard', info_level='I0', eval_timeout=600, clock=time.monotonic,
@@ -70,6 +85,8 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
     valid, served_models, sources = True, set(), []
     started = clock()
     prompt_tokens = completion_tokens = 0
+    reasoning_tokens = answer_tokens = 0
+    reasoning_known = answer_known = True
     cost, known = 0., True
     best = None
     failures, count, reason, stop_detail = [], 0, 'round_limit', None
@@ -86,7 +103,8 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                     reason='budget'; break
                 row = dict(round=number, prompt_summary=[dict(role=m['role'], characters=len(m['content'])) for m in messages],
                            reply=None, code=None, feedback=None, usage=None, finish_reason=None,
-                           model=None, system_fingerprint=None, audit_flags=[], failure_source=None)
+                           model=None, system_fingerprint=None, audit_flags=[], failure_source=None,
+                           reasoning_tokens=None, answer_tokens=None)
                 protocol_notes = []
                 tick = clock()
                 category, verdict, stage = None, None, 'model'
@@ -107,16 +125,21 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         n = usage.get('completion_tokens') if isinstance(usage, dict) else None
                         position = f'{n} tokens' if type(n) is int and n >= 0 else 'an unknown token count'
                         protocol_notes.append(f'Your reply was truncated at {position}. Please output only the complete code.')
-                    if not isinstance(reply, str) or not reply.strip():
+                    if reply is not None and not isinstance(reply, str):
+                        raise ModelError('Model response contains an invalid text reply')
+                    if not (reply or '').strip() and finish_reason != 'length':
                         raise ModelError('Model response contains no text reply')
                     stage = 'protocol'
-                    messages.append(dict(role='assistant',content=reply))
+                    messages.append(dict(role='assistant',content=reply or ''))
                     try:
-                        row['code'] = extract_code(reply, row)
+                        row['code'] = extract_code(reply or '', row)
                     except ValueError as exc:
-                        category='code_extraction'
+                        category='truncated_no_code' if finish_reason == 'length' else 'code_extraction'
                         row['extraction_error'] = str(exc)
-                        protocol_notes.append(str(exc))
+                        if category == 'truncated_no_code':
+                            protocol_notes = ['Your response reached the output token limit before producing code']
+                        else:
+                            protocol_notes.append(str(exc))
                     if row['code'] is not None:
                         row['audit_flags'] = audit_flags(row['code'])
                         (directory/f'round-{number}.py').write_text(row['code'])
@@ -144,6 +167,12 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                     row['controller_error'] = str(exc) if stage != 'model' or isinstance(exc,ModelError) else type(exc).__name__
                 if row['usage'] is None:
                     known=False  # A failed request may still have incurred provider charges.
+                thinking, answer = token_breakdown(row['usage'])
+                row.update(reasoning_tokens=thinking, answer_tokens=answer)
+                if thinking is None: reasoning_known=False
+                else: reasoning_tokens+=thinking
+                if answer is None: answer_known=False
+                else: answer_tokens+=answer
                 row['failure_source'] = row['failure_source'] or (failure_source(category) if reason != 'timeout' else None)
                 invalid = row['failure_source'] in ('infrastructure','unknown')
                 if invalid:
@@ -197,6 +226,8 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                    final_sol_ratio=final['score'] if valid and final else None,
                    prompt_tokens=prompt_tokens if known else None,completion_tokens=completion_tokens if known else None,
                    total_tokens=prompt_tokens+completion_tokens if known else None,
+                   reasoning_tokens=reasoning_tokens if reasoning_known else None,
+                   answer_tokens=answer_tokens if answer_known else None,
                    estimated_cost=cost if known else None,usage_complete=known,
                    failure_categories=failures,elapsed_seconds=clock()-started)
     (directory/'summary.json').write_text(json.dumps(summary,indent=2,ensure_ascii=False,allow_nan=False))

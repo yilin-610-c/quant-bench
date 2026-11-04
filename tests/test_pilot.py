@@ -154,16 +154,19 @@ def test_pilot_forces_settings_records_original_and_stops_batch(tmp_path):
     assert len(results)==1 and calls==['dev']
     summary=results[0][1]
     assert summary['pilot_config_text']==text and summary['pilot_config']==config
-    assert summary['max_rounds']==8 and summary['seconds']==3600 and summary['cost_budget']==1
+    assert summary['max_rounds']==8 and summary['seconds']==5400 and summary['cost_budget']==1
     assert summary['backend']=='h100' and summary['gpu']==3 and summary['call_timeout']==120
     assert summary['eval_timeout']==600 and not summary['formal']
 
 
-def test_candidate_failures_do_not_stop_pilot_batch(tmp_path):
+@pytest.mark.parametrize('finish,category', [('stop','code_extraction'),('length','truncated_no_code')])
+def test_candidate_failures_do_not_stop_pilot_batch(tmp_path, finish, category):
     config,text=pilot.load_pilot(ROOT/'configs/pilots/c2_pilot_v2.json')
     config['rounds']=1
-    results=pilot.run_batch(config,text,lambda:FakeModel(['no code']),lambda d:None,CONFIG,output=tmp_path)
+    results=pilot.run_batch(config,text,lambda:lambda *a:ModelReply('no code',None,finish),
+                           lambda d:None,CONFIG,output=tmp_path)
     assert len(results)==3 and all(s['valid_for_analysis'] for _,s in results)
+    assert all(s['failure_categories']==[category] for _,s in results)
 
 
 @pytest.mark.parametrize('body,source', [('raise RuntimeError("candidate exception")','candidate'),
@@ -226,7 +229,7 @@ def test_cli_uses_pilot_model_backend_and_requires_explicit_gpu(monkeypatch,tmp_
     with pytest.raises(SystemExit): cli.main()
     monkeypatch.setattr(sys,'argv',argv+['--gpu','2'])
     def batch(p,text,model_factory,evaluator_factory,config,**kw):
-        assert isinstance(model_factory(),FakeModel) and config['thinking']=='enabled'
+        assert isinstance(model_factory(),FakeModel) and config['thinking']=='enabled' and config['max_tokens']==65536
         assert evaluator_factory.keywords==dict(backend='h100',gpu=2,call_timeout=120)
         assert p['rounds']==8 and 'rounds' not in kw
         return [(tmp_path,dict(valid_for_analysis=False))]
