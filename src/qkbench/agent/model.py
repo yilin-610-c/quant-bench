@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import math
 import os
+from pathlib import Path
 import re
 import time
 from urllib.request import Request, urlopen
@@ -87,16 +88,20 @@ class ChatModel:
         self.config, self.transport = config, transport
         self.sleep, self.clock, self.budget = sleep, clock, budget
         self.attempts, self.reasoning_content, self.attempt_logger = [], None, None
+        self.diagnostic_prefix = None
 
-    def _stream(self, response, state, deadline):
+    def _stream(self, response, state, deadline, diagnostics, capture):
         content, reasoning = [], []
         for raw in response:
+            capture(raw)
+            diagnostics['line_count'] += 1
             if self.clock() >= deadline:
                 raise TimeoutError
             try:
                 line = raw.decode('utf-8') if isinstance(raw, bytes) else raw
             except UnicodeDecodeError:
                 if not raw.endswith(b'\n'):
+                    diagnostics['stream_end'] = 'eof'
                     raise IncompleteRead(b'') from None
                 raise
             line = line.strip()
@@ -105,7 +110,9 @@ class ChatModel:
             if not line.startswith('data:'):
                 raise ModelError('Chat Completions stream has no valid SSE data')
             payload = line[5:].strip()
+            diagnostics['sse_data_events'] += 1
             if payload == '[DONE]':
+                diagnostics.update(done_received=True, stream_end='done')
                 if state.get('finish_reason') is None:
                     raise ModelError('Chat Completions stream has no valid finish_reason')
                 return
@@ -113,8 +120,13 @@ class ChatModel:
                 data = json.loads(payload)
             except json.JSONDecodeError:
                 if not raw.endswith(b'\n' if isinstance(raw, bytes) else '\n'):
+                    diagnostics['stream_end'] = 'eof'
                     raise IncompleteRead(b'') from None
                 raise
+            diagnostics['json_chunks'] += 1
+            if isinstance(data, dict) and isinstance(data.get('id'), str):
+                if data['id'] not in diagnostics['response_ids']:
+                    diagnostics['response_ids'].append(data['id'])
             choices = data.get('choices') if isinstance(data, dict) else None
             if not isinstance(choices, list):
                 raise ModelError('Chat Completions stream has no valid choices')
@@ -139,11 +151,14 @@ class ChatModel:
                     raise ModelError('Chat Completions stream has no valid text delta')
                 if value is not None:
                     parts.append(value)
+                    if value:
+                        diagnostics[field+'_delta_count'] += 1
                 state[field] = parts
             if choice.get('finish_reason') is not None:
                 if not isinstance(choice['finish_reason'], str) or not choice['finish_reason']:
                     raise ModelError('Chat Completions stream has no valid finish_reason')
                 state['finish_reason'] = choice['finish_reason']
+        diagnostics['stream_end'] = 'eof'
         if not (state.get('finish_reason') is not None and isinstance(state.get('usage'), dict)):
             raise IncompleteRead(b'')
 
@@ -165,16 +180,62 @@ class ChatModel:
                 self.budget.reserve()
             tick, state, error, retryable = self.clock(), {}, None, False
             started_at = datetime.now(timezone.utc).isoformat()
+            diagnostics = dict(response_ids=[], http_status=None, response_headers={},
+                               stream_end='not_started', done_received=False, transport_error=None,
+                               accepted_after_transport_error=False, line_count=0, received_bytes=0,
+                               sse_data_events=0, json_chunks=0, content_delta_count=0,
+                               reasoning_content_delta_count=0, raw_sse_path=None, request_body_path=None,
+                               credential_redactions=0, exception_partial_bytes=0)
+            raw_sink = None
+            def redact(data):
+                diagnostics['credential_redactions'] += data.count(key.encode())
+                return data.replace(key.encode(), b'[REDACTED_API_KEY]')
+            def capture(raw):
+                data = raw if isinstance(raw, bytes) else raw.encode('utf-8')
+                diagnostics['received_bytes'] += len(data)
+                if raw_sink is not None:
+                    raw_sink.write(redact(data))
+                    raw_sink.flush()
             try:
+                if self.diagnostic_prefix is not None:
+                    prefix = Path(self.diagnostic_prefix)
+                    prefix.parent.mkdir(parents=True, exist_ok=True)
+                    stem = prefix.with_name(f'{prefix.name}-attempt-{number:02d}')
+                    request_path, raw_path = stem.with_suffix('.request.json'), stem.with_suffix('.sse')
+                    with request_path.open('xb') as request_log:
+                        request_log.write(redact(request.data))  # Never record request headers.
+                    raw_sink = raw_path.open('xb')
+                    diagnostics.update(request_body_path=str(request_path), raw_sse_path=str(raw_path))
                 with self.transport(request, timeout=max(.001, deadline-self.clock())) as response:
-                    self._stream(response, state, deadline)
+                    diagnostics['http_status'] = getattr(response, 'status', None)
+                    headers = getattr(response, 'headers', {}) or {}
+                    diagnostics['response_headers'] = {name:headers[name].replace(key,'[REDACTED_API_KEY]')
+                        for name in ('x-request-id','request-id','x-ds-request-id','x-ds-trace-id','content-type','date')
+                        if headers.get(name) is not None}
+                    diagnostics['stream_end'] = 'reading'
+                    self._stream(response, state, deadline, diagnostics, capture)
             except Exception as exc:
                 retryable = isinstance(exc, (ConnectionError, IncompleteRead, TimeoutError, URLError)) and not isinstance(exc, HTTPError)
+                if diagnostics['stream_end'] != 'eof':
+                    diagnostics['stream_end'] = 'transport_error' if retryable else 'http_error' if isinstance(exc,HTTPError) else 'error'
+                diagnostics['exception_type'] = type(exc).__name__
+                if isinstance(exc, HTTPError): diagnostics['http_status'] = exc.code
+                if retryable: diagnostics['transport_error'] = type(exc).__name__
+                if isinstance(exc, IncompleteRead) and exc.partial:
+                    diagnostics['exception_partial_bytes'] = len(exc.partial)
+                    capture(exc.partial)
                 # A complete final chunk already includes the reply and usage;
                 # losing only [DONE] must not cause another billable generation.
                 if not (retryable and state.get('finish_reason') is not None and isinstance(state.get('usage'), dict)):
                     status = f', HTTP {exc.code}' if isinstance(exc, HTTPError) else ''
                     error = str(exc) if isinstance(exc, ModelError) else f'Chat Completions request failed ({type(exc).__name__}{status})'
+                else:
+                    diagnostics['accepted_after_transport_error'] = True
+            finally:
+                if raw_sink is not None:
+                    raw_sink.close()
+            diagnostics.update(finish_received=state.get('finish_reason') is not None,
+                               usage_received=isinstance(state.get('usage'),dict))
             delay = (30, 120)[number-1] if error and retryable and number < 3 else 0
             if delay and self.clock()+delay >= deadline:
                 delay = 0  # Retry backoff is part of the existing run time limit.
@@ -186,6 +247,7 @@ class ChatModel:
                            usage=usage, estimated_cost=cost, elapsed_seconds=self.clock()-tick,
                            retry_delay_seconds=delay, finish_reason=state.get('finish_reason'),
                            model=state.get('model'), system_fingerprint=state.get('system_fingerprint'),
+                           stream_diagnostics=diagnostics,
                            content_characters=len(state.get('content', '')),
                            reasoning_characters=len(state.get('reasoning_content', '')))
             self.attempts.append(attempt)

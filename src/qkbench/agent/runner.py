@@ -118,6 +118,8 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         with (directory/'requests.jsonl').open('a') as log:
                             log.write(json.dumps(dict(round=number, **attempt), ensure_ascii=False)+'\n')
                     model.attempt_logger = record_attempt
+                if hasattr(model, 'diagnostic_prefix'):
+                    model.diagnostic_prefix = directory/'streams'/f'round-{number:02d}'
                 protocol_notes = []
                 tick = clock()
                 wait_before = gpu_wait()
