@@ -144,3 +144,13 @@
 ## 2026-11-04  中途恢复作为后备方案
 - 决定：本次不实现接续；先完成自动选卡与有限等待。已作废的 20261104T065953-d58ef6f9 排除于试点结果，合并后按用户授权重启完整 3 次批次，不再做连通性测试。
 - 后备：若仍频繁中断，可另行实现恢复原对话、已生成候选、最佳版本及累计 token/费用，重新定义暂停时间并保证 hidden 仅一次；这需要独立测试和规则记录，不能无说明地中途续跑。
+
+## 2026-11-04  DeepSeek 流式传输与有限重试
+- 文档（查阅日期 2026-11-04）：[Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/) 与[思考模式流式示例](https://api-docs.deepseek.com/guides/thinking_mode/)：SSE 的 delta.content 与 delta.reasoning_content 分别累积正文和思考；stream_options.include_usage=true 时中间 usage=null，最终块携带 usage、finish_reason，随后 data: [DONE]。兼容独立 usage-only 块，不把思考文本加入对话历史。
+- 决定：仅改 stream=True 和 include_usage；模型参数、提示词、反馈与评测不变。收到完整最终块后即使缺少 [DONE] 也不重新生成；完整回复前的连接错误、IncompleteRead（含提前 EOF）或读超时最多重试两次，退避 30/120 秒，请求字节相同，HTTP 错误及格式异常不重试。
+- 记录与时间：每次尝试即时写 requests.jsonl，轮记录附 request_attempts；失败片段不进评测/对话、不占轮数。重试和退避仍计入原有效运行时限，只有 GPU 等待扣除；最终失败才停止并作废。未知 usage=null，汇总 estimated_cost=null、known_estimated_cost 保存已知部分，并注明“可能有未计入的失败尝试费用”。
+
+## 2026-11-04  Pilot v2 自主恢复与总预算
+- 授权：按用户批准的新 AGENTS 规则，每个 pilot 累计最多重启 3 次，整批从头开始；当前 GPU 故障后的重启已占 1 次，本修复后从第 2 次开始。候选错误不触发重启；HTTP 4xx 不通过整批重启绕过，需用户处理。以前的作废结果保留，成功的完整三次批次才进入报告。
+- 预算：包括连通性测试与作废记录，已知估费 $0.3202827；旧 IncompleteRead 用量未知，按一次完整请求上界 $0.393216 预留，历史费用保守上界 $0.7134987。[官方价格/上下文](https://api-docs.deepseek.com/quick_start/pricing/)（查阅 2026-11-04）为 1M 上下文、峰时 $0.30/M 输入及 $1.20/M 输出；保守按 2^20 输入加 65536 输出计算，不改变模型请求的输出限额。
+- 执行：后台 --supervise 在每次尝试发送前预留此上界；返回有效 usage 后按配置单价结算，未知则保留预留。超出 $5 前停止请求并报告需授权，每次 $1 软上限不变。监督状态记录累计预留与重启次数，已有状态不覆盖；运行中故障 LOG 写入结果目录，收集结果时并入 docs/LOG.md，保持两端源码干净。

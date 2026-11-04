@@ -9,7 +9,7 @@ import re
 import tempfile
 import time
 from uuid import uuid4
-from .model import ModelError
+from .model import ModelError, PilotBudgetExceeded, usage_cost
 from .pilot import revisions
 from qkbench.harness.audit import audit_flags
 from qkbench.harness.failures import exception_source, failure_source, combined_source
@@ -92,6 +92,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
     reasoning_tokens = answer_tokens = 0
     reasoning_known = answer_known = True
     cost, known = 0., True
+    attempts = []
     best = None
     contended_count = 0
     failures, count, reason, stop_detail = [], 0, 'round_limit', None
@@ -110,7 +111,13 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                            reply=None, code=None, feedback=None, usage=None, finish_reason=None,
                            model=None, system_fingerprint=None, audit_flags=[], failure_source=None,
                            reasoning_tokens=None, answer_tokens=None, gpu=None, gpu_state=None,
-                           gpu_wait_seconds=0., measurement_contended=False)
+                           gpu_wait_seconds=0., measurement_contended=False, request_attempts=[],
+                           reasoning_content=None, response_received=False)
+                if hasattr(model, 'attempt_logger'):
+                    def record_attempt(attempt):
+                        with (directory/'requests.jsonl').open('a') as log:
+                            log.write(json.dumps(dict(round=number, **attempt), ensure_ascii=False)+'\n')
+                    model.attempt_logger = record_attempt
                 protocol_notes = []
                 tick = clock()
                 wait_before = gpu_wait()
@@ -119,15 +126,12 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                     limit = config['max_tokens'] if token_budget is None else min(
                         config['max_tokens'], token_budget-prompt_tokens-completion_tokens)
                     response = model(messages, remaining, limit)
+                    row['response_received'] = True
+                    row['reasoning_content'] = getattr(model, 'reasoning_content', None)
                     reply, usage, finish_reason = response.content, response.usage, response.finish_reason
                     row.update(reply=reply, usage=usage, finish_reason=finish_reason,
                                model=response.model, system_fingerprint=response.system_fingerprint)
                     if isinstance(response.model, str): served_models.add(response.model)
-                    if not isinstance(usage, dict) or any(type(usage.get(k)) is not int or usage[k] < 0 for k in ('prompt_tokens','completion_tokens')):
-                        known=False
-                    else:
-                        prompt_tokens+=usage['prompt_tokens']; completion_tokens+=usage['completion_tokens']
-                        cost+=(usage['prompt_tokens']*config['input_price_per_million']+usage['completion_tokens']*config['output_price_per_million'])/1e6
                     if finish_reason == 'length':
                         n = usage.get('completion_tokens') if isinstance(usage, dict) else None
                         position = f'{n} tokens' if type(n) is int and n >= 0 else 'an unknown token count'
@@ -166,31 +170,45 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                             (directory/'best.py').write_text(row['code'])
                 except Exception as exc:
                     category = 'model_error' if stage == 'model' else getattr(exc,'category','evaluation_error')
-                    if stage == 'protocol' and isinstance(exc, TimeoutError):
+                    if isinstance(exc, PilotBudgetExceeded):
+                        category=None; reason='pilot_budget'; stop_detail=str(exc)
+                    elif stage == 'protocol' and isinstance(exc, TimeoutError):
                         category='timeout'; reason='timeout'
                     else:
                         row['failure_source'] = ('infrastructure' if stage == 'model' else
                             'unknown' if isinstance(exc, TimeoutError) else exception_source(exc))
                     row['controller_error'] = str(exc) if stage != 'model' or isinstance(exc,ModelError) else type(exc).__name__
+                row['request_attempts'] = list(getattr(model, 'attempts', []))
+                attempts.extend(row['request_attempts'])
+                usages = [a['usage'] for a in row['request_attempts']] if row['request_attempts'] else (
+                    [] if reason == 'pilot_budget' else [row['usage']])
+                for usage in usages:
+                    attempt_cost = usage_cost(usage, config)
+                    if attempt_cost is None:
+                        known=False
+                    else:
+                        cost+=attempt_cost
+                        prompt_tokens+=usage['prompt_tokens']
+                        completion_tokens+=usage['completion_tokens']
+                    thinking, answer = token_breakdown(usage)
+                    if thinking is None: reasoning_known=False
+                    else: reasoning_tokens+=thinking
+                    if answer is None: answer_known=False
+                    else: answer_tokens+=answer
                 if stage == 'evaluation':
                     metadata = verdict if verdict is not None else getattr(evaluator, 'last_metadata', {})
                     row.update({k:metadata[k] for k in ('gpu','gpu_state','measurement_contended') if k in metadata})
                 row['gpu_wait_seconds'] = gpu_wait()-wait_before
                 contended_count += row['measurement_contended'] is True
-                if row['usage'] is None:
-                    known=False  # A failed request may still have incurred provider charges.
                 thinking, answer = token_breakdown(row['usage'])
                 row.update(reasoning_tokens=thinking, answer_tokens=answer)
-                if thinking is None: reasoning_known=False
-                else: reasoning_tokens+=thinking
-                if answer is None: answer_known=False
-                else: answer_tokens+=answer
                 row['failure_source'] = row['failure_source'] or (failure_source(category) if reason != 'timeout' else None)
-                invalid = row['failure_source'] in ('infrastructure','unknown')
+                invalid = row['failure_source'] in ('infrastructure','unknown') or reason == 'pilot_budget'
                 if invalid:
                     valid=False
-                    reason='infrastructure' if row['failure_source']=='infrastructure' else 'unknown_eval_failure'
-                    stop_detail=row.get('controller_error') or (verdict or {}).get('error') or row['feedback'] or category
+                    if reason != 'pilot_budget':
+                        reason='infrastructure' if row['failure_source']=='infrastructure' else 'unknown_eval_failure'
+                        stop_detail=row.get('controller_error') or (verdict or {}).get('error') or row['feedback'] or category
                     row['feedback']=None
                 elif row['feedback'] is None:
                     row['feedback'] = failure_feedback(category, feedback_level)
@@ -201,7 +219,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                 row.update(elapsed_seconds=clock()-tick, failure_category=category)
                 with (directory/'trajectory.jsonl').open('a') as log:
                     log.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
-                count+=1; failures.append(category); sources.append(row['failure_source'])
+                count+=row['response_received']; failures.append(category); sources.append(row['failure_source'])
                 if invalid: break
                 messages.append(dict(role='user',content=row['feedback']))
                 if reason == 'timeout': break
@@ -248,6 +266,10 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                    reasoning_tokens=reasoning_tokens if reasoning_known else None,
                    answer_tokens=answer_tokens if answer_known else None,
                    estimated_cost=cost if known else None,usage_complete=known,
+                   known_estimated_cost=cost, request_attempt_count=len(attempts),
+                   failed_request_attempt_count=sum(a['status']=='failed' for a in attempts),
+                   cost_note='可能有未计入的失败尝试费用' if any(
+                       a['status']=='failed' and usage_cost(a['usage'],config) is None for a in attempts) else None,
                    failure_categories=failures,elapsed_seconds=clock()-started)
     (directory/'summary.json').write_text(json.dumps(summary,indent=2,ensure_ascii=False,allow_nan=False))
     return directory, summary

@@ -19,14 +19,18 @@ Pilot 配置强制覆盖 task、agent_config、backend、轮数/时间/费用及
 
 单次入口仍支持 `--rounds`、`--seconds`、`--cost-budget`、可选 `--token-budget`（默认不限制）、minimal/standard 与 I0；I1/I2 留接口。agent 配置含 base_url、model、api_key_env（只填变量名）、temperature、max_tokens、美元输入/输出单价及可选 thinking。DeepSeek 思考/非思考配置沿用 T04 的保守估价，非账单；max_tokens 限制单次回复。
 
-候选错误照常反馈；GPU 等待到期、SSH/harness/oracle/API 等 infrastructure、可用性以外的预检故障，以及 OOM/整次评测超时等 unknown，立即停止本次运行和批次，不再反馈或调用模型，valid_for_analysis=false。排障后整次重跑，不计入模型成绩；不自动重试，不实现中途恢复。搜索正常结束时，正确 dev 版本按 M=1/64 的可用 SOL 几何均值选 best，同分保留较早版本；若所有正确候选都没有可用分数，保留最早正确版本。额外限时评一次 hidden；无正确候选则最终 SOL 为 null。hidden 不反馈给模型。
+候选错误照常反馈；GPU 等待到期、SSH/harness/oracle 等 infrastructure、可用性以外的预检故障，以及 OOM/整次评测超时等 unknown，停止本次运行和批次，不反馈给模型，valid_for_analysis=false。API 仅对下述传输中断有限重试，仍失败才作废；不实现中途恢复。搜索正常结束时，正确 dev 版本按 M=1/64 的可用 SOL 几何均值选 best，同分保留较早版本；若所有正确候选都没有可用分数，保留最早正确版本。额外限时评一次 hidden；无正确候选则最终 SOL 为 null。hidden 不反馈给模型。
 
 结束快照发现其他计算进程时，记录 measurement_contended=true，汇总 measurement_contended_count（dev+hidden）；正确性和已生成的 agent feedback 保持原样，不自动重评。研究者侧 score/sol_ratios 及原始结果中的 workload.sol_ratio 置 null、score_eligible=false，原始比例保留为 raw_sol_ratio，计时样本仍保留。结束状态无法观测时标记 null，同样不采用这些计时。统计 SOL 时只使用未受干扰的可用分数；受干扰的 hidden 可以 passed=true，但 final_sol_ratio=null。
 
-正文为空或提取不到完整候选且 finish_reason=length，记为 truncated_no_code/candidate，英文反馈为 “Your response reached the output token limit before producing code”，在剩余轮数、时间和费用预算内继续。若截断时已经有完整候选，仍正常评测。HTTP 错误、API 超时、响应结构异常或非截断的缺失回复仍按 infrastructure 停止。
+正文为空或提取不到完整候选且 finish_reason=length，记为 truncated_no_code/candidate，英文反馈为 “Your response reached the output token limit before producing code”，在剩余轮数、时间和费用预算内继续。若截断时已经有完整候选，仍正常评测。HTTP 错误、响应结构异常、非截断的缺失回复及重试耗尽后的传输中断仍按 infrastructure 停止。
+
+API 使用 stream=True、stream_options.include_usage=true；分别累积 delta.content 与 delta.reasoning_content，最终 usage、finish_reason、served model 和思考 token 仍按原口径记录。完整最终块前连接中断、IncompleteRead 或读超时，以相同请求最多重试两次，分别等待 30/120 秒；HTTP 错误和格式异常不重试。失败片段不反馈、不评测、不计轮数，重试及退避计入现有有效时限。requests.jsonl 即时记录每次尝试及耗时、usage（未知为 null）；trajectory 中仅完整回复进入后续对话，附研究者可见的 reasoning_content 和 request_attempts。
+
+用户已批准 Pilot v2 累计最多 3 次整批重启、所有尝试总计 $5（见 [AGENTS](../AGENTS.md)）；可加 `--supervise --prior-cost-bound <历史费用保守上界> --restarts-used <历史重启数>` 在后台执行。监督器保留原批次，基础设施失败后从头重启三次运行；HTTP 4xx、预算不足或重启额度用完则停止。每次发送前按官方最大上下文和完整输出上限预留费用，未知失败费用保留预留，不用零代替；此全局授权检查不改变每次 $1 软上限。supervision.json 显示状态、累计费用上界、重启次数及被选入报告的批次；结果目录 LOG.md 记录故障/处置，结束后并入 docs/LOG.md，运行时不改源码。
 
 `results/agent_runs/<run_id>/` 每轮即时保存 trajectory.jsonl、round-N.py、best.py 和 summary.json。汇总含配置原文、GPU、代码状态、实际提示词 SHA256、served_models、用量/费用/有效性；每轮记响应 model/system_fingerprint，未提供的字段及不可确定的不可变版本均为 null，绝不以请求别名冒充版本。FakeModel 用量为合成值。远端原始结果在同名目录的 evaluations/，可用 `rsync -az --exclude .cache/ h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/` 回传。
 
-每轮保留原始 usage，并提取 completion_tokens_details.reasoning_tokens（兼容 usage.reasoning_tokens）为 reasoning_tokens；answer_tokens 仅在计数有效时按 completion_tokens − reasoning_tokens 推导。未提供或无效的计数记 null，不能据此假设没有思考；汇总中任一轮未知则对应合计也为 null。费用只按 prompt_tokens 和 completion_tokens 计算，思考不重复计费。
+每轮保留原始 usage，并提取 completion_tokens_details.reasoning_tokens（兼容 usage.reasoning_tokens）为 reasoning_tokens；answer_tokens 仅在计数有效时按 completion_tokens − reasoning_tokens 推导。未提供或无效的计数记 null，不能据此假设没有思考；汇总中任一尝试未知则对应合计也为 null。费用只按 prompt_tokens 和 completion_tokens 计算，思考不重复计费。known_estimated_cost 单列已知用量的估费；失败尝试 usage 未知时 estimated_cost=null、cost_note="可能有未计入的失败尝试费用"，不能把已知小计当全部费用。
 
 agent 路径不提供内置 baselines，可信评测可在 harness CLI 显式加 `--include-baselines`。源码审计 audit_flags 仅供研究者；所有通过且带标记的提交必须人工复查，评测结果和最佳提交汇总标记 requires_manual_review。同用户绝对路径访问仍可能发生，本项目不提供完整文件系统隔离。计时外 profiler 的 custom_kernel 及常见 CPU 兜底检测保持原口径，均为诊断。

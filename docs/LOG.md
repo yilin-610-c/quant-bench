@@ -137,3 +137,22 @@
 - 结果/数字：最终完整 CPU 回归 391 passed、42 skipped，215.54 秒（artifacts/pilot_v2/gpu-availability/pytest-cpu.log）；C2 baseline dev 25/25、文档链接检查通过。新增 33 个 mock 用例覆盖选卡顺序、轮间换卡、等待/时限、单卡覆盖、抢占竞态、干扰与反馈保持。
 - 问题与决定：DECISIONS 记录接续仅为后备方案，本次不实现；之前作废尝试仍排除。恢复能力、GPU 预留/锁、自动重评均未加入，5400 秒、8 轮和每次 $1 软上限不变。
 - 下一步：按用户明确授权开 PR，等 push/pull_request CI 都通过后直接合并；同步干净 main 到 H100、跳过连通性测试，重新 nohup 启动完整 3 次批次。墙钟耗时需在有效运行时间上加实际等待；启动后结束 session，结果报告留到批次完成后。
+
+## 2026-11-04  PR #18 合并后重启 Pilot v2
+- 做了什么：push/pull_request CI 均通过后按用户授权合并 PR #18；本机与 H100 同为干净 commit 27d6bcf。未再做连通性测试，启动前只读查询显示 0–7 号卡当时均被占用，由新控制器在实际评测前选卡或有限等待。
+- 结果/数字：nohup 独立会话启动完整 3 次新批次，PID 200889，首个 run_id=20261104T093306-c9743b74；父启动器退出后已确认存活。日志 artifacts/pilot_v2/batch.log，结果 artifacts/pilot_v2/runs-restart/，元数据 artifacts/pilot_v2/batch-launch.json。
+- 问题与决定：旧尝试 20261104T065953-d58ef6f9 继续作废、不计成绩；其原始结果保留在 artifacts/pilot_v2/runs/，旧批次日志/启动信息归档为 batch-interrupted-20261104T065953-d58ef6f9*。每次 $1 软上限不变，有效运行约 2–5 小时，另加每次评测最多 7200 秒等待。
+- 下一步：保持电脑开机、不休眠，等用户通知完成后回收结果、写 reports/c2_pilot_v2.md、标记 exp/c2-pilot-v2 并开报告 PR。运行期间保持仓库干净，本条在传输修复会话并入 docs/LOG.md。
+
+## 2026-11-04  Pilot v2 第一次重启被 API 读取中断
+- 做了什么：核对后台进程、trajectory 和 summary，确认 17:48 北京时间批次已停止，未自动重启。
+- 结果/数字：20261104T093306-c9743b74 前 4 轮 dev 均通过，GPU 0；第 3 轮等卡 306.29 秒后成功，无 measurement_contended。第 5 轮 API IncompleteRead，failure_source=infrastructure，整次 valid_for_analysis=false，第 2/3 次未启动；结果 artifacts/pilot_v2/runs-restart/。
+- 问题与决定：非流式长思考请求经过本机代理，连接长时间静默是合理怀疑，现有记录不能确认由哪一端切断。已知费用 $0.1084764，失败请求用量未知；不能将其计为零或当成候选失败。
+- 下一步：按用户授权改流式传输，有限重试相同请求，单独记录失败费用；CI 通过后合并，保留作废记录，重新启动完整批次。
+
+## 2026-11-04  Pilot v2 流式传输、尝试记录与自主恢复
+- 做了什么：按 DeepSeek 官方格式累积正文/思考及最终 usage，完整回复前网络中断最多重试两次，退避 30/120 秒；HTTP/格式错误不重试，失败片段不进模型对话或评测，不占轮数。
+- 做了什么：每次尝试即时记录 requests.jsonl，汇总保留已知费用和未知失败费用提示；AGENTS 写入用户批准的自主处理范围，后台监督执行累计最多 3 次重启及 $5 总预算。
+- 结果/数字：流式/agent 关键回归 79 passed（artifacts/pilot_v2/streaming-fix/pytest-stream.log），CPU C2 baseline dev 25/25、文档链接通过；完整 CPU 回归及 CI 在提交后继续确认，最终证据保留在同一 artifacts 目录。
+- 问题与决定：历史已知 $0.3202827 加旧失败请求预留 $0.393216，保守历史费用 $0.7134987；本次将使用第 2 次重启额度。每次 8 轮/5400 秒/$1、模型参数、提示词、反馈及 harness 不变，接续仍不实现。
+- 下一步：完成 mock/CPU 与 CI 验证后按授权合并，同步干净 commit 到 H100，nohup 启动带监督的完整三次批次，不重复连通性测试。
