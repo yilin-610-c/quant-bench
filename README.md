@@ -15,8 +15,8 @@
 ```bash
 export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 python -m pytest -q
-python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/torch_fp64.py --device cpu --split dev --no-timing
-python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
+python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/torch_fp64.py --device cpu --split dev --no-timing
+python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
 ```
 
 本机仅开发和正确性测试，性能评测使用 [H100](docs/hpc.md)。GPU 默认完整评测两个 workload，每次采样前清 L2；详细接口和反馈见[使用说明](docs/harness.md)。

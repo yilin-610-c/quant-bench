@@ -110,3 +110,8 @@
 - 决定：按用户授权在合同开头说明 S1–S5、2-ULP、§6 ABI 暂定采用，R1–R11 按当前 harness 口径暂定；以后调整需升版本并记录决定，本次不改数学、reference、oracle 或容差。
 - 原因：区分试点中实际执行的规则与永久冻结状态；固定配置保存三次独立运行的模型配置、8 轮/3600 秒、每回复后检查的 $1 软上限、600 秒整次评测及 120 秒单次调用限制。
 - 范围：pilot 配置覆盖 CLI 中同类设置，GPU 编号由启动者指定并记录；汇总保存配置原文、实际 system/题面 SHA256、两端代码状态。无正确 dev 候选则不跑 hidden；否则只评一次最佳候选。
+
+## 2026-11-04  异步 CUDA 设备错误的归因与 OOM 诊断
+- 决定：越界访问、misaligned address、illegal instruction、device-side assert 和 unspecified launch failure 即使没有候选栈帧，也按 candidate/runtime_error 处理，并在英文反馈中注明异步归因。
+- 原因：harness kernel 可信，候选设备错误常延迟至同步时报告；结束这份候选的评测并销毁损坏的 CUDA 上下文，保留原始错误，agent 可继续下一轮。
+- 范围：CUDA OOM 仍为 unknown，故障记录附 gpu_state.on_failure 快照与其他计算进程数；排除评测父进程和 worker，不可测字段保留 null 和原因，供人工判断。

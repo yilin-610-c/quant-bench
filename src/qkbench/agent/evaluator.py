@@ -8,13 +8,12 @@ import shlex
 import subprocess
 import sys
 import tempfile
-import traceback
 from qkbench.harness.environment import ROOT
 from qkbench.harness.evaluate import evaluate
 from qkbench.harness.feedback import feedback
 from qkbench.harness.gpu_state import preflight
 from qkbench.harness.audit import audit_flags
-from qkbench.harness.failures import EvaluationFailure, exception_source
+from qkbench.harness.failures import EvaluationFailure, exception_record
 
 
 def envelope(result, level):
@@ -88,8 +87,9 @@ def main():
                               include_baselines=False, audit_submission=True)
         response = envelope(result, request['level'])
     except Exception as exc:
-        response = dict(passed=False, score=None, failures=['harness_error'], feedback=None,
-                        failure_source=exception_source(exc), error=traceback.format_exc(), audit_flags=audit_flags(request['code']))
+        failure = exception_record(exc, device=request['device'])
+        response = dict(passed=False, score=None, failures=[failure['failure_category']], feedback=None,
+                        **failure, audit_flags=audit_flags(request['code']))
         output.mkdir(parents=True, exist_ok=True)
         (output/'failure.json').write_text(json.dumps(response, indent=2))
     print(json.dumps(response, allow_nan=False))

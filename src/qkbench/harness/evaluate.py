@@ -8,24 +8,38 @@ from pathlib import Path
 import secrets
 import sys
 import time
-import traceback
 from .check import compare_output
 from .environment import environment
 from .feedback import feedback
 from .sandbox import Session
 from .audit import audit_flags
-from .failures import exception_source, failure_source, combined_source
+from .failures import exception_record, failure_source, combined_source, is_async_cuda_error
 from .timing import summarize, score_timing
+
+
+def record_failure(result, response):
+    result.update(passed=False, **{key: response[key] for key in ('failure_category', 'failure_source', 'error') if key in response})
+    if 'gpu_state' in response:
+        result['gpu_state'] = (result.get('gpu_state') or {}) | response['gpu_state']
+
+
+def stop_evaluation(record):
+    # A device fault poisons the worker's CUDA context. Return its original
+    # candidate failure instead of running more cases in the damaged context.
+    return (record['failure_category'] == 'timeout' or record.get('failure_source') in ('infrastructure', 'unknown')
+            or is_async_cuda_error(record.get('error', '')))
 
 
 def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=False):
     result = {'name': case.name, 'tags': case.tags, 'shape': case.static_spec['output_shape'],
               'passed': False, 'failure_category': None, 'failure_source': None, 'checks': [], 'samples': []}
     alive = True
+    process = getattr(session, 'process', None)
+    exception_context = dict(device=getattr(session, 'device', 'cpu'), exclude_pids=(process.pid,) if process else ())
     try:
         prep = session.prepare(case.weights, case.static_spec, measure)
         if not prep['ok']:
-            result.update(failure_category=prep['failure_category'], failure_source=prep.get('failure_source'), error=prep['error'])
+            record_failure(result, prep)
             return result
         result['prepare'] = prep['timing']
         result['memory'] = prep.get('memory')
@@ -38,7 +52,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
         if measure:
             response, outputs = session.batch(case.inputs, warmup)
             if not response['ok']:
-                result.update(failure_category=response['failure_category'], failure_source=response.get('failure_source'), error=response['error'])
+                record_failure(result, response)
                 return result
             result['memory'] = response.get('memory')
             result['gpu_state'] = response.get('gpu_state')
@@ -68,7 +82,7 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
             for index, (inputs, expected) in enumerate(zip(case.inputs, case.expected, strict=True)):
                 response, output = session.call(inputs)
                 if not response['ok']:
-                    result.update(failure_category=response['failure_category'], failure_source=response.get('failure_source'), error=response['error'])
+                    record_failure(result, response)
                     return result
                 check = task.check(output, expected, case)
                 check['input_identities'] = response['input_identities']
@@ -84,19 +98,17 @@ def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=F
         result['passed'] = bool(result['checks']) and all(c['passed'] for c in result['checks'])
     except Exception as exc:
         alive = False
-        result.update(passed=False, failure_category=getattr(exc, 'category', 'harness_error'),
-                      failure_source=exception_source(exc), error=traceback.format_exc())
+        record_failure(result, exception_record(exc, **exception_context))
     finally:
-        if alive and result['failure_source'] not in ('infrastructure', 'unknown'):
+        if alive and not stop_evaluation(result):
             try:
                 release = session.release()
                 result['release_completed'] = release['ok']
                 if not release['ok']:
-                    result.update(passed=False, failure_category='runtime_error', failure_source=release.get('failure_source'), error=release['error'])
+                    record_failure(result, release)
             except Exception as exc:
-                result.update(passed=False, release_completed=False,
-                              failure_category=getattr(exc, 'category', 'harness_error'),
-                              failure_source=exception_source(exc), error=traceback.format_exc())
+                result['release_completed'] = False
+                record_failure(result, exception_record(exc, **exception_context))
         if result['failure_category'] and not result['failure_source']:
             result['failure_source'] = failure_source(result['failure_category'], result.get('error', ''))
     if measure:
@@ -135,7 +147,7 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
             for case in cases:
                 record = run_case(session, task, case)
                 result['cases'].append(record)
-                if record['failure_category'] == 'timeout' or record.get('failure_source') in ('infrastructure', 'unknown'):
+                if stop_evaluation(record):
                     break
             if measure and str(device).startswith('cuda') and all(c['passed'] for c in result['cases']):
                 prepared = [future.result() for future in pending]
@@ -151,15 +163,14 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
                         record.update(passed=False, failure_category=score['failure_category'], failure_source='candidate')
                     record.update(score_eligible=score['score_eligible'], sol_ratio=score['sol_ratio'])
                     result['workloads'].append(record)
-                    if record['failure_category'] == 'timeout' or record.get('failure_source') in ('infrastructure', 'unknown'):
+                    if stop_evaluation(record):
                         break
             for future in pending:
                 if not future.cancel():
                     future.result()  # An oracle failure also invalidates a numerically failing candidate.
     except Exception as exc:
         result['cases'].append({'name': 'evaluation', 'shape': None, 'passed': False,
-                                'failure_category': getattr(exc, 'category', 'harness_error'),
-                                'failure_source': exception_source(exc), 'error': traceback.format_exc()})
+                                **exception_record(exc, device=device)})
     records = result['cases'] + result['workloads']
     result['failure_source'] = combined_source(records)
     result['summary'] = {'passed': len(result['cases']) == len(cases) and all(c['passed'] for c in records),

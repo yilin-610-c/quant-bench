@@ -93,3 +93,11 @@
 - 结果/数字：仅使用本机指定 Python、CUDA_VISIBLE_DEVICES=''、假模型和 mock HTTP/SSH；未请求真实模型 API，未连接 H100。42 项 GPU 测试跳过，包含需要 CUDA/nvcc 的两项新回归，不声称本次验证了 CUDA 执行。
 - 问题与决定：同用户绝对路径访问仍需审计和人工复查；批次/整次超时无法定位单次调用时归 unknown；不可变模型版本不以请求别名代替。合同仅新增状态说明，数学正文、reference、oracle、fixtures 和容差未改。
 - 下一步：推送本分支并创建以 main 为 base 的 PR，等待审阅，不合并；正式 Pilot v2 另行授权后运行。
+
+## 2026-11-04  PR #16 审阅修复：CI 与异步 CUDA 错误
+- 做了什么：在原分支补齐 CI、README、harness 文档及 T02 示例的 --include-baselines；AGENTS 第 8 节要求开 PR/追加提交后等待 CI 结束并确认通过，失败时说明原因。
+- 做了什么：五种异步 CUDA 设备错误按 candidate/runtime_error 处理，英文反馈注明归因；停止复用损坏的 worker，保留原始错误，agent 可继续下一轮。OOM 仍为 unknown，并在 gpu_state.on_failure 记录故障时快照和其他计算进程数。
+- 结果/数字：完整 CPU 回归 331 passed、42 skipped（269.56 秒，artifacts/t04c-review/pytest-cpu.log）；新增 34 项 mock 回归覆盖五类报错、四个 worker 阶段、后续模型调用及 OOM 快照传递/不可测情形。
+- 结果/数字：修正后的 baseline CLI 通过 C2 dev 25/25（artifacts/t04c-review/baseline-cli.log）；仓库 Markdown 链接检查通过。仅 CPU/假模型/mock nvidia-smi，未请求真实模型 API，未连接 H100。
+- 问题与决定：核对旧 CI 的 pytest 已通过，失败点是 baseline CLI 漏显式导入开关；本机 CLI 按文档设置 PYTHONPATH=src 后验证通过。DECISIONS 记录异步归因与 OOM 诊断口径。
+- 下一步：追加提交并推送到 PR #16，等待新提交的 push 和 pull_request CI 均结束且通过后再回复；PR 描述不改，不合并。
