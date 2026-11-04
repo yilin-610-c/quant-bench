@@ -95,3 +95,23 @@
 ## 2026-11-03  评测子进程可编译 CUDA C++
 - 决定：子进程 PATH 最前面加入当前 Python 解释器所在目录，使同一环境中的 ninja 可被 `torch.utils.cpp_extension.load_inline` 找到；题面明确允许 Triton、load_inline 编译的 CUDA C++ 和 PyTorch GPU 算子。
 - 原因：H100 上以绝对路径调用 Python 时 PATH 不含环境 bin 目录，load_inline 报 "Ninja is required"，任何 CUDA C++ 提交都会被误判为 build_error；加入后实测编译成功（约 35 秒，计入 prepare）。
+
+## 2026-11-03  T04c 候选与内置实现隔离
+- 决定：Session 默认不复制 baselines；可信 baseline 评测显式启用，agent 路径固定关闭。源码出现仓库引用、路径操作、动态导入或环境访问时记录 audit_flags，不影响数值判定，也不反馈给模型。
+- 原因：候选以同一用户身份运行，仍可能通过绝对路径读取仓库；完全阻止需要文件系统隔离，本项目不做。采用去掉现成导入路径、保守静态审计及人工复查所有通过且带标记的提交。
+- 范围：审计是线索而非完整检测；通过且带标记的最佳提交标记 requires_manual_review，原始评测与源码留给研究者复查，不把这些记录加入模型上下文。
+
+## 2026-11-03  T04c 失败来源与试点有效性
+- 决定：候选编译/运行/数值错误及单次 prepare/run 超时按 candidate 处理；SSH 启动、GPU 预检、harness/oracle 和 API 异常按 infrastructure；CUDA OOM、整次评测超时或无法归因的退出按 unknown。
+- 原因：后两类立即停止当前运行和批次，保存源码及记录，不反馈或继续调用模型，valid_for_analysis=false；这样的运行事后整次重跑，不计入模型成绩，不做自动重试或中途恢复。
+- 范围：每轮保存响应 model/system_fingerprint；无法获得供应商保证的不可变版本时记 null，不把请求别名当作固定版本。正式 pilot 要求本机与远端代码干净且 commit 一致，--allow-dirty 调试运行始终 formal=false。
+
+## 2026-11-03  T04c 合同试点状态与固定配置
+- 决定：按用户授权在合同开头说明 S1–S5、2-ULP、§6 ABI 暂定采用，R1–R11 按当前 harness 口径暂定；以后调整需升版本并记录决定，本次不改数学、reference、oracle 或容差。
+- 原因：区分试点中实际执行的规则与永久冻结状态；固定配置保存三次独立运行的模型配置、8 轮/3600 秒、每回复后检查的 $1 软上限、600 秒整次评测及 120 秒单次调用限制。
+- 范围：pilot 配置覆盖 CLI 中同类设置，GPU 编号由启动者指定并记录；汇总保存配置原文、实际 system/题面 SHA256、两端代码状态。无正确 dev 候选则不跑 hidden；否则只评一次最佳候选。
+
+## 2026-11-04  异步 CUDA 设备错误的归因与 OOM 诊断
+- 决定：越界访问、misaligned address、illegal instruction、device-side assert 和 unspecified launch failure 即使没有候选栈帧，也按 candidate/runtime_error 处理，并在英文反馈中注明异步归因。
+- 原因：harness kernel 可信，候选设备错误常延迟至同步时报告；结束这份候选的评测并销毁损坏的 CUDA 上下文，保留原始错误，agent 可继续下一轮。
+- 范围：CUDA OOM 仍为 unknown，故障记录附 gpu_state.on_failure 快照与其他计算进程数；排除评测父进程和 worker，不可测字段保留 null 和原因，供人工判断。

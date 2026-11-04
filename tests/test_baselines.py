@@ -103,7 +103,7 @@ def test_perf_reference_never_claims_correctness(tmp_path, body, category):
 @pytest.mark.parametrize('task_id', ['c1','c2'])
 @pytest.mark.parametrize('split', ['dev','hidden'])
 def test_tuned_full_contract(tmp_path, task_id, split):
-    result = evaluate(task_id,BASELINES/'triton_w4_tuned.py',split,seed=741,measure=False,output_dir=tmp_path)
+    result = evaluate(task_id,BASELINES/'triton_w4_tuned.py',split,seed=741,measure=False,include_baselines=True,output_dir=tmp_path)
     assert result['summary']['passed'], result['summary']
 
 

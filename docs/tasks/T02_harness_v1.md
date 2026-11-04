@@ -63,7 +63,7 @@ src/qkbench/
 
 ## 验收标准
 
-1. 在本机 RTX 4060 上运行 `python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev`，输出结果 JSON 和 standard 反馈文本。
+1. 在本机 RTX 4060 上运行 `python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev`，输出结果 JSON 和 standard 反馈文本。
 2. 四个 baseline 在 C1/C2 的 dev 和 hidden 用例上全部正确。原有的 mutation 对照（group 索引错、漏 z、nibble 交换、绕过 A8、复用旧输出）都被拒绝，并且类别正确。
 3. 新增测试：check、feedback、sandbox 超时、输入修改检测、NaN 预填（CPU 上可以跑的部分）。原有核心测试迁移后仍然通过。
 4. `docs/harness.md` 一页以内：怎么跑、结果 JSON 字段、反馈示例。

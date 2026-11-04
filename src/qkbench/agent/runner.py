@@ -1,16 +1,18 @@
 """One conversation, one candidate per round; no model filesystem tools."""
 from datetime import datetime, timezone
 import json
+import hashlib
 import math
 import os
 from pathlib import Path
 import re
-import subprocess
 import tempfile
 import time
 from uuid import uuid4
 from .model import ModelError
-from qkbench.harness.environment import ROOT
+from .pilot import revisions
+from qkbench.harness.audit import audit_flags
+from qkbench.harness.failures import exception_source, failure_source, combined_source
 from qkbench.harness.feedback import failure_feedback
 from qkbench.tasks.c1c2.task import C1C2Task
 
@@ -45,7 +47,9 @@ def initial_messages(task_id, info_level):
 
 def run(model, evaluator_factory, config, task='c2', *, output='results/agent_runs',
         rounds=8, seconds=1800, token_budget=None, cost_budget=None,
-        feedback_level='standard', info_level='I0', eval_timeout=600, clock=time.monotonic):
+        feedback_level='standard', info_level='I0', eval_timeout=600, clock=time.monotonic,
+        backend='local', gpu=0, call_timeout=120, allow_api=False, allow_dirty=False,
+        pilot_config=None, pilot_config_text=None, pilot_run=None):
     if (rounds < 1 or not math.isfinite(seconds) or seconds <= 0
             or not math.isfinite(eval_timeout) or eval_timeout <= 0 or feedback_level not in ('minimal','standard')):
         raise ValueError('Invalid round/time/feedback settings')
@@ -53,19 +57,22 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
         raise ValueError('cost_budget must be finite and positive')
     if token_budget is not None and (type(token_budget) is not int or token_budget < 1):
         raise ValueError('token_budget must be a positive integer or None')
+    code_state, formal = revisions(backend, allow_api and pilot_config is not None, allow_dirty)
     messages = initial_messages(task, info_level)
+    prompt_hashes = {name:hashlib.sha256(message['content'].encode()).hexdigest()
+                     for name,message in zip(('system_sha256','task_sha256'),messages,strict=True)}
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid4().hex[:8]
     directory = Path(output).resolve()/run_id
     directory.mkdir(parents=True)
     (directory/'trajectory.jsonl').touch()
     evaluator = evaluator_factory(directory)
-    commit = subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip()
-    dirty = bool(subprocess.check_output(['git','status','--porcelain'], cwd=ROOT, text=True).strip())
+    commit, dirty = code_state['local']['commit'], code_state['local']['dirty']
+    valid, served_models, sources = True, set(), []
     started = clock()
     prompt_tokens = completion_tokens = 0
     cost, known = 0., True
     best = None
-    failures, count, reason = [], 0, 'round_limit'
+    failures, count, reason, stop_detail = [], 0, 'round_limit', None
     original_cwd = Path.cwd()
     with tempfile.TemporaryDirectory(prefix='qkbench-agent-') as work:
         # Model work is never rooted in a repository or results hierarchy.
@@ -78,15 +85,19 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         or (cost_budget is not None and cost >= cost_budget)):
                     reason='budget'; break
                 row = dict(round=number, prompt_summary=[dict(role=m['role'], characters=len(m['content'])) for m in messages],
-                           reply=None, code=None, feedback=None, usage=None, finish_reason=None)
+                           reply=None, code=None, feedback=None, usage=None, finish_reason=None,
+                           model=None, system_fingerprint=None, audit_flags=[], failure_source=None)
                 protocol_notes = []
                 tick = clock()
-                category, verdict = None, None
+                category, verdict, stage = None, None, 'model'
                 try:
                     limit = config['max_tokens'] if token_budget is None else min(
                         config['max_tokens'], token_budget-prompt_tokens-completion_tokens)
-                    reply, usage, finish_reason = model(messages, remaining, limit)
-                    row.update(reply=reply, usage=usage, finish_reason=finish_reason)
+                    response = model(messages, remaining, limit)
+                    reply, usage, finish_reason = response.content, response.usage, response.finish_reason
+                    row.update(reply=reply, usage=usage, finish_reason=finish_reason,
+                               model=response.model, system_fingerprint=response.system_fingerprint)
+                    if isinstance(response.model, str): served_models.add(response.model)
                     if not isinstance(usage, dict) or any(type(usage.get(k)) is not int or usage[k] < 0 for k in ('prompt_tokens','completion_tokens')):
                         known=False
                     else:
@@ -96,8 +107,9 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         n = usage.get('completion_tokens') if isinstance(usage, dict) else None
                         position = f'{n} tokens' if type(n) is int and n >= 0 else 'an unknown token count'
                         protocol_notes.append(f'Your reply was truncated at {position}. Please output only the complete code.')
-                    if reply is None: reply = ''  # Thinking may exhaust the output budget before content.
-                    if not isinstance(reply, str): raise ValueError('Non-text response')
+                    if not isinstance(reply, str) or not reply.strip():
+                        raise ModelError('Model response contains no text reply')
+                    stage = 'protocol'
                     messages.append(dict(role='assistant',content=reply))
                     try:
                         row['code'] = extract_code(reply, row)
@@ -106,51 +118,83 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         row['extraction_error'] = str(exc)
                         protocol_notes.append(str(exc))
                     if row['code'] is not None:
+                        row['audit_flags'] = audit_flags(row['code'])
+                        (directory/f'round-{number}.py').write_text(row['code'])
                         left = seconds-(clock()-started)
                         if left <= 0: raise TimeoutError
+                        stage = 'evaluation'
                         verdict = evaluator(row['code'],task,'dev',feedback_level,min(left,eval_timeout))
+                        row['evaluation'] = verdict
+                        row['requires_manual_review'] = bool(verdict['passed'] and row['audit_flags'])
+                        row['failure_source'] = verdict.get('failure_source') or combined_source(
+                            [dict(failure_category=f) for f in verdict['failures']])
                         row['feedback'] = verdict['feedback']
                         category = ','.join(verdict['failures']) or None
                         score = verdict['score']
                         if verdict['passed'] and (best is None or (score is not None and (best['score'] is None or score > best['score']))):
                             best = dict(round=number,code=row['code'],score=score)
                             (directory/'best.py').write_text(row['code'])
-                except TimeoutError:
-                    category='timeout'; reason='timeout'
                 except Exception as exc:
-                    category='model_error' if row['reply'] is None else 'evaluation_error'
-                    reason=category
-                    row['controller_error'] = str(exc) if isinstance(exc,ModelError) else type(exc).__name__
+                    category = 'model_error' if stage == 'model' else getattr(exc,'category','evaluation_error')
+                    if stage == 'protocol' and isinstance(exc, TimeoutError):
+                        category='timeout'; reason='timeout'
+                    else:
+                        row['failure_source'] = ('infrastructure' if stage == 'model' else
+                            'unknown' if isinstance(exc, TimeoutError) else exception_source(exc))
+                    row['controller_error'] = str(exc) if stage != 'model' or isinstance(exc,ModelError) else type(exc).__name__
                 if row['usage'] is None:
                     known=False  # A failed request may still have incurred provider charges.
-                if row['feedback'] is None:
+                row['failure_source'] = row['failure_source'] or (failure_source(category) if reason != 'timeout' else None)
+                invalid = row['failure_source'] in ('infrastructure','unknown')
+                if invalid:
+                    valid=False
+                    reason='infrastructure' if row['failure_source']=='infrastructure' else 'unknown_eval_failure'
+                    stop_detail=row.get('controller_error') or (verdict or {}).get('error') or row['feedback'] or category
+                    row['feedback']=None
+                elif row['feedback'] is None:
                     row['feedback'] = failure_feedback(category, feedback_level)
-                if protocol_notes:
+                if protocol_notes and not invalid:
                     detail = '\n'.join(protocol_notes)
                     row['feedback'] = (json.dumps(json.loads(row['feedback']) | {'protocol_detail':detail}, ensure_ascii=False)
                                        if feedback_level == 'minimal' else row['feedback']+'\n'+detail)
                 row.update(elapsed_seconds=clock()-tick, failure_category=category)
                 with (directory/'trajectory.jsonl').open('a') as log:
                     log.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n')
-                count+=1; failures.append(category)
+                count+=1; failures.append(category); sources.append(row['failure_source'])
+                if invalid: break
                 messages.append(dict(role='user',content=row['feedback']))
-                if reason in ('timeout','model_error','evaluation_error'): break
+                if reason == 'timeout': break
             final = None
-            if best is not None:
+            if best is not None and valid:
                 try:
                     # Reserved, bounded final evaluation; never fed back into the conversation.
                     final = evaluator(best['code'],task,'hidden',feedback_level,eval_timeout)
                 except Exception as exc:
                     final = dict(passed=False,score=None,sol_ratios=[],custom_kernel=None,
-                                 failures=['hidden_timeout' if isinstance(exc,TimeoutError) else 'hidden_evaluation_error'])
+                                 failures=['hidden_evaluation_error'],
+                                 failure_source='unknown' if isinstance(exc,TimeoutError) else exception_source(exc),
+                                 error=str(exc))
+                final_source = final.get('failure_source') or combined_source([dict(failure_category=f) for f in final['failures']])
+                sources.append(final_source)
+                if final_source in ('infrastructure','unknown'):
+                    valid=False
+                    reason='infrastructure' if final_source=='infrastructure' else 'unknown_eval_failure'
+                    stop_detail=final.get('error') or final.get('feedback') or ','.join(final['failures'])
         finally:
             os.chdir(original_cwd)
     summary = dict(run_id=run_id, task=task, config=config, model_adapter=type(model).__name__, commit=commit, dirty=dirty,
+                   formal=formal, valid_for_analysis=valid, code_state=code_state, prompt_hashes=prompt_hashes,
+                   served_models=sorted(served_models), immutable_model_version=None,
+                   immutable_model_version_reason='The response model and fingerprint do not provide a guaranteed immutable version; no immutable version was supplied.',
+                   pilot_config=pilot_config, pilot_config_text=pilot_config_text, pilot_run=pilot_run,
+                   backend=backend, gpu=gpu, call_timeout=call_timeout, failure_sources=sources,
+                   failure_source=next((s for s in ('infrastructure','unknown','candidate') if s in sources),None),
+                   requires_manual_review=bool(valid and best and final and final['passed'] and audit_flags(best['code'])),
                    rounds=count, max_rounds=rounds, seconds=seconds, eval_timeout=eval_timeout,
                    token_budget=token_budget,cost_budget=cost_budget,feedback_level=feedback_level,info_level=info_level,
-                   stop_reason=reason,best_round=best['round'] if best else None,
-                   passed=final['passed'] if final else False,final=final,
-                   final_sol_ratio=final['score'] if final else None,
+                   stop_reason=reason,stop_detail=stop_detail,best_round=best['round'] if best else None,
+                   passed=bool(valid and final and final['passed']),final=final,
+                   final_sol_ratio=final['score'] if valid and final else None,
                    prompt_tokens=prompt_tokens if known else None,completion_tokens=completion_tokens if known else None,
                    total_tokens=prompt_tokens+completion_tokens if known else None,
                    estimated_cost=cost if known else None,usage_complete=known,

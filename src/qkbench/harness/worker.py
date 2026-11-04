@@ -5,13 +5,13 @@ import json
 import os
 from pathlib import Path
 import sys
-import traceback
 import numpy as np
 import torch
 from .gpu_state import snapshot as gpu_snapshot
 from .diagnostics import gpu_only, profile_run, CPUFallback
 from .timing import Timer
 from .memory import allocated, extra_allocated, run_peak
+from .failures import EvaluationFailure, exception_record
 
 
 def snapshot(arrays):
@@ -44,7 +44,7 @@ class Worker:
             spec.loader.exec_module(module)
             for name in ('prepare', 'run', 'release'):
                 if not callable(getattr(module, name, None)):
-                    raise ValueError(f'Solution needs callable {name}')
+                    raise EvaluationFailure('build_error', 'candidate', f'Solution needs callable {name}')
             self.module = module
         self.timer = Timer(self.device, request['measure'])
         with np.load('weights.npz', allow_pickle=False) as arrays:
@@ -139,8 +139,8 @@ def main():
         except Exception as exc:
             build = (action == 'prepare' or isinstance(exc, (SyntaxError, ImportError))
                      or type(exc).__module__.startswith('triton.compiler.'))
-            response = {'ok': False, 'failure_category': 'cpu_fallback' if isinstance(exc, CPUFallback) else 'build_error' if build else 'runtime_error',
-                        'error': traceback.format_exc()}
+            category = 'cpu_fallback' if isinstance(exc, CPUFallback) else 'build_error' if build else 'runtime_error'
+            response = {'ok': False, **exception_record(exc, category, device=sys.argv[1], exclude_pids=(os.getppid(),))}
         control.write(json.dumps(response)+'\n'); control.flush()
 
 

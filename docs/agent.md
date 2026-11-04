@@ -1,24 +1,22 @@
-# 参考 agent v1
+# 参考 agent 与 Pilot v2
 
-固定单对话、单候选，默认最多 8 轮。模型仅收到 system 提示词、英文题面规格（`src/qkbench/tasks/c1c2/c1.md`、`c2.md`，自成一体，含接口与手算例子）和 harness dev feedback；不再附带中文合同全文；没有文件工具，工作目录是独立临时目录。results/答案缓存仅供研究者，不能作为模型附件或工作目录。
+固定单对话、每轮一个候选。模型仅收到英文 system、完整题面、自身回复和 harness dev feedback；无文件工具，工作目录是临时目录，results/答案缓存只供研究者。取最后一个含 prepare/run/release 的完整 Python 块，多块仅记 format_note；提取失败和截断原因以英文反馈。
 
-在本机仓库根目录运行。`/tmp/replies.json` 是回复字符串数组，每项含一个完整 Python code block；假模型不联网：
+本机 CPU／假模型调试，`/tmp/replies.json` 为回复字符串数组：
 ```bash
 QKBENCH_PY=~/miniconda3/envs/quantdec-vllm-sm89/bin/python
-PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/example.json --fake-responses /tmp/replies.json --backend local --rounds 2
+CUDA_VISIBLE_DEVICES='' PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/example.json --fake-responses /tmp/replies.json --backend local --rounds 2
 ```
-local 只做 CPU 正确性/流程调试，不给性能分。正式运行先按 [hpc.md](hpc.md) 同步已提交代码并选空闲卡；API 在本机调用，候选经 SSH 在 H100 评测，远端每次先检查 GPU。用户确认后在本机设置 `DEEPSEEK_API_KEY` 环境变量，将下例 `4` 改为所选卡：
+正式试点需用户授权 API 调用，设置 `DEEPSEEK_API_KEY`，先按 [hpc.md](hpc.md) 同步已提交代码、选空闲卡；将 `4` 改为卡号。API 在本机调用，H100 只评测候选：
 ```bash
-PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/deepseek_flash.json --allow-api --backend h100 --gpu 4 --task c2 --eval-timeout 150
+PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --pilot-config configs/pilots/c2_pilot_v2.json --allow-api --gpu 4
 ```
-配置字段：`base_url`（HTTPS 前缀）、`model`、`api_key_env`（变量名，禁止填 key）、`temperature`、`max_tokens`、`input_price_per_million`、`output_price_per_million`（美元）。可选 `thinking` 为 enabled/disabled，仅对支持此参数的供应商设置。`deepseek_flash.json` 为非思考模式，`deepseek_flash_thinking.json` 启用思考；两者保留 T04 的保守估价，来源见 [DECISIONS](DECISIONS.md)。请求失败不自动重试。
+Pilot 配置强制覆盖 task、agent_config、backend、轮数/时间/费用及反馈设置；固定 DeepSeek Flash 思考模式、C2/I0/standard、顺序 3 次、每次 8 轮/3600 秒、$1 软上限、整次评测 600 秒、单次 prepare/run 120 秒。**费用每次回复后检查，可能超支；usage 缺失记 null 并继续，阈值只能依据已知部分判断。** GPU 编号必须显式指定。正式启动前每次核对本机和远端 `~/kernel-agent-bench` 均干净且 commit 一致；`--allow-dirty` 允许调试，但 formal=false。CLI 的假模型运行也始终 formal=false。
 
-控制开关：`--feedback-level minimal|standard`（默认 standard）；`--info-level I0|I1|I2`（只实现 I0）。默认 `--rounds 8 --seconds 1800`，可加 `--cost-budget 0.15`（美元）；保留 `--token-budget`，默认不限制，仍记录用量，`max_tokens` 仅限制单次回复。**费用/token 按响应 usage 检查，是停止阈值，单请求可能超出；usage 缺失记 null 并继续，阈值只能依据已知用量判断。** 搜索后另留一次 `--eval-timeout` 的 hidden 预算。
+单次入口仍支持 `--rounds`、`--seconds`、`--cost-budget`、可选 `--token-budget`（默认不限制）、minimal/standard 与 I0；I1/I2 留接口。agent 配置含 base_url、model、api_key_env（只填变量名）、temperature、max_tokens、美元输入/输出单价及可选 thinking。DeepSeek 思考/非思考配置沿用 T04 的保守估价，非账单；max_tokens 限制单次回复。
 
-从回复中取最后一个同时含 `def prepare/run/release` 的完整 Python 代码块；多个块只记 `format_note`。无合格块才记 `code_extraction`，反馈说明没有完整块或缺少接口函数；`finish_reason=length` 时反馈截断位置和“请只输出完整代码”，已闭合的完整候选仍可评测。
+候选错误照常反馈；SSH/GPU 预检/harness/oracle/API 等 infrastructure，及 OOM、整次评测超时等 unknown，立即停止本次运行和批次，不再反馈或调用模型，valid_for_analysis=false。排障后整次重跑，不计入模型成绩；不自动重试。搜索正常结束时，正确 dev 版本按 M=1/64 的 SOL 几何均值选 best，同分保留较早版本，额外限时评一次 hidden；无正确候选则最终 SOL 为 null。hidden 不反馈给模型。
 
-dev 正确版本按 M=1/64 的 SOL 比例几何均值选 best，同分保留较早版本；local 无计时则保留首个正确版本。没有正确候选时不执行 hidden，最终 SOL 为 null；hidden 不再反馈给模型。
+`results/agent_runs/<run_id>/` 每轮即时保存 trajectory.jsonl、round-N.py、best.py 和 summary.json。汇总含配置原文、GPU、代码状态、实际提示词 SHA256、served_models、用量/费用/有效性；每轮记响应 model/system_fingerprint，未提供的字段及不可确定的不可变版本均为 null，绝不以请求别名冒充版本。FakeModel 用量为合成值。远端原始结果在同名目录的 evaluations/，可用 `rsync -az --exclude .cache/ h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/` 回传。
 
-本机 `results/agent_runs/<run_id>/` 保存每轮即时写入的 `trajectory.jsonl`、`summary.json`（配置/commit/dirty/用量/费用/成绩）及 `best.py`。`model_adapter: FakeModel` 表示合成用量，不能作为真实实验。H100 原始结果位于相同 run_id 的 `evaluations/`；回传：`rsync -az --exclude .cache/ h100:~/kernel-agent-bench/results/agent_runs/ results/agent_runs/`。
-
-每个 workload 额外 profile 一次，不计入采样。提交声明的 Triton/CUDA 符号占 GPU kernel 时间 >50% 时 `custom_kernel=true`，否则 false；无观测记 null。同时检测常见 CPU tensor/NumPy 兜底；符号归属与 CPU 检查均为诊断，不是完整的安全证明。
+agent 路径不提供内置 baselines，可信评测可在 harness CLI 显式加 `--include-baselines`。源码审计 audit_flags 仅供研究者；所有通过且带标记的提交必须人工复查，评测结果和最佳提交汇总标记 requires_manual_review。同用户绝对路径访问仍可能发生，本项目不提供完整文件系统隔离。计时外 profiler 的 custom_kernel 及常见 CPU 兜底检测保持原口径，均为诊断。

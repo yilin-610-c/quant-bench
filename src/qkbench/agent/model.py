@@ -21,6 +21,8 @@ class ModelReply(NamedTuple):
     content: str | None
     usage: dict | None
     finish_reason: str | None = None
+    model: str | None = None
+    system_fingerprint: str | None = None
 
 
 def load_config(path):
@@ -71,7 +73,7 @@ class ChatModel:
                 raise ModelError('Chat Completions response has no valid message')
             usage = data.get('usage')
             return ModelReply(message.get('content'), usage if isinstance(usage, dict) else None,
-                              choice.get('finish_reason'))
+                              choice.get('finish_reason'), data.get('model'), data.get('system_fingerprint'))
         except ModelError:
             raise
         except Exception as exc:

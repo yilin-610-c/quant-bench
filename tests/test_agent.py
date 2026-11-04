@@ -75,12 +75,12 @@ def test_budget_stops_and_reserves_one_hidden(tmp_path, limit):
 def test_timeout_and_missing_usage_are_not_zero(tmp_path):
     def timeout(*a): raise TimeoutError
     _, summary = run(timeout, lambda d:None, CONFIG, output=tmp_path)
-    assert summary['stop_reason'] == 'timeout' and summary['estimated_cost'] is None
+    assert summary['stop_reason'] == 'infrastructure' and summary['estimated_cost'] is None
     evaluator = ScriptedEvaluator(None, [(False,None,'build_error')]*2)
     _, summary = run(lambda *a:ModelReply(CODE,None), lambda d:evaluator, CONFIG, output=tmp_path, cost_budget=1,rounds=2)
     assert summary['stop_reason'] == 'round_limit' and summary['rounds']==2 and summary['total_tokens'] is None
     _, summary = run(lambda *a:ModelReply(None,dict(prompt_tokens=10,completion_tokens=20)),lambda d:None,CONFIG,output=tmp_path,rounds=1)
-    assert summary['failure_categories'] == ['code_extraction'] and summary['total_tokens'] == 30
+    assert summary['failure_categories'] == ['model_error'] and not summary['valid_for_analysis'] and summary['total_tokens'] == 30
     assert summary['estimated_cost'] == pytest.approx(.00005)
 
 
@@ -122,12 +122,12 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
         assert json.loads(request.data)['max_tokens'] == 32 and timeout == 5
         return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE),finish_reason='length')],usage=dict(prompt_tokens=1,completion_tokens=2))))
     with pytest.raises(ValueError): ChatModel(CONFIG)
-    reply, usage, finish = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
+    reply, usage, finish, served, fingerprint = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
     assert reply == CODE and usage['completion_tokens'] == 2 and finish == 'length'
     def fail(*a,**kw): raise RuntimeError('TEST-SECRET-MARKER')
     model = ChatModel(CONFIG,allow_api=True,transport=fail)
     directory, summary = run(model,lambda d:None,CONFIG,output=tmp_path)
-    assert summary['stop_reason'] == 'model_error' and summary['estimated_cost'] is None
+    assert summary['stop_reason'] == 'infrastructure' and summary['estimated_cost'] is None
     assert 'TEST-SECRET-MARKER' not in ''.join(p.read_text() for p in directory.iterdir())
     assert 'RuntimeError' in json.loads((directory/'trajectory.jsonl').read_text())['controller_error']
 
@@ -162,13 +162,13 @@ def test_evaluator_transport_cleans_credentials(monkeypatch, tmp_path, backend):
     monkeypatch.setattr(transport.subprocess,'run',execute)
     assert Evaluator(tmp_path,backend=backend,gpu=2)('code','c2','dev','minimal',10)['feedback'] == 'safe'
     monkeypatch.setattr(transport.subprocess,'run',lambda *a,**kw:SimpleNamespace(returncode=124))
-    with pytest.raises(TimeoutError): Evaluator(tmp_path,backend=backend)('code','c2','dev','standard',1)
+    with pytest.raises(RuntimeError,match='deadline'): Evaluator(tmp_path,backend=backend)('code','c2','dev','standard',1)
 
 
 def test_fake_model_real_harness_repairs_compile_error(tmp_path, monkeypatch):
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
     # A scripted test response, never part of the real model's initial prompt.
-    source = (ROOT/'src/qkbench/baselines/c1c2/torch_fp64.py').read_text()
+    source = (ROOT/'tests/fixtures/standalone_cpu_solution.py').read_text()
     source = 'import os\nfrom pathlib import Path\nassert "QKBENCH_API_KEY" not in os.environ\nassert not Path("results").exists()\nassert not Path(".cache").exists()\n'+source
     directory, summary = run(FakeModel([CODE.replace('# candidate','invalid python @@@'),'```python\n'+source+'\n```']),
                              partial(Evaluator,backend='local'), CONFIG,output=tmp_path,rounds=2)
@@ -194,7 +194,7 @@ def test_last_complete_interface_and_multiple_blocks_are_diagnostic(tmp_path):
 
 @pytest.mark.parametrize('level', ['minimal','standard'])
 @pytest.mark.parametrize('reply,reason', [('no code','No complete Python code block'),
-    ('```python\ndef run(): pass\n```','missing required interface functions'), (None,'No complete Python code block')])
+    ('```python\ndef run(): pass\n```','missing required interface functions')])
 def test_truncation_and_extraction_reasons_reach_next_round(tmp_path, level, reply, reason):
     seen=[]
     def model(messages,*args):

@@ -83,7 +83,7 @@ def test_timeout_kills_worker(tmp_path):
         case = from_fixture(zero_witness())
         assert session.prepare(case.weights, case.static_spec)['ok']
         session.timeout = 0.1
-        with pytest.raises(TimeoutError):
+        with pytest.raises(RuntimeError,match='exceeded'):
             session.call(case.inputs[0])
         assert session.process.poll() is not None
 
@@ -120,7 +120,7 @@ def test_cpu_baselines_dev_hidden(tmp_path, task_id):
     for name in ('torch_fp64', 'int8_online', 'int8_expanded'):
         for split in ('dev', 'hidden'):
             result = evaluate(task_id, BASELINES/f'{name}.py', split, 'cpu', seed=123,
-                              measure=False, output_dir=tmp_path/'results')
+                              measure=False, include_baselines=True, output_dir=tmp_path/'results')
             assert result['summary']['passed'], result
             if split == 'hidden':
                 assert result['cases'] and result['seed'] == 123
@@ -191,7 +191,7 @@ def test_original_fault_controls(tmp_path, fault, sensitive, device):
                  f'    {alteration}\n    return {{"good":good_prepare(w,static_spec)}}\n'
                  f'def run(ctx,inputs,out):\n    {body}\n'
                  'def release(ctx):\n    if ctx: good_release(ctx["good"])\n')
-    with Session(p, device=device) as session:
+    with Session(p, device=device, include_baselines=True) as session:
         result = run_case(session, C1C2Task(f.task.lower()), from_fixture(f))
     assert result['passed'] == (not sensitive)
     assert result['failure_category'] == ('numerical_mismatch' if sensitive else None)
@@ -230,7 +230,7 @@ def test_measurement_output_failure_cannot_score(tmp_path):
 def test_torch_extreme_legal_scales(tmp_path, sA, sW):
     f = boundary_witness(1,0,1,1); f.hardcoded = None
     f.calls[0]['sA'][:] = sA; f.weight.sW[:] = sW
-    with Session(BASELINES/'torch_fp64.py') as session:
+    with Session(BASELINES/'torch_fp64.py', include_baselines=True) as session:
         assert run_case(session,C1C2Task('c1'),from_fixture(f))['passed']
 
 

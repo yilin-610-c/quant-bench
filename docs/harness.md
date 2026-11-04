@@ -3,14 +3,14 @@
 在仓库根目录设置 `PYTHONPATH=src`，使用已有 Python 环境：
 
 ```bash
-python -m qkbench.harness.evaluate --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
-python -m qkbench.harness.evaluate --task c1 --solution src/qkbench/baselines/c1c2/torch_fp64.py --split hidden --device cpu --no-timing
+python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
+python -m qkbench.harness.evaluate --include-baselines --task c1 --solution src/qkbench/baselines/c1c2/torch_fp64.py --split hidden --device cpu --no-timing
 ```
 
 Python 入口是 `evaluate(task, solution_path, split, device, *, seed=None, timeout=120, measure=True, output_dir="results")`；task 可为 c1/c2 或实现 Task 接口的对象。CPU 不跑 GPU workload。hidden 默认现场随机 seed，也可显式传 seed 复现。
 提交导出 `prepare(weights, static_spec)`、`run(ctx, inputs, out)`、`release(ctx)`；输入是目标设备上的 tensor 字典，run 写满 out。题面和模板在 `src/qkbench/tasks/`。
 
-父进程保留答案；子进程在 prepare 后才收到激活，使用环境变量白名单、临时目录和超时进程组清理。子进程的独立运行包只含 worker/timing、公开数据类型和 baseline，不含 tasks 或父进程评测器，直接及 importlib 动态导入 reference/oracle 均失败。这是常见误用缓解，不是文件系统隔离。
+父进程保留答案；子进程在 prepare 后才收到激活，使用环境变量白名单、临时目录和超时进程组清理。子进程的独立运行包只含 worker/timing、公开数据类型；仅可信 baseline 评测显式加 `--include-baselines` 时复制 baseline，不含 tasks 或父进程评测器，直接及 importlib 动态导入 reference/oracle 均失败。这是常见误用缓解，不是文件系统隔离。
 失败类别：build_error、runtime_error、timeout、wrong_shape_dtype、nonfinite、numerical_mismatch、input_mutation、stream_escape、suspicious_timing、cpu_fallback。父进程 oracle 分歧直接报错。
 
 每次运行生成 `results/<时间>/result.json` 和 `feedback.txt`：
@@ -40,3 +40,5 @@ T03 扩展：API 可传 `workloads=[Workload(...)]`，CLI 可用 `--workload-m 1
 每个性能 workload 的 `gpu_state.before/after` 在整个计时批次前后采集，包含 GPU 利用率、pstate、当前/最高 SM 和显存频率（MHz）、`clocks_throttle_reasons`、其他计算进程数；排除评测父进程与 worker，不保存 GPU UUID。新驱动的 clocks_event_reasons 归一到同一字段。CPU 或不可测字段为 null 并记录原因，采集不进入计时循环。benchmark 的 measure/profile 先在持续短负载下采三次状态，要求负载前 GPU 无活动、无其他计算进程、P0 且 SM ≥ 最高频率的 80%；未知状态也拒绝。前后快照只作诊断，不能保证共享卡在整个 sweep 期间始终独占。H100 操作见 [hpc.md](hpc.md)。
 
 standard 反馈展示 dev 名称、shape、最大 ULP、误差行列、截断报错和计时；minimal 只给状态和失败类别。hidden 两档都过滤名称、shape、seed、输出和报错细节。
+
+异步 CUDA 设备错误（越界访问、地址未对齐、非法指令、device-side assert、launch failure）按候选 runtime_error 处理，报错注明异步归因；立即结束这份候选的评测并销毁 worker，agent 可继续下一轮。CUDA OOM 仍按 unknown 处理，在故障记录的 `gpu_state.on_failure` 中保存当时的 GPU 状态及其他计算进程数（排除 worker 和评测父进程）；不可测时写 null 并说明原因，供人工判断。

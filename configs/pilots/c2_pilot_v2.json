@@ -1,0 +1,16 @@
+{
+  "pilot_id": "c2_pilot_v2",
+  "task": "c2",
+  "agent_config": "configs/agents/deepseek_flash_thinking.json",
+  "runs": 3,
+  "rounds": 8,
+  "seconds_per_run": 3600,
+  "cost_soft_cap_usd": 1.0,
+  "eval_timeout": 600,
+  "call_timeout": 120,
+  "feedback_level": "standard",
+  "info_level": "I0",
+  "backend": "h100",
+  "hidden_rule": "best_correct_dev_once",
+  "infrastructure_policy": "On infrastructure or unknown failures, stop the run and batch immediately, do not feed the failure back to the model, and mark valid_for_analysis=false. Rerun the entire attempt afterwards; no automatic retries. The USD cap is checked after each response and may be exceeded."
+}
