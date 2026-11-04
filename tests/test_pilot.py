@@ -21,7 +21,7 @@ from qkbench.harness.sandbox import Session
 from qkbench.harness.environment import ROOT
 from qkbench.tasks.c1c2.task import C1C2Task, from_fixture
 from qkbench.tasks.c1c2.fixtures import zero_witness
-from tests.test_agent import CODE, CONFIG, ScriptedEvaluator
+from tests.test_agent import CODE, CONFIG, ScriptedEvaluator, chat_stream
 from tests.test_harness import solution, BASELINES
 
 
@@ -105,8 +105,8 @@ def test_response_metadata_and_actual_prompt_hashes(monkeypatch,tmp_path,metadat
     sent=[]
     def respond(request,**kw):
         sent.append(json.loads(request.data)['messages'])
-        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],
-            usage=dict(prompt_tokens=2,completion_tokens=3))|metadata))
+        return chat_stream(dict(choices=[dict(message=dict(content=CODE))],
+            usage=dict(prompt_tokens=2,completion_tokens=3))|metadata)
     model=ChatModel(CONFIG,allow_api=True,transport=respond)
     evaluator=ScriptedEvaluator(None,[(True,.1,None)])
     directory,summary=run(model,lambda d:evaluator,CONFIG,output=tmp_path,rounds=1)

@@ -18,6 +18,15 @@ CONFIG = load_config(ROOT/'configs/agents/example.json') | dict(input_price_per_
 CODE = '```python\n# candidate\ndef prepare(w, s): pass\ndef run(c, i, o): pass\ndef release(c): pass\n```'
 
 
+def chat_stream(payload):
+    payload = deepcopy(payload)
+    for choice in payload.get('choices') or []:
+        if 'message' in choice:
+            choice['delta'] = choice.pop('message')
+        choice.setdefault('finish_reason', 'stop')
+    return io.BytesIO(('data: '+json.dumps(payload)+'\n\ndata: [DONE]\n\n').encode())
+
+
 class ScriptedEvaluator:
     def __init__(self, directory, verdicts):
         self.verdicts, self.calls = iter(verdicts), []
@@ -119,8 +128,8 @@ def test_mock_chat_transport_and_key_redaction(monkeypatch, tmp_path):
     def respond(request, timeout):
         assert request.full_url.endswith('/v1/chat/completions')
         assert request.headers['Authorization'] == 'Bearer TEST-SECRET-MARKER'
-        assert json.loads(request.data)['max_tokens'] == 32 and timeout == 5
-        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE),finish_reason='length')],usage=dict(prompt_tokens=1,completion_tokens=2))))
+        assert json.loads(request.data)['max_tokens'] == 32 and timeout == pytest.approx(5, abs=.01)
+        return chat_stream(dict(choices=[dict(message=dict(content=CODE),finish_reason='length')],usage=dict(prompt_tokens=1,completion_tokens=2)))
     with pytest.raises(ValueError): ChatModel(CONFIG)
     reply, usage, finish, served, fingerprint = ChatModel(CONFIG,allow_api=True,transport=respond)([dict(role='user',content='spec')],5,32)
     assert reply == CODE and usage['completion_tokens'] == 2 and finish == 'length'
@@ -142,7 +151,7 @@ def test_optional_thinking_is_explicit_and_validated(tmp_path, monkeypatch, thin
         body=json.loads(request.data)
         assert body['thinking']==dict(type=thinking)
         assert 'reasoning_effort' not in body and 'budget_tokens' not in body['thinking']
-        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE))],usage={})))
+        return chat_stream(dict(choices=[dict(message=dict(content=CODE))],usage={}))
     assert ChatModel(config,allow_api=True,transport=respond)([],5,32)[0]==CODE
     path.write_text(json.dumps(CONFIG | dict(thinking='unknown')))
     with pytest.raises(ValueError,match='thinking'): load_config(path)
@@ -233,7 +242,7 @@ def test_length_with_complete_code_still_evaluates_and_warns(tmp_path, usage, po
 def test_mock_chat_missing_usage_continues_without_cost_cap(tmp_path, monkeypatch, extra):
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
     def respond(*args,**kwargs):
-        return io.StringIO(json.dumps(dict(choices=[dict(message=dict(content=CODE),finish_reason='stop')]) | extra))
+        return chat_stream(dict(choices=[dict(message=dict(content=CODE),finish_reason='stop')]) | extra)
     evaluator = ScriptedEvaluator(None, [(True,.1,None)]*2)
     directory, summary = run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:evaluator,
                             CONFIG,output=tmp_path,rounds=2)
@@ -259,7 +268,7 @@ def test_no_cumulative_token_limit(tmp_path):
 def test_invalid_provider_response_has_explicit_sanitized_error(monkeypatch, payload):
     from qkbench.agent.model import ModelError
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
-    model=ChatModel(CONFIG,allow_api=True,transport=lambda *a,**kw:io.StringIO(json.dumps(payload)))
+    model=ChatModel(CONFIG,allow_api=True,transport=lambda *a,**kw:chat_stream(payload))
     with pytest.raises(ModelError,match='no valid'):
         model([],5,32)
 
@@ -275,8 +284,8 @@ def test_reasoning_only_truncation_recovers_with_usage_and_no_double_billing(tmp
     def respond(request,**kw):
         requests.append(json.loads(request.data))
         index=len(requests)-1
-        return io.StringIO(json.dumps(dict(model='served-model',usage=usages[index],choices=[dict(
-            message=dict(content=empty_reply if index==0 else CODE),finish_reason='length' if index==0 else 'stop')])))
+        return chat_stream(dict(model='served-model',usage=usages[index],choices=[dict(
+            message=dict(content=empty_reply if index==0 else CODE),finish_reason='length' if index==0 else 'stop')]))
     evaluator=ScriptedEvaluator(None,[(True,.1,None)])
     directory,summary=run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:evaluator,
                           CONFIG,output=tmp_path,rounds=2)
@@ -332,7 +341,7 @@ def test_truncated_empty_reply_without_usage_is_candidate_with_unknown_cost(tmp_
 
 
 @pytest.mark.parametrize('fault', ['http','timeout','json','missing_content','invalid_content'])
-def test_api_faults_still_stop_without_feedback_or_retry(tmp_path, monkeypatch, fault):
+def test_api_faults_stop_without_feedback_after_allowed_retries(tmp_path, monkeypatch, fault):
     from urllib.error import HTTPError
     monkeypatch.setenv('QKBENCH_API_KEY','TEST-SECRET-MARKER')
     calls=[]
@@ -341,12 +350,13 @@ def test_api_faults_still_stop_without_feedback_or_retry(tmp_path, monkeypatch, 
         if fault=='http': raise HTTPError('https://example.invalid',429,'TEST-SECRET-MARKER',{},None)
         if fault=='timeout': raise TimeoutError('TEST-SECRET-MARKER')
         if fault=='json': return io.StringIO('invalid JSON TEST-SECRET-MARKER')
-        message={} if fault=='missing_content' else dict(content=['invalid'])
-        return io.StringIO(json.dumps(dict(choices=[dict(message=message,finish_reason='length')])))
-    directory,summary=run(ChatModel(CONFIG,allow_api=True,transport=respond),lambda d:None,
+        message=None if fault=='missing_content' else dict(content=['invalid'])
+        return chat_stream(dict(choices=[dict(message=message,finish_reason='length')]))
+    directory,summary=run(ChatModel(CONFIG,allow_api=True,transport=respond,sleep=lambda _:None),lambda d:None,
                           CONFIG,output=tmp_path,rounds=2)
     row=json.loads((directory/'trajectory.jsonl').read_text())
-    assert calls==[1] and summary['stop_reason']=='infrastructure' and not summary['valid_for_analysis']
+    assert len(calls)==(3 if fault=='timeout' else 1)
+    assert summary['stop_reason']=='infrastructure' and not summary['valid_for_analysis']
     assert row['failure_source']=='infrastructure' and row['failure_category']=='model_error'
     assert row['feedback'] is None and row['reasoning_tokens'] is None and row['answer_tokens'] is None
     assert 'TEST-SECRET-MARKER' not in (directory/'trajectory.jsonl').read_text()

@@ -1,7 +1,9 @@
-"""Fixed sequential pilot settings and code provenance; no retries."""
+"""Fixed sequential pilot settings, provenance and explicitly authorized restarts."""
+from datetime import datetime, timezone
 import json
 import math
 import os
+import re
 from pathlib import Path
 import subprocess
 from qkbench.harness.environment import ROOT
@@ -80,4 +82,71 @@ def run_batch(pilot, text, model_factory, evaluator_factory, config, **options):
         if not summary['valid_for_analysis']:
             print(f"Pilot batch stopped: {summary['stop_reason']}: {summary['stop_detail']}; rerun this entire attempt after resolving the failure.", flush=True)
             break
+    return results
+
+
+def run_supervised(pilot, text, model_factory, evaluator_factory, config, *, budget,
+                   restarts_used, output, **options):
+    """Pilot v2 authorization: at most three lifetime restarts, USD 5 total."""
+    if pilot['pilot_id'] != 'c2_pilot_v2' or not 0 <= restarts_used < 3:
+        raise ValueError('Pilot v2 restart authorization is missing or exhausted')
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    path = output/'supervision.json'
+    if path.exists():
+        raise ValueError('Existing supervision state must not be overwritten')
+    state = dict(status='starting', restarts_used=restarts_used, max_restarts=3, batches=[])
+    def checkpoint():
+        state.update(cost_bound_usd=budget.spent, total_budget_usd=budget.limit,
+                     updated_at=datetime.now(timezone.utc).isoformat())
+        temp = path.with_suffix('.tmp')
+        temp.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+        temp.replace(path)
+    budget.checkpoint = checkpoint
+    results = []
+    while state['restarts_used'] < 3:
+        state['restarts_used'] += 1
+        state['status'] = 'running'
+        checkpoint()
+        print(f"Pilot restart {state['restarts_used']}/3; cost bound ${budget.spent:.6f}/5", flush=True)
+        batch_output = output/f"restart-{state['restarts_used']}"
+        try:
+            results = run_batch(pilot, text, model_factory, evaluator_factory, config,
+                                output=batch_output, **options)
+        except (subprocess.SubprocessError, OSError) as exc:
+            # SSH provenance checks can fail before run() creates its summary.
+            # Preserve earlier runs in this batch and classify the startup fault.
+            results = [(p.parent,json.loads(p.read_text())) for p in sorted(batch_output.glob('*/summary.json'))]
+            failed = batch_output/'startup-failure'
+            failed.mkdir(parents=True, exist_ok=True)
+            summary = dict(valid_for_analysis=False, stop_reason='infrastructure',
+                           failure_source='infrastructure', rounds=0,
+                           stop_detail=f'Batch startup failed ({type(exc).__name__})')
+            (failed/'summary.json').write_text(json.dumps(summary,indent=2))
+            results.append((failed,summary))
+        success = len(results) == pilot['runs'] and all(s['valid_for_analysis'] for _,s in results)
+        state['batches'].append(dict(directories=[str(d) for d,_ in results], selected_for_report=success))
+        if success:
+            state['status'] = 'complete'
+            break
+        last = results[-1][1]
+        detail = last.get('stop_detail') or last['stop_reason']
+        state['last_failure'] = detail
+        if last['stop_reason'] == 'pilot_budget' or re.search(r'HTTP 4\d\d', detail):
+            state['status'] = 'requires_user'
+        elif state['restarts_used'] == 3:
+            state['status'] = 'restarts_exhausted'
+        else:
+            state['status'] = 'restarting'
+        # Keep tracked code clean throughout formal runs; fold this into docs/LOG
+        # when collecting results. Previous attempts remain available for audit.
+        with (output/'LOG.md').open('a') as log:
+            log.write(f"## {datetime.now(timezone.utc).isoformat()} Pilot v2 基础设施处理\n"
+                      f"- 结果：{results[-1][0]}；{detail}\n"
+                      f"- 处理：{state['status']}；已用重启 {state['restarts_used']}/3；费用保守上界 ${budget.spent:.6f}。\n")
+        checkpoint()
+        if state['status'] != 'restarting':
+            break
+    checkpoint()
+    print(f"Pilot supervisor: {state['status']}; {path}", flush=True)
     return results
