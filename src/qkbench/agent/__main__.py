@@ -16,7 +16,7 @@ def main():
     settings.add_argument('--pilot-config',type=Path)
     p.add_argument('--task',choices=['c1','c2'],default='c2')
     p.add_argument('--backend',choices=['local','h100'],default='local')
-    p.add_argument('--gpu',type=int)
+    p.add_argument('--gpu',type=int,help='Restrict evaluations to this GPU; otherwise use the pilot GPU list')
     p.add_argument('--feedback-level',choices=['minimal','standard'],default='standard')
     p.add_argument('--info-level',choices=['I0','I1','I2'],default='I0')
     p.add_argument('--rounds',type=int,default=8)
@@ -32,14 +32,16 @@ def main():
     args=p.parse_args()
     pilot,text=load_pilot(args.pilot_config) if args.pilot_config else (None,None)
     backend=pilot['backend'] if pilot else args.backend
-    if pilot and backend=='h100' and args.gpu is None:
-        p.error('--gpu must be specified for an H100 pilot')
-    gpu=args.gpu if args.gpu is not None else 0
+    if args.gpu is not None and args.gpu < 0:
+        p.error('--gpu must be nonnegative')
+    gpu=args.gpu
     config=load_config(ROOT/pilot['agent_config'] if pilot else args.config)
     replies=json.loads(args.fake_responses.read_text()) if args.fake_responses else None
     def model_factory():
         return FakeModel(replies) if replies is not None else ChatModel(config,allow_api=args.allow_api)
-    evaluator=partial(Evaluator,backend=backend,gpu=gpu,call_timeout=pilot['call_timeout'] if pilot else 120)
+    evaluator=partial(Evaluator,backend=backend,gpu=gpu,gpus=pilot['gpus'] if pilot else None,
+                      max_gpu_wait_seconds=pilot['max_gpu_wait_seconds'] if pilot else 7200,
+                      call_timeout=pilot['call_timeout'] if pilot else 120)
     options=dict(output=args.output,allow_api=args.allow_api,allow_dirty=args.allow_dirty,gpu=gpu)
     if pilot:
         results=run_batch(pilot,text,model_factory,evaluator,config,**options)

@@ -63,7 +63,7 @@ def token_breakdown(usage):
 def run(model, evaluator_factory, config, task='c2', *, output='results/agent_runs',
         rounds=8, seconds=1800, token_budget=None, cost_budget=None,
         feedback_level='standard', info_level='I0', eval_timeout=600, clock=time.monotonic,
-        backend='local', gpu=0, call_timeout=120, allow_api=False, allow_dirty=False,
+        backend='local', gpu=None, gpus=None, max_gpu_wait_seconds=7200, call_timeout=120, allow_api=False, allow_dirty=False,
         pilot_config=None, pilot_config_text=None, pilot_run=None):
     if (rounds < 1 or not math.isfinite(seconds) or seconds <= 0
             or not math.isfinite(eval_timeout) or eval_timeout <= 0 or feedback_level not in ('minimal','standard')):
@@ -81,6 +81,10 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
     directory.mkdir(parents=True)
     (directory/'trajectory.jsonl').touch()
     evaluator = evaluator_factory(directory)
+    def gpu_wait():
+        return getattr(evaluator, 'gpu_wait_seconds', 0.)
+    def active_elapsed():
+        return clock()-started-gpu_wait()
     commit, dirty = code_state['local']['commit'], code_state['local']['dirty']
     valid, served_models, sources = True, set(), []
     started = clock()
@@ -89,6 +93,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
     reasoning_known = answer_known = True
     cost, known = 0., True
     best = None
+    contended_count = 0
     failures, count, reason, stop_detail = [], 0, 'round_limit', None
     original_cwd = Path.cwd()
     with tempfile.TemporaryDirectory(prefix='qkbench-agent-') as work:
@@ -96,7 +101,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
         os.chdir(work)
         try:
             for number in range(1, rounds+1):
-                remaining = seconds-(clock()-started)
+                remaining = seconds-active_elapsed()
                 if remaining <= 0: reason='timeout'; break
                 if ((token_budget is not None and prompt_tokens+completion_tokens >= token_budget)
                         or (cost_budget is not None and cost >= cost_budget)):
@@ -104,9 +109,11 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                 row = dict(round=number, prompt_summary=[dict(role=m['role'], characters=len(m['content'])) for m in messages],
                            reply=None, code=None, feedback=None, usage=None, finish_reason=None,
                            model=None, system_fingerprint=None, audit_flags=[], failure_source=None,
-                           reasoning_tokens=None, answer_tokens=None)
+                           reasoning_tokens=None, answer_tokens=None, gpu=None, gpu_state=None,
+                           gpu_wait_seconds=0., measurement_contended=False)
                 protocol_notes = []
                 tick = clock()
+                wait_before = gpu_wait()
                 category, verdict, stage = None, None, 'model'
                 try:
                     limit = config['max_tokens'] if token_budget is None else min(
@@ -143,7 +150,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                     if row['code'] is not None:
                         row['audit_flags'] = audit_flags(row['code'])
                         (directory/f'round-{number}.py').write_text(row['code'])
-                        left = seconds-(clock()-started)
+                        left = seconds-active_elapsed()
                         if left <= 0: raise TimeoutError
                         stage = 'evaluation'
                         verdict = evaluator(row['code'],task,'dev',feedback_level,min(left,eval_timeout))
@@ -165,6 +172,11 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                         row['failure_source'] = ('infrastructure' if stage == 'model' else
                             'unknown' if isinstance(exc, TimeoutError) else exception_source(exc))
                     row['controller_error'] = str(exc) if stage != 'model' or isinstance(exc,ModelError) else type(exc).__name__
+                if stage == 'evaluation':
+                    metadata = verdict if verdict is not None else getattr(evaluator, 'last_metadata', {})
+                    row.update({k:metadata[k] for k in ('gpu','gpu_state','measurement_contended') if k in metadata})
+                row['gpu_wait_seconds'] = gpu_wait()-wait_before
+                contended_count += row['measurement_contended'] is True
                 if row['usage'] is None:
                     known=False  # A failed request may still have incurred provider charges.
                 thinking, answer = token_breakdown(row['usage'])
@@ -195,6 +207,7 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                 if reason == 'timeout': break
             final = None
             if best is not None and valid:
+                wait_before = gpu_wait()
                 try:
                     # Reserved, bounded final evaluation; never fed back into the conversation.
                     final = evaluator(best['code'],task,'hidden',feedback_level,eval_timeout)
@@ -203,6 +216,9 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                                  failures=['hidden_evaluation_error'],
                                  failure_source='unknown' if isinstance(exc,TimeoutError) else exception_source(exc),
                                  error=str(exc))
+                    final.update(getattr(evaluator, 'last_metadata', {}))
+                final['gpu_wait_seconds'] = gpu_wait()-wait_before
+                contended_count += final.get('measurement_contended') is True
                 final_source = final.get('failure_source') or combined_source([dict(failure_category=f) for f in final['failures']])
                 sources.append(final_source)
                 if final_source in ('infrastructure','unknown'):
@@ -216,7 +232,10 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                    served_models=sorted(served_models), immutable_model_version=None,
                    immutable_model_version_reason='The response model and fingerprint do not provide a guaranteed immutable version; no immutable version was supplied.',
                    pilot_config=pilot_config, pilot_config_text=pilot_config_text, pilot_run=pilot_run,
-                   backend=backend, gpu=gpu, call_timeout=call_timeout, failure_sources=sources,
+                   backend=backend, gpu=gpu, gpus=[gpu] if gpu is not None else (list(range(8)) if gpus is None else gpus),
+                   max_gpu_wait_seconds=max_gpu_wait_seconds, gpu_wait_seconds=gpu_wait(),
+                   measurement_contended_count=contended_count, active_elapsed_seconds=active_elapsed(),
+                   call_timeout=call_timeout, failure_sources=sources,
                    failure_source=next((s for s in ('infrastructure','unknown','candidate') if s in sources),None),
                    requires_manual_review=bool(valid and best and final and final['passed'] and audit_flags(best['code'])),
                    rounds=count, max_rounds=rounds, seconds=seconds, eval_timeout=eval_timeout,

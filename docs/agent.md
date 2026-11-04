@@ -7,15 +7,21 @@
 QKBENCH_PY=~/miniconda3/envs/quantdec-vllm-sm89/bin/python
 CUDA_VISIBLE_DEVICES='' PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/example.json --fake-responses /tmp/replies.json --backend local --rounds 2
 ```
-正式试点需用户授权 API 调用，设置 `DEEPSEEK_API_KEY`，先按 [hpc.md](hpc.md) 同步已提交代码、选空闲卡；将 `4` 改为卡号。API 在本机调用，H100 只评测候选：
+正式试点需用户授权 API 调用，设置 `DEEPSEEK_API_KEY`，先按 [hpc.md](hpc.md) 同步已提交代码。API 在本机调用，H100 只评测候选；每次评测自动选卡：
 ```bash
-PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --pilot-config configs/pilots/c2_pilot_v2.json --allow-api --gpu 4
+PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --pilot-config configs/pilots/c2_pilot_v2.json --allow-api
 ```
-Pilot 配置强制覆盖 task、agent_config、backend、轮数/时间/费用及反馈设置；固定 DeepSeek Flash 思考模式、C2/I0/standard、顺序 3 次、每次 8 轮/5400 秒、$1 软上限、整次评测 600 秒、单次 prepare/run 120 秒。单次输出上限 65536 token（含思考），不发送 reasoning_effort 或单独思考预算，保留供应商默认行为；文档核对和时间/费用估算见 [DECISIONS](DECISIONS.md)。**费用每次回复后检查，可能超支；usage 缺失记 null 并继续，阈值只能依据已知部分判断。** GPU 编号必须显式指定。正式启动前每次核对本机和远端 `~/kernel-agent-bench` 均干净且 commit 一致；`--allow-dirty` 允许调试，但 formal=false。CLI 的假模型运行也始终 formal=false。
+Pilot 配置强制覆盖 task、agent_config、backend、轮数/时间/费用及反馈设置；固定 DeepSeek Flash 思考模式、C2/I0/standard、顺序 3 次、每次 8 轮/5400 秒有效运行时间、$1 软上限、整次评测 600 秒、单次 prepare/run 120 秒。单次输出上限 65536 token（含思考），不发送 reasoning_effort 或单独思考预算，保留供应商默认行为；文档核对和时间/费用估算见 [DECISIONS](DECISIONS.md)。**费用每次回复后检查，可能超支；usage 缺失记 null 并继续，阈值只能依据已知部分判断。** 可加 `--gpu 4` 限制为单卡。正式启动前每次核对本机和远端 `~/kernel-agent-bench` 均干净且 commit 一致；`--allow-dirty` 允许调试，但 formal=false。CLI 的假模型运行也始终 formal=false。
+
+每次 dev/hidden 评测前，通过 SSH 只查询 nvidia-smi，按配置 gpus 顺序选择第一张无进程、利用率 0%、已用显存 ≤16 MiB 的卡（允许少量驱动占用）；默认 [0,1,2,3,4,5,6,7]，`--gpu` 指定时只检查该卡。全部被占时每 300 秒查询一次，期间不启动 GPU 负载；每次评测最多等待 max_gpu_wait_seconds（默认 7200，0 表示不等待）。查询失败立即按 infrastructure 停止；选卡后、候选执行前的预检遇到抢占则返回同一有限等待流程。没有预留卡或跨用户锁，不能保证后续不被抢占。
+
+逐轮及 final 记录 gpu、gpu_state（评测前后快照和选卡快照）、gpu_wait_seconds；汇总单独累计等待（含 hidden），elapsed_seconds 是墙钟时间，active_elapsed_seconds 为扣除等待后的时间。GPU 等待不消耗 5400 秒搜索预算，也不进入单次 600 秒评测超时；实际墙钟完成时间可能明显超过原 2–5 小时估算。
 
 单次入口仍支持 `--rounds`、`--seconds`、`--cost-budget`、可选 `--token-budget`（默认不限制）、minimal/standard 与 I0；I1/I2 留接口。agent 配置含 base_url、model、api_key_env（只填变量名）、temperature、max_tokens、美元输入/输出单价及可选 thinking。DeepSeek 思考/非思考配置沿用 T04 的保守估价，非账单；max_tokens 限制单次回复。
 
-候选错误照常反馈；SSH/GPU 预检/harness/oracle/API 等 infrastructure，及 OOM、整次评测超时等 unknown，立即停止本次运行和批次，不再反馈或调用模型，valid_for_analysis=false。排障后整次重跑，不计入模型成绩；不自动重试。搜索正常结束时，正确 dev 版本按 M=1/64 的 SOL 几何均值选 best，同分保留较早版本，额外限时评一次 hidden；无正确候选则最终 SOL 为 null。hidden 不反馈给模型。
+候选错误照常反馈；GPU 等待到期、SSH/harness/oracle/API 等 infrastructure、可用性以外的预检故障，以及 OOM/整次评测超时等 unknown，立即停止本次运行和批次，不再反馈或调用模型，valid_for_analysis=false。排障后整次重跑，不计入模型成绩；不自动重试，不实现中途恢复。搜索正常结束时，正确 dev 版本按 M=1/64 的可用 SOL 几何均值选 best，同分保留较早版本；若所有正确候选都没有可用分数，保留最早正确版本。额外限时评一次 hidden；无正确候选则最终 SOL 为 null。hidden 不反馈给模型。
+
+结束快照发现其他计算进程时，记录 measurement_contended=true，汇总 measurement_contended_count（dev+hidden）；正确性和已生成的 agent feedback 保持原样，不自动重评。研究者侧 score/sol_ratios 及原始结果中的 workload.sol_ratio 置 null、score_eligible=false，原始比例保留为 raw_sol_ratio，计时样本仍保留。结束状态无法观测时标记 null，同样不采用这些计时。统计 SOL 时只使用未受干扰的可用分数；受干扰的 hidden 可以 passed=true，但 final_sol_ratio=null。
 
 正文为空或提取不到完整候选且 finish_reason=length，记为 truncated_no_code/candidate，英文反馈为 “Your response reached the output token limit before producing code”，在剩余轮数、时间和费用预算内继续。若截断时已经有完整候选，仍正常评测。HTTP 错误、API 超时、响应结构异常或非截断的缺失回复仍按 infrastructure 停止。
 
