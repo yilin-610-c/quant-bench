@@ -181,3 +181,28 @@
 - 问题与决定：收到 [DONE] 后沿用立即返回，不额外读取尾随空行；原始字节记录限定为实际读取部分。诊断不进入 agent 上下文，不将思考文本当作候选，不扩展空正文重试规则。
 - 结果/数字：完整 CPU 回归 426 passed、42 skipped，184.44 秒；新增诊断/单次运行测试 11 passed，文档链接检查通过，日志位于 artifacts/pilot_v2/stream-diagnostics/。本机 CPU 测试限定 OMP/BLAS/MKL 为单线程，不涉及正式 H100 计时设置。
 - 下一步：完成单元测试与 CI 后合并并启动；测试证据保存 artifacts/pilot_v2/stream-diagnostics/，正式结果另用新目录。
+
+## 2026-11-05  PR #20 合并后单独重做 Pilot v2 第 3 次
+- 做了什么：诊断/日志修复 CI 通过后按授权合并 PR #20；本机与 H100 为干净 commit f06316e，同步采用不删除远端文件的 rsync。保留前两次有效结果，仅通过 --pilot-run 3 从初始对话重做第 3 次，没有连通性测试或额外整批重启。
+- 结果/数字：nohup 独立会话 PID 224385（启动器退出后确认存活）；run_id=20261104T165244-fa5ed157；日志 artifacts/pilot_v2/batch.log，结果 artifacts/pilot_v2/run3-diagnostics/，每次请求的原始 SSE 和正文保存在各 run 的 streams/；已确认第 1 轮 SSE 持续写入且包含响应 id。前两次结果 commit=8bb0019，run_id=20261104T112150-efcb7c2a、20261104T115318-d4516195。
+- 问题与决定：全局历史费用保守上界 $1.9490544，继续以 $5 为总上限；每次 8 轮/5400 秒/$1、hidden 最多 600 秒及选卡等待保持不变。原 3 次整批重启计数未清零；本次新授权只执行这一次。budget.json 逐尝试保存预留/结算。
+- 下一步：保持电脑开机、不休眠。完成后读取 summary 与原始流；若再为空正文，用响应 ID、增量计数和结束方式定位。运行中保持源码干净，结果收集时将本条并入 docs/LOG.md。
+
+## 2026-11-05  核实 Pilot v2 第三次运行完成
+- 做了什么：检查后台进程、第三次运行 summary/trajectory 和 8 次请求的流式诊断，并核对保留的前两次结果。
+- 结果/数字：第 3 次于北京时间 01:14:55 完成，8 轮，hidden 通过，SOL 0.04724119883775063，费用 $0.2308206；耗时 1328.392 秒（GPU 等待 309.436 秒）；结果 artifacts/pilot_v2/run3-diagnostics/20261104T165244-fa5ed157/summary.json。
+- 问题与决定：8 次请求全部正常结束并有正文、usage 和 response ID，无重试、无测量争用；本次未复现空正文，不能据此确定旧故障根因。前两次有效结果保留，三次最终均通过 hidden。
+- 结果/数字：含历史作废运行及连通性测试，已知累计费用 $1.393443；加两次 usage 未知尝试的保守预留，总费用界 $2.179875，低于 $5。
+- 下一步：按原计划整理一页报告、实验 tag 和报告 PR（不合并）；本条及启动记录待随报告并入 docs/LOG.md。
+
+## 2026-11-05  Pilot v2 结果汇总与报告
+- 做了什么：写一页 reports/c2_pilot_v2.md，按用户授权保留两次完成结果及单独重做的第 3 次；补入运行期间暂存的启动/完成 LOG，不修改原始 summary、监督历史或实验代码。
+- 结果/数字：第 1 次 artifacts/pilot_v2/runs-streaming/restart-3/20261104T112150-efcb7c2a/，第 2 次同根目录 20261104T115318-d4516195/；源码 8bb001963ef464bf58c7585d84be4b826a4b3223。第 3 次 artifacts/pilot_v2/run3-diagnostics/20261104T165244-fa5ed157/，源码 f06316e6e6a5caf395c2677f60c03a495bfe890e；三次本机/H100 同 commit 且干净，模型/配置/提示/评测合同相同。
+- 结果/数字：三次均 8 轮、round_limit、hidden 8/8 和两个 workload 通过，最佳轮 7/8/8，最终 SOL 8.4472%/7.9981%/4.7241%；有效轮次候选失败 runtime_error 3、build_error 1、numerical_mismatch 4，audit_flags 均空，无需人工复查有效候选。
+- 结果/数字：逐份只读回收 H100 原始评测 JSON 共 39 份到 artifacts/pilot_v2/h100/<run_id>/；核对有效运行的 27 份 dev/hidden 结果、60 样本计时、SOL 算式、best.py 与对应轮源码一致。首次连通性未进入 H100，没有远端评测目录，符合本机记录。核对摘要在 artifacts/pilot_v2/report-review/evidence.json。
+- 结果/数字：有效运行墙钟 1834.19/1328.52/1328.39 秒，GPU 等待 0/0/309.44 秒，有效时间 1834.19/1328.52/1018.96 秒；所有评测 GPU 0，measurement_contended_count 均 0。最终环境 H100 SXM 80GB、驱动 595.58.03、PyTorch 2.8.0、Triton 3.4.0、NumPy 1.26.4，计时方法由原始 result.json 核对。
+- 问题与决定：旧 20261104T121556-8038f760 的 round-1.py 和 round-2.py 有 environment_access（os.environ.setdefault 设置 TORCH_CUDA_ARCH_LIST=9.0）；前者 dev 通过且 requires_manual_review=true，后者 numerical_mismatch、review=false，均已作废。完整位置 artifacts/pilot_v2/runs-streaming/restart-3/20261104T121556-8038f760/，报告保留待人工复查项，不把无审计标记等同于安全证明。
+- 问题与决定：历史作废正式运行 4 次，GPU 预检拒绝 1、IncompleteRead 1、stop 空正文 2，均为 infrastructure；另有 1 次作废运行内候选 numerical_mismatch。两次连通性排除，首次 length 空正文仍保留当时原分类。有效运行 1 的一次 IncompleteRead 经 30 秒退避恢复，不算候选轮次失败；运行 3 的 8 次原始流均完整，无重试，不能据此确定旧故障根因。
+- 结果/数字：按配置输入 $0.3/M、输出 $1.2/M 逐尝试核算，累计已知估费 $1.393443；两次 usage 未知（旧非流式失败及有效运行 1 的重试前失败）各预留 $0.393216，保守计入 $2.179875，与 budget.json 一致。报告表中运行 1 列已知 token/费用，整次总值仍为 null，未把未知计作零。
+- 验证：报告数字逐项对照 evidence.json，三次模型/试点配置和 prompt_hashes 相同；python tools/check_repository.py 通过（35 份 Markdown），git diff --check 通过。仅报告和 LOG 变更，完整 CPU 回归交由 PR CI 执行。
+- 下一步：完成文档/数据核验后开以 main 为 base 的报告 PR，等待 CI 通过，打 exp/c2-pilot-v2 标签；报告 PR 留给用户审阅、不合并。本次未调用模型 API、未重新运行 GPU 评测。
