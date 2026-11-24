@@ -160,3 +160,18 @@
 - 原因：两次空正文均有 stop 和有效 usage、输出全为思考；聚合日志不能区分 [DONE]、EOF 或最终块后的连接异常。逐行保留解析前收到的字节及 IncompleteRead.partial，错误发生时也留证；收到 [DONE] 后不额外读流，保持既有传输行为。
 - 本次授权：保留已完成且有效的第 1/2 次（20261104T112150-efcb7c2a、20261104T115318-d4516195），仅用 --pilot-run 3 重新开始独立第 3 次；不接续第 3 轮，不把已用完的 3 次整批重启额度清零，不增加自动整批重启。原三次配置、模型、提示词、8 轮/5400 秒/$1、hidden 及 GPU 等待规则不变，分别披露两代 commit。
 - 费用：所有历史记录已知估费 $1.1626224，两次未知请求各按 $0.393216 预留，起始保守上界 $1.9490544；本次每次发送前仍检查总预算 $5，并将预留/结算持久化到 budget.json。无额外连通性测试，CI 通过并合并后同步相同干净 commit，再 nohup 启动这一次。
+
+## 2026-11-24  研究定位调整（用户批准）
+- 决定：H1"任务来自量化算法规格"仍是核心方向，暂缓变体题和 Agent 行为研究，包括 I1/I2 档位对照；H2 降低为按特征打标签的测试，不承诺自动根因诊断；H3 改为辅助的正确性方法研究；H4 生命周期与资源评价保留。C1、C2 按两道独立题处理。
+- 原因：调研表明"规格驱动、覆盖量化表示的生成与消费"是已有 benchmark 的空白；自由融合后只看输出无法唯一定位根因；变体题需要单独的 baseline，并且会混入难度差异。依据见 [决策说明](research/decision_notes.md) §1、§3。
+- 范围：PLAN 已更新为 v1.1。C1/C2 合同、2-ULP、checker、hidden 集和历史成绩都不变。
+
+## 2026-11-24  FP8 列为下一题优先调研候选（用户批准）
+- 决定：FP8 细粒度量化（DeepSeek-V3 式）作为下一道题的优先调研候选，先做只读来源核查和候选题卡。
+- 范围：**只批准"调研候选"这一身份**；数学合同、任务粒度和实现都没有批准，题卡获批之前不启动 T07。
+
+## 2026-11-24  T06 OpenAI API adapter（实现完成）
+- 决定：为 agent 系统添加 OpenAI 官方 API 支持，使用 GPT-6 Luna / `reasoning_effort: medium`；与 DeepSeek 的题面、prompt、反馈档位、搜索策略和判定口径完全一致，只有模型和 API 参数不同。
+- 实现：provider 分支（deepseek 保留 `temperature`/`max_tokens`/`thinking`，openai 使用 `max_completion_tokens`/`reasoning_effort`、省略 temperature）；OpenAI 推理模型不暴露推理文本时 `reasoning_content=None`；DeepSeek 请求体逐字节一致（回归测试验证）。
+- 配置：`configs/agents/openai_gpt6_luna.json`（gpt-6-luna，reasoning_effort=medium，$0.10/$0.50 每百万 token，核对日期 2026-11-24）；估算 Pilot v2 成本约 $0.09–0.11/次。
+- 范围：Step 1（mock 实现）完成；smoke 测试和正式运行需用户分别授权。
