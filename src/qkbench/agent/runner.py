@@ -125,8 +125,10 @@ def run(model, evaluator_factory, config, task='c2', *, output='results/agent_ru
                 wait_before = gpu_wait()
                 category, verdict, stage = None, None, 'model'
                 try:
-                    limit = config['max_tokens'] if token_budget is None else min(
-                        config['max_tokens'], token_budget-prompt_tokens-completion_tokens)
+                    # Support both max_tokens (DeepSeek) and max_completion_tokens (OpenAI)
+                    max_output = config.get('max_completion_tokens', config.get('max_tokens'))
+                    limit = max_output if token_budget is None else min(
+                        max_output, token_budget-prompt_tokens-completion_tokens)
                     response = model(messages, remaining, limit)
                     row['response_received'] = True
                     row['reasoning_content'] = getattr(model, 'reasoning_content', None)
