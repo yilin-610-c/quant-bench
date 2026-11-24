@@ -206,3 +206,10 @@
 - 结果/数字：按配置输入 $0.3/M、输出 $1.2/M 逐尝试核算，累计已知估费 $1.393443；两次 usage 未知（旧非流式失败及有效运行 1 的重试前失败）各预留 $0.393216，保守计入 $2.179875，与 budget.json 一致。报告表中运行 1 列已知 token/费用，整次总值仍为 null，未把未知计作零。
 - 验证：报告数字逐项对照 evidence.json，三次模型/试点配置和 prompt_hashes 相同；python tools/check_repository.py 通过（35 份 Markdown），git diff --check 通过。仅报告和 LOG 变更，完整 CPU 回归交由 PR CI 执行。
 - 下一步：完成文档/数据核验后开以 main 为 base 的报告 PR，等待 CI 通过，打 exp/c2-pilot-v2 标签；报告 PR 留给用户审阅、不合并。本次未调用模型 API、未重新运行 GPU 评测。
+
+## 2026-11-24  T06 第二个 Agent (OpenAI)
+- 做了什么：增加 OpenAI API 支持（GPT-6 Luna），provider 分支（DeepSeek temperature/max_tokens/thinking，OpenAI max_completion_tokens/reasoning_effort），修复 runner.py max_completion_tokens 兼容，1 轮 smoke test。
+- 结果/数字：本地 CI 全通过（pytest 38、C2 baseline 25/25、repo check pass），smoke test 1 轮 dev 8/8 passed、SOL 7.02%、2.5k/3.4k tokens、$0.002，H100 #2 无抢占。
+- 文件路径：PR #22（6 个文件，commit 721bf56），回归测试（commit 80f0cf1），smoke 结果 `results/agent_runs/smoke_gpt6_luna_20261124_185506/`。
+- 问题与决定：DeepSeek 请求体逐字节一致（回归测试），OpenAI reasoning_content=None（模型不暴露推理文本），GitHub Actions 配额耗尽改用本地 CI（AGENTS.md §8），.bashrc 旧 key 已清理。
+- 下一步：GPT-6 Luna 正式 Pilot（3×8 轮，单次 $0.30 / 总 $1.00），与 DeepSeek Pilot v2 协议一致；FP8 题卡待验证 ml_dtypes、baseline 和数学附录。
