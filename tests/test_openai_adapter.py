@@ -276,3 +276,30 @@ def test_deepseek_request_body_exact_regression():
     assert bodies[0] == expected_body_with_thinking, \
         f"DeepSeek request body with thinking changed! Got: {json.dumps(bodies[0], sort_keys=True)}"
 
+
+def test_runner_handles_max_completion_tokens():
+    """Agent runner should handle both max_tokens and max_completion_tokens."""
+    from qkbench.agent.runner import run
+    from qkbench.agent.model import FakeModel
+    import tempfile
+
+    # Test OpenAI config (max_completion_tokens)
+    openai_config = OPENAI_CONFIG.copy()
+    fake_model = FakeModel(['```python\ndef prepare(w,s):pass\ndef run(c,i,o):pass\ndef release(c):pass\n```'])
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        # Should not raise KeyError
+        try:
+            directory, summary = run(fake_model, lambda d: None, openai_config, output=tmpdir, rounds=1)
+            assert 'run_id' in summary  # Basic sanity check
+        except KeyError as e:
+            pytest.fail(f"Runner raised KeyError with OpenAI config: {e}")
+
+    # Test DeepSeek config (max_tokens) - backward compat
+    deepseek_config = DEEPSEEK_CONFIG.copy()
+    fake_model2 = FakeModel(['```python\ndef prepare(w,s):pass\ndef run(c,i,o):pass\ndef release(c):pass\n```'])
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        directory, summary = run(fake_model2, lambda d: None, deepseek_config, output=tmpdir, rounds=1)
+        assert 'run_id' in summary
+
