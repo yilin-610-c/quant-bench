@@ -13,8 +13,9 @@ from urllib.parse import urlsplit
 from typing import NamedTuple
 
 
-FIELDS = ('base_url', 'model', 'api_key_env', 'temperature', 'max_tokens',
-          'input_price_per_million', 'output_price_per_million')
+FIELDS = ('base_url', 'model', 'api_key_env', 'input_price_per_million', 'output_price_per_million')
+REQUIRED_PER_PROVIDER = {'deepseek': ('temperature', 'max_tokens'), 'openai': ('max_completion_tokens',)}
+OPTIONAL_FIELDS = ('provider', 'temperature', 'max_tokens', 'max_completion_tokens', 'reasoning_effort')
 
 
 class ModelError(RuntimeError):
@@ -63,18 +64,38 @@ class ModelReply(NamedTuple):
 
 def load_config(path):
     config = json.loads(path.read_text())
-    if set(config)-{'thinking'} != set(FIELDS):
-        raise ValueError('Configuration requires: ' + ', '.join(FIELDS) + '; optional: thinking')
+    present = set(config) - {'thinking', '_price_verification_date', '_price_source', '_notes', 'cached_input_price_per_million'}
+    if present - set(FIELDS) - set(OPTIONAL_FIELDS):
+        raise ValueError('Unknown fields: ' + ', '.join(present - set(FIELDS) - set(OPTIONAL_FIELDS)))
+    if not present >= set(FIELDS):
+        raise ValueError('Configuration requires: ' + ', '.join(FIELDS))
     if 'thinking' in config and config['thinking'] not in ('enabled','disabled'):
         raise ValueError('thinking must be enabled or disabled')
+    if 'provider' in config and config['provider'] not in ('deepseek', 'openai'):
+        raise ValueError('provider must be deepseek or openai')
+    if 'reasoning_effort' in config and config['reasoning_effort'] not in ('none','low','medium','high','xhigh','max'):
+        raise ValueError('reasoning_effort must be none, low, medium, high, xhigh, or max')
     url = urlsplit(config['base_url'])
     if url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise ValueError('base_url must be HTTPS without embedded credentials/query')
     if (not isinstance(config['model'], str) or not config['model']
-            or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', config['api_key_env'])
-            or type(config['max_tokens']) is not int or config['max_tokens'] <= 0):
-        raise ValueError('Invalid model, API key environment name or max_tokens')
-    for key in ('temperature', 'input_price_per_million', 'output_price_per_million'):
+            or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', config['api_key_env'])):
+        raise ValueError('Invalid model or API key environment name')
+    # OpenAI reasoning models: temperature must be null, need max_completion_tokens
+    provider = config.get('provider', 'deepseek')
+    if provider == 'openai':
+        if config.get('temperature') is not None:
+            raise ValueError('OpenAI reasoning models do not support temperature (must be null)')
+        if 'max_completion_tokens' not in config:
+            raise ValueError('OpenAI models require max_completion_tokens')
+        if type(config['max_completion_tokens']) is not int or config['max_completion_tokens'] <= 0:
+            raise ValueError('max_completion_tokens must be a positive integer')
+    else:  # DeepSeek and other providers
+        if type(config.get('max_tokens')) is not int or config.get('max_tokens', 0) <= 0:
+            raise ValueError('max_tokens must be a positive integer')
+        if not isinstance(config.get('temperature'), (int, float)) or not math.isfinite(config['temperature']) or config['temperature'] < 0:
+            raise ValueError('temperature must be a finite nonnegative number')
+    for key in ('input_price_per_million', 'output_price_per_million'):
         if not isinstance(config[key], (int, float)) or not math.isfinite(config[key]) or config[key] < 0:
             raise ValueError(f'{key} must be a finite nonnegative number')
     return config
@@ -153,7 +174,9 @@ class ChatModel:
                     parts.append(value)
                     if value:
                         diagnostics[field+'_delta_count'] += 1
-                state[field] = parts
+                # Only set state[field] if we've seen any deltas for this field
+                if parts:
+                    state[field] = parts
             if choice.get('finish_reason') is not None:
                 if not isinstance(choice['finish_reason'], str) or not choice['finish_reason']:
                     raise ModelError('Chat Completions stream has no valid finish_reason')
@@ -164,12 +187,25 @@ class ChatModel:
 
     def __call__(self, messages, timeout, max_tokens):
         c = self.config
+        provider = c.get('provider', 'deepseek')
         key = os.environ[c['api_key_env']]
-        body = {k: c[k] for k in ('model', 'temperature')}
-        body.update(messages=messages, max_tokens=max_tokens, stream=True,
-                    stream_options={'include_usage': True})
-        if 'thinking' in c:
-            body['thinking'] = {'type':c['thinking']}
+        body = {'model': c['model'], 'messages': messages, 'stream': True,
+                'stream_options': {'include_usage': True}}
+
+        # Provider-specific request body construction
+        if provider == 'openai':
+            # OpenAI reasoning models (GPT-6 Luna, o1, o3-mini)
+            body['max_completion_tokens'] = c.get('max_completion_tokens', max_tokens)
+            if 'reasoning_effort' in c:
+                body['reasoning_effort'] = c['reasoning_effort']
+            # temperature must be omitted (not null) for OpenAI reasoning models
+        else:
+            # DeepSeek and other providers
+            body['temperature'] = c['temperature']
+            body['max_tokens'] = max_tokens
+            if 'thinking' in c:
+                body['thinking'] = {'type': c['thinking']}
+
         request = Request(c['base_url'].rstrip('/')+'/chat/completions',
                           data=json.dumps(body).encode(), headers={
                               'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
@@ -241,22 +277,27 @@ class ChatModel:
                 delay = 0  # Retry backoff is part of the existing run time limit.
             usage = state.get('usage')
             for field in ('content', 'reasoning_content'):
-                state[field] = ''.join(state.get(field, []))
+                if field in state:  # Only join if the field was present in the stream
+                    state[field] = ''.join(state[field])
+                else:
+                    state[field] = '' if field == 'content' else None
             cost = usage_cost(usage, c)
             attempt = dict(attempt=number, started_at=started_at, status='failed' if error else 'complete', error=error,
                            usage=usage, estimated_cost=cost, elapsed_seconds=self.clock()-tick,
                            retry_delay_seconds=delay, finish_reason=state.get('finish_reason'),
                            model=state.get('model'), system_fingerprint=state.get('system_fingerprint'),
                            stream_diagnostics=diagnostics,
-                           content_characters=len(state.get('content', '')),
-                           reasoning_characters=len(state.get('reasoning_content', '')))
+                           content_characters=len(state.get('content') or ''),
+                           reasoning_characters=len(state.get('reasoning_content') or ''))
             self.attempts.append(attempt)
             if self.attempt_logger:
                 self.attempt_logger(attempt)
             if self.budget:
                 self.budget.settle(cost)
             if not error:
-                self.reasoning_content = state.get('reasoning_content', '')
+                # Only set reasoning_content if the stream actually provided it
+                if 'reasoning_content' in state:
+                    self.reasoning_content = state['reasoning_content']
                 return ModelReply(state.get('content', ''), usage, state.get('finish_reason'),
                                   state.get('model'), state.get('system_fingerprint'))
             print(f'API attempt {number}/3 failed: {error}; retry in {delay}s' if delay else
