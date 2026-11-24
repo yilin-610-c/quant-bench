@@ -1,0 +1,15 @@
+{
+  "base_url": "https://api.openai.com/v1",
+  "model": "gpt-6-luna",
+  "api_key_env": "OPENAI_API_KEY",
+  "provider": "openai",
+  "temperature": null,
+  "max_completion_tokens": 16000,
+  "reasoning_effort": "medium",
+  "input_price_per_million": 0.10,
+  "output_price_per_million": 0.50,
+  "cached_input_price_per_million": 0.01,
+  "_price_verification_date": "2026-11-24",
+  "_price_source": "https://codersera.com/blog/gpt-6-luna-complete-guide-2026/",
+  "_notes": "GPT-6 Luna reasoning model. Does not support temperature (must be omitted). Uses max_completion_tokens instead of max_tokens. Reasoning tokens are included in completion_tokens and billed at output rate."
+}

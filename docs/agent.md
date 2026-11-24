@@ -2,7 +2,27 @@
 
 固定单对话、每轮一个候选。模型仅收到英文 system、完整题面、自身回复和 harness dev feedback；无文件工具，工作目录是临时目录，results/答案缓存只供研究者。取最后一个含 prepare/run/release 的完整 Python 块，多块仅记 format_note；提取失败和截断原因以英文反馈。
 
-本机 CPU／假模型调试，`/tmp/replies.json` 为回复字符串数组：
+## 模型支持
+
+当前支持两个 provider：
+- **DeepSeek**（Pilot v2 默认）：Chat Completions 兼容 API，支持 `thinking` 字段控制推理内容暴露
+- **OpenAI**（2026-11-24 新增）：官方 Chat Completions API，支持 GPT-6 Luna / o1 / o3-mini 等推理模型
+
+### 参数差异
+
+| 参数 | DeepSeek | OpenAI（推理模型） | 说明 |
+|------|----------|-------------------|------|
+| **temperature** | 必需 | 不支持（必须为 null） | OpenAI 推理模型通过 reasoning_effort 控制质量 |
+| **max_tokens** | 使用 | - | DeepSeek 用此字段限制输出 |
+| **max_completion_tokens** | - | 使用 | OpenAI 用此字段（含推理+可见内容） |
+| **thinking** | 可选 `enabled`/`disabled` | - | DeepSeek 专有，控制是否返回推理文本 |
+| **reasoning_effort** | - | 可选 `none`/`low`/`medium`/`high`/`xhigh`/`max` | OpenAI 专有，控制推理强度 |
+| **reasoning_content** | 有（thinking=enabled 时） | 无（不暴露推理文本） | OpenAI 推理模型不返回推理过程文本 |
+| **reasoning_tokens** | 计入 completion_tokens | 计入 completion_tokens | 两者都按输出单价计费 |
+
+配置文件格式见 `configs/agents/example.json`（DeepSeek）和 `configs/agents/openai_gpt6_luna.json`（OpenAI）。
+
+## 本机调试
 ```bash
 QKBENCH_PY=~/miniconda3/envs/quantdec-vllm-sm89/bin/python
 CUDA_VISIBLE_DEVICES='' PYTHONPATH=src "$QKBENCH_PY" -m qkbench.agent --config configs/agents/example.json --fake-responses /tmp/replies.json --backend local --rounds 2
