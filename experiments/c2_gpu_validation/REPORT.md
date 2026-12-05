@@ -50,10 +50,10 @@ Split-K 把 K 分段，让多个线程块并行工作，确实能用于提高小
 
 | 证据文件 | 关键指令及含义 |
 |---|---|
-| [共用 dot 的 SASS](runs/replay/compiled/dot_5f0c6025cc9c.sass)，2303 行 | `IMMA.16832.S8.S8.SAT`，实际整数 Tensor Core 点积 |
-| [INT32 finish 的 SASS](runs/replay/compiled/finish_67ea328b2f01.sass)，448 行 | `IADD3` 先合并整数部分和，再做双精度缩放 |
-| [FP32 split finish 的 PTX](runs/replay/compiled/finish_split_float_2c034db1acab.ptx)；[SASS](runs/replay/compiled/finish_split_float_2c034db1acab.sass)，464–466 行 | `cvt.rn.f32.s32` / `add.rn.f32`，机器码对应 `I2FP.F32.S32` / `FADD` |
-| [FP32 epilogue GEMV 的 SASS](runs/replay/compiled/gemv_c20e11bb5a94.sass)，2398–2400 行 | 整数归约后转换，再用两条 `FMUL` 缩放 |
+| `runs/replay/compiled/dot_5f0c6025cc9c.sass`，2303 行 | `IMMA.16832.S8.S8.SAT`，实际整数 Tensor Core 点积 |
+| `runs/replay/compiled/finish_67ea328b2f01.sass`，448 行 | `IADD3` 先合并整数部分和，再做双精度缩放 |
+| `runs/replay/compiled/finish_split_float_2c034db1acab.ptx`；`runs/replay/compiled/finish_split_float_2c034db1acab.sass`，464–466 行 | `cvt.rn.f32.s32` / `add.rn.f32`，机器码对应 `I2FP.F32.S32` / `FADD` |
+| `runs/replay/compiled/gemv_c20e11bb5a94.sass`，2398–2400 行 | 整数归约后转换，再用两条 `FMUL` 缩放 |
 
 ## 3. 有条件的性能比较
 
@@ -85,10 +85,10 @@ Split-K 把 K 分段，让多个线程块并行工作，确实能用于提高小
 
 两次单卡 GPU 会话合计 **119.84 秒**，包含预检、编译、检查和保存时间，低于 30 分钟上限；结束后设备空闲。没有调用付费 Agent、重跑 Pilot、修改正式 contract/checker/验收/Agent 协议，或覆盖 CPU 与历史结果。所有新文件仅位于本实验目录。
 
-- [GPU 数值记录](runs/replay/result.json)：29 组×4 路径、全部指标、配置、编译文件映射；同目录 NPZ 保存输入、reference/oracle、GPU/CPU 输出和部分和。
-- [性能记录](runs/performance/result.json)：12 组计时、792 次输出检查、逐次样本与设备状态；同目录 NPZ 保存全部输出；[性能输入清单](runs/perf_inputs/manifest.json)及 NPZ 保存固定输入与参考。
-- [CPU 离线复核汇总](runs/verified_summary.json)：116 项数值检查、792 项性能输出检查重算，另验证整数部分和；[设备释放记录](runs/device_released.json)。
-- [实现及先验计划](README.md)、[变体](paths.py)、[独立输入/源码清单](runs/inputs/manifest.json)。原始产物 gitignore，需要与源码一并保留。
+- `runs/replay/result.json`：29 组×4 路径、全部指标、配置、编译文件映射；同目录 NPZ 保存输入、reference/oracle、GPU/CPU 输出和部分和。
+- `runs/performance/result.json`：12 组计时、792 次输出检查、逐次样本与设备状态；同目录 NPZ 保存全部输出；`runs/perf_inputs/manifest.json`及 NPZ 保存固定输入与参考。
+- `runs/verified_summary.json`：116 项数值检查、792 项性能输出检查重算，另验证整数部分和；`runs/device_released.json`。
+- [实现及先验计划](README.md)、[变体](paths.py)、`runs/inputs/manifest.json`。原始产物 gitignore，需要与源码一并保留。
 
 离线复核命令（仓库根目录、仅 CPU）：
 

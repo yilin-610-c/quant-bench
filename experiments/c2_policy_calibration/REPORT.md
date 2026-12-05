@@ -54,7 +54,7 @@ group/zero 见证复用已有 C1 fixture，在权重为零处加入 X=127，使 
 
 历史 GPU 输出六档均通过唯一的 1 个 case；未参与保留验证。四档 ULP 的 case 结果完全相同，因为没有一个 case 的最大误差落在 3–16 ULP 区间；这并不说明这些阈值普遍等价。六档策略下全套通过的都是 exact、fp64、fp32_epilogue、reciprocal_scale，**没有已知错误实现因此变为全套通过**。错误实现通过某个 case 也不都算漏检：例如只有一个 group 时，错误索引可能尚未触发；下面只把已证明应产生不同输出、却被比较规则接受的见证计作明确漏检。
 
-输入家族揭示了总表隐藏的信息：两个随机 case 中 fp32_epilogue 最大 1 ULP；split2 仅在两种抵消 case 失败；reciprocal_quotient 仅在密集边界失败；round_away 只在两个 rounding 见证失败。跨两区 84 个元素，fp32_epilogue 为 76 个 0 ULP、8 个 1 ULP；split2 为 80 个 0 ULP、2 个 1024 ULP、2 个更大误差。完整逐 case 直方图、p50/p90/p99、最大绝对/非零参考相对误差和失败元素位置见 [开发分析](runs/cpu_v1/dev/analysis.json)、[验证分析](runs/cpu_v1/validation/analysis.json)；[按输入类型汇总](runs/cpu_v1/family_summary.json) 和 [可筛选 CSV](runs/cpu_v1/case_matrix.csv) 可直接核查。
+输入家族揭示了总表隐藏的信息：两个随机 case 中 fp32_epilogue 最大 1 ULP；split2 仅在两种抵消 case 失败；reciprocal_quotient 仅在密集边界失败；round_away 只在两个 rounding 见证失败。跨两区 84 个元素，fp32_epilogue 为 76 个 0 ULP、8 个 1 ULP；split2 为 80 个 0 ULP、2 个 1024 ULP、2 个更大误差。完整逐 case 直方图、p50/p90/p99、最大绝对/非零参考相对误差和失败元素位置见 `runs/cpu_v1/dev/analysis.json`、`runs/cpu_v1/validation/analysis.json`；`runs/cpu_v1/family_summary.json` 和 `runs/cpu_v1/case_matrix.csv` 可直接核查。
 
 ## 4. 拒绝与接受案例：如何解释
 
@@ -100,7 +100,7 @@ group/zero 见证复用已有 C1 fixture，在权重为零处加入 X=127，使 
 | [checker](../../src/qkbench/harness/check.py)，5、22 行 | 当前结构/有限值检查及有序 ULP；不验证模型质量 |
 | [fixtures](../../src/qkbench/tasks/c1c2/fixtures.py)，55、69、79、89 行 | 复用见证及边界构造；本轮没有改正式 fixture/hidden |
 | [历史差异报告](../../reports/archive/numerical_differences.md)、[原 fixture](../../tests/fixtures/h100_c2_row2.json) | 已保存的一行 GPU 输出；不能推出其他输入同样安全 |
-| [开发 manifest](runs/cpu_v1/dev/manifest.json)、[验证 manifest](runs/cpu_v1/validation/manifest.json) | 输入种子、源码版本、内部差异计数和完整 NPZ 定位；不是全域正确证明 |
-| [离线复算审计](runs/cpu_v1/replay_audit.json) | 291 项比较一致、两区源码一致；不代表 GPU 已重放 |
+| `runs/cpu_v1/dev/manifest.json`、`runs/cpu_v1/validation/manifest.json` | 输入种子、源码版本、内部差异计数和完整 NPZ 定位；不是全域正确证明 |
+| `runs/cpu_v1/replay_audit.json` | 291 项比较一致、两区源码一致；不代表 GPU 已重放 |
 
 复现命令和先验推导见 [README](README.md)。原始数据在 `runs/cpu_v1/`，有意 gitignore，需与源码一并转交以便离线复算；不是历史结果的替换。执行 `summarize.py runs/cpu_v1`（以本目录路径为基准，并设置 README 中的 PYTHONPATH）可重建 CSV 与输入类型汇总。新增测试覆盖输出扰动、结构失败、零值、公式边界和手算反例，与原 `tests/test_math.py` 合计 63 项通过。除本实验目录外，没有新增或修改文件；本轮日志收在这里，以遵守用户的独立产物范围。
