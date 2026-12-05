@@ -213,3 +213,26 @@
 - 文件路径：PR #22（6 个文件，commit 721bf56），回归测试（commit 80f0cf1），smoke 结果 `results/agent_runs/smoke_gpt6_luna_20261124_185506/`。
 - 问题与决定：DeepSeek 请求体逐字节一致（回归测试），OpenAI reasoning_content=None（模型不暴露推理文本），GitHub Actions 配额耗尽改用本地 CI（AGENTS.md §8），.bashrc 旧 key 已清理。
 - 下一步：GPT-6 Luna 正式 Pilot（3×8 轮，单次 $0.30 / 总 $1.00），与 DeepSeek Pilot v2 协议一致；FP8 题卡待验证 ml_dtypes、baseline 和数学附录。
+
+## 2026-12-05  GPT-6 Luna Pilot 启动预检与监督入口确认
+- 做了什么：核对 pilot_id=gpt6_luna_pilot，3 次×8 轮×5400 秒，单次软上限 $0.30、总预算 $1.00；API key 已设置，仅检查存在性，未调用 API。
+- 做了什么：保留原工作区未提交内容；从最新 main=30f9099 建立独立副本及 chore/gpt6-luna-pilot-launch 分支，仅提交已批准配置；按 hpc.md 用不删除结果的 rsync 同步 H100。
+- 结果/数字：执行副本与 H100 均为干净 commit 3e8e02e；空闲卡 0、1、3–7。证据 artifacts/gpt6_luna_pilot/preflight/provenance.json；元数据 artifacts/gpt6_luna_pilot/batch-launch.json，started_at/PID/first_run_id 均为 null，尚未启动、未产生 batch.log。
+- 问题与决定：实际 CLI 为 qkbench.agent；现有监督入口仅接受 DeepSeek Pilot v2 且固定总预算 $5，普通批次无总预算保护。遵守本次“不得改代码”，已请求允许最小监督适配，未启动无预算保护的批次。
+- 结果/数字：完整 pytest 440 passed、42 skipped（420.16 秒），CPU baseline C2 dev 25/25；本机 Linux/WSL2、Python 3.11.15、torch 2.13.0、numpy 2.3.5、pytest 9.1.1，证据 artifacts/gpt6_luna_pilot/preflight/。文档检查失败：main 的 docs/DECISIONS.md 引用未跟踪的 research/decision_notes.md；未改动该研究草稿，未运行 GitHub Actions。
+- 下一步：确认监督入口适配后继续验证并启动；启动后记录实际 PID、首个 run_id，完成后再收集结果。
+
+## 2026-12-05  按新授权启动 GPT-6 Luna 后台 Pilot
+- 做了什么：监督器读取配置中的 pilot_id、budget_usd，CLI 接受 Luna；用户明确允许不启用总预算拦截，配置记录 $1、单次 $0.30 软上限，既有重启次数、基础设施处理及评测协议不变。
+- 做了什么：执行副本与 H100 同为干净 commit 015160d；2026-12-05 19:47:34 +08:00 用 nohup 独立会话启动 gpt6_luna_pilot，3×8 轮、每次 5400 秒，C2/standard/I0/H100/hidden once。
+- 结果/数字：PID 503128，首个 run_id=20261205T114737-74757b38；父启动器退出后确认进程存活且非僵尸，首个 run_id 已写入 batch.log。元数据 artifacts/gpt6_luna_pilot/batch-launch.json；日志 artifacts/gpt6_luna_pilot/batch.log；结果及监督状态 artifacts/gpt6_luna_pilot/runs/。
+- 结果/数字：针对性回归 41 passed；最新提交完整 pytest 451 passed、42 skipped（253.71 秒），CPU baseline 25/25，证据 artifacts/gpt6_luna_pilot/validation/；文档链接检查仍有 main 既有的 research/decision_notes.md 缺失问题。GitHub Actions push/PR 尚在运行，未标记通过。
+- 问题与决定：保持主工作区已有修改；运行来自 artifacts/gpt6_luna_pilot/checkout 的 chore/gpt6-luna-pilot-launch 分支，运行中不修改其已跟踪文件；[PR #23](https://github.com/yilin-610-c/quant-bench/pull/23) 保留草稿、不合并。
+- 下一步：保持本机开机且不休眠，让既有监督器继续运行；完成后再收集 summary、H100 原始评测与费用，不等待本次批次完成。
+
+## 2026-12-05  GPT-6 Luna Pilot 完成（三次有效运行）
+- 做了什么：三次运行全部完成，耗时约 16 分钟（每次 327–350 秒）；回收 H100 原始评测 JSON 到 artifacts/gpt6_luna_pilot/h100/<run_id>/，逐项复核 summary 与原始 workload SOL 一致。
+- 结果/数字：三次均 valid_for_analysis=true、formal=true，hidden 8/8、两个 workload 通过；最终 SOL 9.0667% / 7.0645% / 10.4457%，合计费用 $0.0553（单次 $0.015–0.024），无计时干扰、无 GPU 等待；24 个 dev 轮次中仅 1 次 build_error。
+- 文件路径：报告 reports/c2_pilot_gpt6_luna.md；结果 artifacts/gpt6_luna_pilot/runs/restart-1/<run_id>/，启动元数据同目录 batch-launch.json，监督状态 runs/supervision.json（status=complete，总预算未强制，符合用户授权）。
+- 问题与决定：与 DeepSeek Pilot v2（同协议，commit 8bb0019/f06316e）相比，Luna 以约 1/14 费用、1/4 墙钟取得相当或略高 SOL；两侧各 3 次、单一任务，不能据此宣称模型一般能力。按用户授权未启用总预算拦截。
+- 下一步：报告与 LOG 开 PR（docs/gpt6-luna-report），合并后打 exp/gpt6-luna-pilot 标签；PR #23（监督入口适配）等 main 修复失效链接后重跑 CI。
