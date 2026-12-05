@@ -175,3 +175,8 @@
 - 实现：provider 分支（deepseek 保留 `temperature`/`max_tokens`/`thinking`，openai 使用 `max_completion_tokens`/`reasoning_effort`、省略 temperature）；OpenAI 推理模型不暴露推理文本时 `reasoning_content=None`；DeepSeek 请求体逐字节一致（回归测试验证）。
 - 配置：`configs/agents/openai_gpt6_luna.json`（gpt-6-luna，reasoning_effort=medium，$0.10/$0.50 每百万 token，核对日期 2026-11-24）；估算 Pilot v2 成本约 $0.09–0.11/次。
 - 范围：Step 1（mock 实现）完成；smoke 测试和正式运行需用户分别授权。
+
+## 2026-12-05  FP8 题方向（用户批准，规则未定）
+- 决定：FP8 新题首版方向定为——BF16 输入；每行每 128 元素一组；输出 E4M3FN 编码（uint8）+ FP32 scales；scale 取 2 的幂；只测量化器。
+- 未决定（阻塞题卡）：scale 的具体公式（候选 2^(⌈log2 amax⌉−8) 与 2^⌈log2(amax/448)⌉，amax=400 时结果不同）；全零/极小值处理；合法域；ml_dtypes 的 RNE 行为与检查方式。DeepGEMM `main` 的只读核对（2026-12-05）确认其写法为后者，尚未固定 commit。
+- 范围：方向已批准，数学合同与实现未批准；规则核对完成前不启动 T07。见 [题卡草案 §B](design/fp8_quant_task_card_draft.md)。

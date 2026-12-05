@@ -1,124 +1,97 @@
-# FP8 激活量化题卡（候选草案）
+# FP8 激活量化题卡（草案 v2）
 
-**状态**：DRAFT（待用户批准）　**日期**：2026-11-24　**依据**：[D 调研](../research/survey_2026-11/D_fp8.md)
+**状态**：草案 v2（2026-12-05）。**§A 已由用户批准**；**§B 未批准**，题卡获批前必须核对完。
+**依据**：[D 调研](../research/survey_2026-11/D_fp8.md)；DeepGEMM 源码只读核对见 §B.1（2026-12-05，`main` 分支，未固定 commit）。
 
-## 1. 来源与边界
+## A. 已批准的任务方向
 
-- **论文**：DeepSeek-V3 (arXiv:2412.19437v2) §3.3 Training Infrastructure。明确写道："we calculate the maximum absolute value online ... Based on it, we derive the scaling factor"，"block scaling with a granularity of 1×128 for activations and 128×128 for weights"，"integral power of 2" for part of the scales，以及 K=4096 时的 ~2% 相对误差。
-- **参考实现**：vLLM Triton `per_token_group_quant_fp8`（若它用 fp32 scale；[commit a3c83ff](https://github.com/vllm-project/vllm/commit/a3c83ff2fd050bc6392260d6e84ee1150f238f26) 2026-11-24搜索所得，未固定核对）；ml_dtypes.float8_e4m3fn 作为 NumPy 层面的参考转换。
-- **被测部分**：**只测激活量化器**（BF16/FP32 → e4m3 codes + fp32 scales），不测 GEMM。省略了权重量化、GEMM kernel、模型质量评测、离线校准。
-- **差别**：真实系统中 scale 可能是 2 的幂（UE8M0），也可能是 fp32 的 `amax/448`；本题卡**先按 2 的幂模式设计（路 1，最简单）**，这样 `x/s` 在 fp32 里精确，codes 可以逐位比较。
+- **输入**：BF16，形状 (M, K)。
+- **分组**：每行按 **128 个元素**一组；尾部不足 128 单独成组。
+- **输出**：E4M3FN 编码（uint8，每元素一个字节）+ FP32 scales（每个 (行, 组) 一个）。
+- **scale**：取 **2 的幂**。
+- **范围**：首版**只测量化器**，不测 GEMM、权重量化、端到端质量。
 
-**已有 benchmark 覆盖**：TritonBench `fp8_fused_quant_gemm_rowwise` 包含激活量化，但只考 per-row（整行共享一个 scale），没有考细粒度 per-token-group；而且它**不检查 codes 或 scales**，只检查 GEMM 输出（rtol=5e-2）。**本题填补"生成量化表示"的空白（和 [A §8](../research/survey_2026-11/A_benchmarks.md) 一致）。**
+## B. 待核对（阻塞题卡批准）
 
-## 2. 接口与合法域
+### B.1 scale 公式
 
-- **输入**：X ∈ ℝ^(M×K)，dtype 为 BF16 或 FP32（待定，BF16 更接近真实）。
+两条候选规则都会产生合法的 2 的幂 scale，但编码不同，必须对照**固定版本的生产实现**二选一：
+
+- **规则 A**（本草案 v1 的写法）：`s = 2^(⌈log₂(amax)⌉ − 8)`
+- **规则 B**（DeepGEMM 的写法）：`s = 2^⌈log₂(amax_clamped / 448)⌉`
+
+**反例（amax = 400）**：规则 A 给出 `2^(9−8) = 2`；规则 B 给出 `2^⌈log₂(400/448)⌉ = 2^0 = 1`。两者相差一倍。
+
+**已核对（2026-12-05，DeepGEMM `main`）**：`per_token_cast_to_fp8` 的实际顺序是
+`x_amax = |x|.float().amax(dim=group)` → `.clamp(1e-4)` → `sf = x_amax/448` → `sf = ceil_to_ue8m0(sf)` → `x * (1/sf)`，
+即**规则 B**。`ceil_to_ue8m0` 按指数位加一实现真正的向上取整，指数钳制在 `[1, 254]`。
+
+**待办**：固定 commit 后重读一次源码，把规则 B（或最终选定的规则）写进合同。
+
+### B.2 全零与极小值处理
+
+两条候选，输出不同，必须二选一并与合法域（B.3）一致：
+
+- **生产路径**（DeepGEMM）：amax 下限 clamp 到 `1e-4`，scale 为 `2^-22 ≈ 2.384e-7`，编码全 0；反量化得到 0。
+- **简单约定**：amax = 0 时 scale = 1，编码全 0。
+
+两者对全零组给出的 scale 不同（`2^-22` vs `1`），**不能混用**。
+
+### B.3 合法域
+
+**先按所选生产路径确定支持范围，再一致地写进题卡**。当前 v1 的问题是一处允许 subnormal/极小值，另一处又把它们归入"不计分的域外压力测试"。
+
+候选：
+
+- **选项 1（贴近生产）**：BF16 全范围，含 subnormal、±0、全零行；极小值由 B.2 的 clamp 规则处理，不在域外。
+- **选项 2（排除）**：明确排除低于某阈值的输入，并把阈值写进合同；压力测试或不设，不得两头都写。
+
+### B.4 RNE 与"除法精确"的条件
+
+- **RNE 固定**：打平时必须取偶数侧。v1 在 §4 又允许"两个相邻码都接受"，与 RNE 矛盾，**已删除**。tie 见证输入的作用是**确认 RNE 方向**，不是放宽判定。
+- **"除以 2 的幂精确"需要条件**：商须落在 fp32 正规范围内（无下溢、无上溢）。选定的 scale 保证 `|x|/s ≤ 448`，**上溢不可能**；**下溢只在 x 极小且 amax 很大时出现**，必须按 B.3 的合法域单独定义，不能拿这句话跳过边界。
+- **等价结论（有条件）**：当 `s` 是 2 的幂且 `1/s` 可表示时，`x * (1/s)` 与 `x / s` 在 fp32 中给出**同一个精确值**——所以生产实现用倒数乘不构成语义差异（与 C2 的 `amax/127` 情形不同）。这条结论依赖 B.3 的合法域，不能无条件引用。
+
+### B.5 参考转换与检查方式
+
+- **ml_dtypes.float8_e4m3fn** 是否按 RNE + 饱和转换，需要验证；若不是，改用 NumPy 查表模拟，并在题卡里写明。
+- **检查方式**：codes 与 scales 都**逐位比较**；tie 见证输入用于确认 RNE 方向；不放宽到"允许相邻码"。
+- 参考实现：vLLM `per_token_group_quant_fp8` 或 DeepGEMM 对应函数，选一个并固定 commit；若其 scale 模式与 §B.1 的选择不一致，自己写 baseline。
+
+## C. 接口（方向已定，细节随 §B 冻结）
+
+- **输入**：`X ∈ ℝ^(M×K)`，BF16。M、K 任意正整数；K 不要求是 128 的倍数。
 - **输出**：
-  - codes ∈ {0,1,...,255}^(M×K)，存储为 uint8，每个元素是一个 e4m3fn 值的二进制编码；
-  - scales ∈ ℝ^(M×G)，dtype 为 FP32，G = ⌈K/128⌉。
-- **shape 约束**：M、K 任意正整数；不要求 K 是 128 的倍数（尾部 group 可以 <128 个元素）。
-- **合法域**：X 的每个元素在 fp32/bf16 可表示范围内；不排除 subnormal、±0、全零行。
-- **压力测试**（域外，不计入主判定）：极大的 X（接近 fp32 上限）、subnormal 行。
+  - `codes`：`(M, K)` uint8，每个字节是一个 E4M3FN 值的编码；
+  - `scales`：`(M, G)` FP32，`G = ⌈K/128⌉`。
+- **合法域**：见 B.3（待定）。
+- **实现自由**：可以融合、向量化、任意归约顺序；可以用真除法或倒数乘（B.4 的等价结论成立时）；可以预计算 scales 或边算边量化。
 
-## 3. 数学语义
-
-**量化公式**（路 1，2 的幂 scale）：
-
-对第 i 行第 g 组（g = 0, 1, ..., G−1）：
-```
-amax[i,g] = max_{k ∈ group_g} |X[i,k]|
-e = ⌈log₂(amax[i,g])⌉ − 8     （e4m3 的 emax = 8）
-scales[i,g] = 2^e              （如果 amax=0 则 scales=1）
-codes[i,k] = RN_e4m3( X[i,k] / scales[i,g] )
-```
-
-其中 `RN_e4m3` 表示：先在 fp32 里做除法（此时商精确可表示，因为 scale 是 2 的幂），再 round-to-nearest-ties-to-even 到最接近的 e4m3fn 值，饱和到 [−448, 448]，NaN→NaN (0x7F)。
-
-**L3 固定约定**：
-- Group 大小 128；尾部不足 128 时单独成组。
-- 全零 group：scales=1，codes=0。
-- Tie 规则：RNE（和 IEEE 754 一致，PTX `cvt.rn` 和 Triton `fp_downcast_rounding="rtne"` 都支持）。
-- scale 的 2 的幂取整：按上面的 `e = ⌈log₂(amax)⌉ − 8` 公式，用 NumPy float32 计算。
-
-**实现自由**：
-- 可以融合、向量化、用 warp-level 操作；
-- 可以在 group 内用任意归约顺序找 amax（只要结果正确）；
-- 可以预先计算 scales 再量化，也可以边算 scales 边量化。
-
-**可执行参考代码**（ml_dtypes 的 e4m3 转换**待验证**）：
-
-```python
-import numpy as np
-import ml_dtypes  # pip install ml_dtypes
-
-def fp8_quant_ref(X: np.ndarray, group_size=128) -> tuple[np.ndarray, np.ndarray]:
-    """X shape (M, K), dtype float32 or bfloat16 → (codes uint8, scales float32)."""
-    M, K = X.shape
-    G = (K + group_size - 1) // group_size
-    codes = np.empty((M, K), dtype=np.uint8)
-    scales = np.empty((M, G), dtype=np.float32)
-    
-    for i in range(M):
-        for g in range(G):
-            start, end = g * group_size, min((g+1)*group_size, K)
-            group = X[i, start:end]
-            amax = np.abs(group).max()
-            if amax == 0:
-                scales[i, g] = 1.0
-                codes[i, start:end] = 0
-            else:
-                e = int(np.ceil(np.log2(amax))) - 8
-                s = 2.0 ** e
-                scales[i, g] = s
-                # 除法在 fp32 里精确；ml_dtypes 的转换要验证是否 RNE + 饱和
-                codes[i, start:end] = (group / s).astype(ml_dtypes.float8_e4m3fn).view(np.uint8)
-    return codes, scales
-```
-
-## 4. 数值验收
-
-**路 1（2 的幂 scale，本题卡采用）**：
-- **scales 必须逐位一致**（都是 2 的幂，可以用 `(s & (s-1)) == 0 and s > 0` 检查，或者直接比较 float32 位模式）。
-- **codes 必须逐位一致**，除了恰好落在 e4m3 两个相邻值的正中点（tie）的位置。Tie 检查用专门构造的见证输入（amax = 448·2^e，让某个 X 值恰好等于 (2n+1)·2^(e−4)），只在这些见证上允许相邻的两个 e4m3 码，其余输入必须完全一致。
-
-**选择理由**：2 的幂 scale 让除法在 fp32 里精确，消除了"倒数乘 vs 真除法"的歧义。这是判定最简单、最确定的方案，符合 DeepSeek-V3 要求的 "integral power of 2"，也让 codes 可以精确比较（只差 tie 规则）。
-
-**未采用的路 2**：如果改用 `amax/448` 的通用 fp32 scale，codes 要按"每个元素 ≤1 e4m3 ULP，且有差异的元素 <0.05%"判定（vLLM #46944），scales 允许 fp32 ULP 级差异。这种方案更接近通用实现，但判定更复杂，可以作为将来的变体。
-
-## 5. 测试矩阵
+## D. 测试矩阵（随 §B 冻结后生效）
 
 - **语义见证**（小形状，精确核对）：
-  - 单 group（K=128）：常量、随机、全零行、单个 outlier；
-  - 多 group（K=256）：各组 amax 拉开几个数量级；
+  - 单组（K=128）：常量、随机、全零行、单个 outlier；
+  - 多组（K=256）：各组 amax 拉开数量级；
   - 尾部（K=100、K=200）：最后一组 <128；
-  - Tie 见证：amax = 448·2^e，X 中某些值恰好等于 (2n+1)·2^(e−4)，检查两个相邻 e4m3 码都可接受。
-- **特征覆盖**：
-  - 形状网格：M ∈ {1, 16, 64, 256}，K ∈ {128, 256, 512, 1024, 4096, 8192}，覆盖分派分支；
-  - 边界值：X 的某些行接近 ±448·256（e4m3 的上限乘以最大 scale），某些行是 subnormal。
-- **代表性测试**（真实规模）：M ∈ {1, 32, 64}（batch size），K ∈ {4096, 8192}（hidden dim）；X 用 randn 生成，每行的 amax 覆盖几个数量级。
-- **压力测试**（不计入主判定）：极大的 X、全 subnormal 行。
+  - **RNE tie 见证**：对选定的 scale 规则构造恰好落在两个相邻 e4m3 值正中的输入，确认取偶数侧（不是"两个都行"）；
+  - **scale 规则见证**：amax 取 400、448、449 等值，区分规则 A/B（例如 400 时 A=2、B=1）。
+- **特征覆盖**：M ∈ {1, 16, 64, 256}，K ∈ {128, 256, 512, 1024, 4096, 8192}。
+- **边界值**：按 B.3 的合法域构造（若选选项 1，需覆盖 subnormal、±0、全零行、极大 amax）。
+- **代表性测试**：M ∈ {1, 32, 64}，K ∈ {4096, 8192}，randn 输入、每行 amax 覆盖几个数量级。
 
-## 6. 性能、baseline 与成本
+## E. 性能、baseline 与成本
 
 - **代表性形状**：(M=32, K=4096)、(M=64, K=8192)。
-- **prepare 和 run**：本题只有 run（量化本身），prepare 为空。
-- **SOL 公式**：`(M·K·C_quant) / time`，其中 C_quant 是每元素的量化成本（找 amax + 除法 + 转 fp8，粗估约 10–20 FLOPs 等效）；或者直接用 `(M·K) / time` 作为吞吐量。待与 vLLM baseline 比较后确定。
-- **Baseline**：vLLM Triton `per_token_group_quant_fp8`（如果它用 fp32 scale；要先核对它的 scale 模式，可能需要改参数或包装）。如果它用的不是 2 的幂，就自己写一个 Triton kernel 作为 baseline。
-- **工程成本**：
-  - reference/oracle：中等（要验证 ml_dtypes 的 e4m3 转换是否真的 RNE + 饱和；如果不是，就用 NumPy 模拟 e4m3 的查表）；
-  - 测试 fixtures：低（shape 和边界值都直接生成）；
-  - Baseline：中等（要核对 vLLM 或自己写）。
-- **主要风险**：
-  - ml_dtypes 的 float8_e4m3fn 转换可能不是 RNE，或者 NaN 处理不同，需要先验证；
-  - vLLM 的 scale 可能不是 2 的幂，需要核对或修改；
-  - Triton 在不同 GPU 上的双重舍入问题（sm_89 vs sm_90，D §3）——本题只在 H100 上测，不受影响。
+- **prepare / run**：本题只有 run。
+- **SOL**：`(M·K) / time` 的吞吐量，或按每元素固定成本折算；与 baseline 比较后确定。
+- **Baseline**：与 §B.1 选定规则一致的 Triton 实现（DeepGEMM 对应函数或自写），固定 commit。
+- **工程成本**：reference/oracle 中等（取决于 B.5 的验证结果）；测试 fixtures 低；baseline 中等。
+- **风险**：scale 规则选错会导致整题判定口径错误（B.1）；全零组约定不一致（B.2）；ml_dtypes 行为不符（B.5）；下溢边界未定义（B.4）。
 
-**会触发升版本的条件**：改动 scale 公式、group 大小、tie 规则、全零 group 约定、合法域（例如排除 subnormal）。
+## F. 题卡获批前必须完成
 
----
-
-**待办**（题卡获批前必须完成）：
-1. 验证 ml_dtypes.float8_e4m3fn 的转换是否按 RNE + 饱和；如果不是，改用 NumPy 查表模拟。
-2. 核对 vLLM `per_token_group_quant_fp8` 的 scale 模式（固定 commit），确认它是否可以配置成 2 的幂；如果不行，自己写一个 Triton baseline。
-3. 把"2 的幂 scale"的数学推导（为什么 `x/s` 在 fp32 里精确）写成一页附录。
+1. 固定生产实现 commit，核对并选定 scale 规则（B.1）。
+2. 选定全零/极小值处理，并让合法域与之一致（B.2、B.3）。
+3. 验证 ml_dtypes 的转换行为，或改用查表（B.5）。
+4. 写一页附录：2 的幂缩放精确性的**条件**（B.4），含下溢分析。
+5. 构造 scale 规则见证与 RNE tie 见证，确认它们能区分 A/B 与舍入方向。
