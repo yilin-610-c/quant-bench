@@ -158,7 +158,7 @@
 | T01–T04c | 仓库瘦身、harness v1、SOL 与 baseline、参考 agent 与 Pilot 准备 | — | 已完成；Pilot v2 见 [报告](../reports/c2_pilot_v2.md) |
 | T05 | [导出 SOL-ExecBench 格式 + ATReX 试跑准备](tasks/T05_sol_export.md) | T02 | 未开始，排在 T06/T07 之后 |
 | T06 | [第二个 agent 适配](tasks/T06_second_agent_adapter.md)：先核对 API、价格和兼容性，再实现，只用 mock 测试 | T04 | 任务书已就绪，**待用户批准后启动** |
-| T07 | FP8 新题 CPU 阶段（任务书待题卡批准后创建） | FP8 题卡获批 | 任务书草案，**题卡未批准前不启动** |
+| T07 | [FP8 新题 CPU 阶段](tasks/T07_fp8_cpu_stage.md) | 题卡 v3 + 合同 v0.1 | 题卡已批准；待用户批准任务书后启动 |
 | — | FP8 只读来源核查与候选题卡（Claude） | — | 进行中，见 [D 调研](research/survey_2026-11/D_fp8.md) |
 | — | C2 小规模影子重判（可选，中期前） | — | 未安排；不得影响 T06/T07 |
 
