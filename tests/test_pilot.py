@@ -237,6 +237,33 @@ def test_cli_uses_pilot_gpu_pool_or_explicit_override(monkeypatch,tmp_path,gpu):
     assert cli.main()==1
 
 
+def test_cli_supervises_luna_without_total_cost_guard(monkeypatch,tmp_path):
+    from qkbench.agent import __main__ as cli
+    monkeypatch.setattr(sys,'argv',['agent','--pilot-config',str(ROOT/'configs/pilots/gpt6_luna_pilot.json'),
+        '--allow-api','--supervise','--restarts-used','0','--output',str(tmp_path)])
+    def supervise(p,text,model_factory,evaluator_factory,config,**kw):
+        assert p['pilot_id']=='gpt6_luna_pilot' and p['budget_usd']==1
+        assert p['rounds']==8 and p['runs']==3 and p['seconds_per_run']==5400
+        assert p['cost_soft_cap_usd']==.3
+        assert config['model']=='gpt-6-luna' and model_factory().budget is None
+        assert kw['budget'] is None and kw['restarts_used']==0
+        assert evaluator_factory.keywords['backend']=='h100'
+        return [(tmp_path,dict(valid_for_analysis=True))]
+    monkeypatch.setattr(cli,'run_supervised',supervise)
+    assert cli.main()==0
+
+
+@pytest.mark.parametrize('restarts', [None,-1,3])
+def test_luna_supervision_requires_remaining_restarts(monkeypatch,tmp_path,restarts):
+    from qkbench.agent import __main__ as cli
+    argv=['agent','--pilot-config',str(ROOT/'configs/pilots/gpt6_luna_pilot.json'),
+          '--allow-api','--supervise','--output',str(tmp_path)]
+    monkeypatch.setattr(sys,'argv',argv+([] if restarts is None else ['--restarts-used',str(restarts)]))
+    with pytest.raises(SystemExit) as exc:
+        cli.main()
+    assert exc.value.code==2
+
+
 def test_clean_formal_pilot_and_hidden_infrastructure_failure(monkeypatch,tmp_path):
     monkeypatch.setattr(pilot,'repository_state',lambda remote=False:dict(commit='same',dirty=False))
     calls=[]

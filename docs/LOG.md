@@ -213,3 +213,9 @@
 - 文件路径：PR #22（6 个文件，commit 721bf56），回归测试（commit 80f0cf1），smoke 结果 `results/agent_runs/smoke_gpt6_luna_20261124_185506/`。
 - 问题与决定：DeepSeek 请求体逐字节一致（回归测试），OpenAI reasoning_content=None（模型不暴露推理文本），GitHub Actions 配额耗尽改用本地 CI（AGENTS.md §8），.bashrc 旧 key 已清理。
 - 下一步：GPT-6 Luna 正式 Pilot（3×8 轮，单次 $0.30 / 总 $1.00），与 DeepSeek Pilot v2 协议一致；FP8 题卡待验证 ml_dtypes、baseline 和数学附录。
+
+## 2026-12-05  按授权适配 GPT-6 Luna 后台监督
+- 做了什么：监督入口读取配置中的 pilot_id 和 budget_usd，CLI 接受 Luna；保留既有重启次数、传输重试、基础设施处理及 DeepSeek 费用保护。
+- 问题与决定：用户明确批准本次不启用总预算拦截；配置仍记录 $1，单次 $0.30 软上限不变。未启用保护时 cost_bound_usd=null，实际 usage 和费用仍由请求日志记录。
+- 结果/数字：离线针对性回归 41 passed；涵盖 Luna CLI、重启耗尽、HTTP 停止及原 DeepSeek 费用保护，未修改合同、checker、题面或反馈。
+- 下一步：提交后运行完整本地 CI，同步干净执行副本到 H100，nohup 启动 3×8 轮；PID 和 run_id 写入 artifacts/gpt6_luna_pilot/batch-launch.json，实际启动信息记录于主工作区 LOG。
