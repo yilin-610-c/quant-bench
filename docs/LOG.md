@@ -214,6 +214,12 @@
 - 问题与决定：DeepSeek 请求体逐字节一致（回归测试），OpenAI reasoning_content=None（模型不暴露推理文本），GitHub Actions 配额耗尽改用本地 CI（AGENTS.md §8），.bashrc 旧 key 已清理。
 - 下一步：GPT-6 Luna 正式 Pilot（3×8 轮，单次 $0.30 / 总 $1.00），与 DeepSeek Pilot v2 协议一致；FP8 题卡待验证 ml_dtypes、baseline 和数学附录。
 
+## 2026-12-05  按授权适配 GPT-6 Luna 后台监督
+- 做了什么：监督入口读取配置中的 pilot_id 和 budget_usd，CLI 接受 Luna；保留既有重启次数、传输重试、基础设施处理及 DeepSeek 费用保护。
+- 问题与决定：用户明确批准本次不启用总预算拦截；配置仍记录 $1，单次 $0.30 软上限不变。未启用保护时 cost_bound_usd=null，实际 usage 和费用仍由请求日志记录。
+- 结果/数字：离线针对性回归 41 passed；涵盖 Luna CLI、重启耗尽、HTTP 停止及原 DeepSeek 费用保护，未修改合同、checker、题面或反馈。
+- 下一步：提交后运行完整本地 CI，同步干净执行副本到 H100，nohup 启动 3×8 轮；PID 和 run_id 写入 artifacts/gpt6_luna_pilot/batch-launch.json，实际启动信息记录于主工作区 LOG。
+
 ## 2026-12-05  GPT-6 Luna Pilot 启动预检与监督入口确认
 - 做了什么：核对 pilot_id=gpt6_luna_pilot，3 次×8 轮×5400 秒，单次软上限 $0.30、总预算 $1.00；API key 已设置，仅检查存在性，未调用 API。
 - 做了什么：保留原工作区未提交内容；从最新 main=30f9099 建立独立副本及 chore/gpt6-luna-pilot-launch 分支，仅提交已批准配置；按 hpc.md 用不删除结果的 rsync 同步 H100。
@@ -236,3 +242,9 @@
 - 文件路径：报告 reports/c2_pilot_gpt6_luna.md；结果 artifacts/gpt6_luna_pilot/runs/restart-1/<run_id>/，启动元数据同目录 batch-launch.json，监督状态 runs/supervision.json（status=complete，总预算未强制，符合用户授权）。
 - 问题与决定：与 DeepSeek Pilot v2（同协议，commit 8bb0019/f06316e）相比，Luna 以约 1/14 费用、1/4 墙钟取得相当或略高 SOL；两侧各 3 次、单一任务，不能据此宣称模型一般能力。按用户授权未启用总预算拦截。
 - 下一步：报告与 LOG 开 PR（docs/gpt6-luna-report），合并后打 exp/gpt6-luna-pilot 标签；PR #23（监督入口适配）等 main 修复失效链接后重跑 CI。
+
+## 2026-12-05  修复 Pilot 收尾的文档与合并问题
+- 做了什么：创建研究材料 PR，核验缺失文档的修复；报告保留监督入口日志，准备解决合并时的 LOG 冲突。
+- 结果/数字：研究材料的干净副本文档检查 49 个文件通过，额外 CPU 校准测试 16 passed；完整 CPU CI 的提交、环境与最终结果记在对应 PR。
+- 问题与决定：报告 SOL 区间下限更正为 7.06%，与三次结果表一致；现有单次重跑入口和实验协议保持原样。
+- 下一步：依次审阅研究材料、PR #23 和 Luna 报告；每次纳入最新 main 后验证最新提交。
