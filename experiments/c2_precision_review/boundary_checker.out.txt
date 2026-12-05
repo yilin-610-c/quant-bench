@@ -1,0 +1,56 @@
+Calibration inputs (historical excluded): {'dev': 14, 'validation': 14}; cells = #inputs passed out of 28
+candidate                        2ULP  A_tieagnostic    A_tiestrict    A_fp16scale
+exact                              28             28             28             28
+fp64                               28             28             28             28
+fp32_epilogue                      28             28             28             28
+fp32_split2                        24             24             24             26
+reciprocal_scale                   28             28             28             28
+reciprocal_quotient                26             28             28             28
+round_away                         24             28             24             28
+wrong_group                        16             16             16             16
+missing_zero                        0              0              0              0
+swapped_nibbles                     6              8              8              8
+
+Failing inputs under A_tieagnostic / A_tiestrict:
+  exact                agn=[]  strict=[]
+  fp64                 agn=[]  strict=[]
+  fp32_epilogue        agn=[]  strict=[]
+  fp32_split2          agn=['cancellation_near_zero', 'cancellation_residual']  strict=['cancellation_near_zero', 'cancellation_residual']
+  reciprocal_scale     agn=[]  strict=[]
+  reciprocal_quotient  agn=[]  strict=[]
+  round_away           agn=[]  strict=['rounding_tiny', 'rounding_unit']
+  wrong_group          agn=['cancellation_near_zero', 'dense_boundary', 'group_tiny', 'group_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102']  strict=['cancellation_near_zero', 'dense_boundary', 'group_tiny', 'group_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102']
+  missing_zero         agn=['cancellation_near_zero', 'cancellation_residual', 'dense_boundary', 'group_tiny', 'group_unit', 'nibble_tiny', 'nibble_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102', 'rounding_tiny', 'rounding_unit', 'subnormal_zero', 'zero_tiny', 'zero_unit']  strict=['cancellation_near_zero', 'cancellation_residual', 'dense_boundary', 'group_tiny', 'group_unit', 'nibble_tiny', 'nibble_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102', 'rounding_tiny', 'rounding_unit', 'subnormal_zero', 'zero_tiny', 'zero_unit']
+  swapped_nibbles      agn=['group_tiny', 'group_unit', 'nibble_tiny', 'nibble_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102', 'rounding_tiny', 'rounding_unit', 'zero_tiny', 'zero_unit']  strict=['group_tiny', 'group_unit', 'nibble_tiny', 'nibble_unit', 'random_1101', 'random_1102', 'random_2101', 'random_2102', 'rounding_tiny', 'rounding_unit', 'zero_tiny', 'zero_unit']
+
+Realistic inputs (M=64,N=256,K=4096), pass under each tier:
+  [gaussian] ambiguous positions=41/262144
+    recip_quotient   2ULP=F  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    inv127_codes     2ULP=F  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    fp16_scale       2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    qserve_like      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    fp32_epilogue    2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    round_away       2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    wrong_group      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    missing_zero     2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    swapped_nibbles  2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+  [laplace] ambiguous positions=38/262144
+    recip_quotient   2ULP=F  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    inv127_codes     2ULP=F  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    fp16_scale       2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    qserve_like      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    fp32_epilogue    2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    round_away       2ULP=F  A_tieagnostic=P  A_tiestrict=F  A_fp16scale=P
+    wrong_group      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    missing_zero     2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    swapped_nibbles  2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+  [outlier] ambiguous positions=9/262144
+    recip_quotient   2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    inv127_codes     2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    fp16_scale       2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    qserve_like      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=P
+    fp32_epilogue    2ULP=P  A_tieagnostic=P  A_tiestrict=P  A_fp16scale=P
+    round_away       2ULP=F  A_tieagnostic=P  A_tiestrict=F  A_fp16scale=P
+    wrong_group      2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    missing_zero     2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
+    swapped_nibbles  2ULP=F  A_tieagnostic=F  A_tiestrict=F  A_fp16scale=F
