@@ -271,3 +271,10 @@
 - 问题与决定：C1/C2 合同、实现、checker/feedback/failures、agent 与既有测试断言未修改；旧单输出文件名/key、缓存与时序保持不变。
 - 更正：此前称 `x.view(np.uint32)` 对非连续数组会失败；实测转置、步长切片、反向、Fortran 序与广播均成功，故不据此改实现。
 - 下一步：把本分支更新到最新 main，复跑全套检查后开 T07 PR（base=main），保留给用户最终审阅。
+
+## 2026-12-06  合并前置 PR 并更新 T07 审阅分支
+- 做了什么：按用户授权更新描述、解决 LOG 追加冲突，依次合并 PR #24、#23、#25；保留双方所有日志条目。按原始 summary 把 Luna 报告 token 表头改为“总输出（含思考）”，不改实验数字。
+- 结果/数字：三个最终提交的本地 pytest 分别 440/451/451 passed，均 42 skipped；C2 dev 均 25/25，链接检查分别 53/53/54 份通过；各自 push 与 pull_request CI 均成功。
+- 做了什么：T07 从原基点 b97d7cc rebase 到 main=7e27262；range-diff 确认原实现提交补丁完全一致。前置 PR 验证日志集中在主工作区 artifacts/pr-merge-20261206/，T07 本次复验日志位于其工作树 artifacts/t07_integration/。
+- 问题与决定：本次使用 CPU torch 2.11.0、禁用 CUDA，无付费 API 或 GPU 实验；保留旧双环境验收记录，不把既有 CUDA 回归通过解释为 FP8 GPU 已验证。
+- 下一步：对本条所在的最终提交执行完整 CPU CI、FP8 dev/hidden 冒烟，实际结果与提交号写入独立 T07 PR；base=main，留给用户最终审阅，不合并 T07。
