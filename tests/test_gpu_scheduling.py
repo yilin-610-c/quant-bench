@@ -209,7 +209,8 @@ def test_endpoint_contention_preserves_correctness_and_public_feedback(monkeypat
 
 
 @pytest.mark.parametrize('field,value', [('gpus',[]),('gpus',[0,0]),('gpus',[True]),('gpus',[-1]),
-    ('max_gpu_wait_seconds',-1),('max_gpu_wait_seconds',float('inf')),('max_gpu_wait_seconds',True)])
+    ('max_gpu_wait_seconds',-1),('max_gpu_wait_seconds',float('inf')),('max_gpu_wait_seconds',True),
+    ('budget_usd',0),('budget_usd',True),('budget_usd',float('inf'))])
 def test_pilot_gpu_settings_are_validated(tmp_path,field,value):
     data=json.loads((ROOT/'configs/pilots/c2_pilot_v2.json').read_text()); data[field]=value
     path=tmp_path/'pilot.json'; path.write_text(json.dumps(data))
