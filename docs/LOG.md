@@ -286,3 +286,10 @@
 - 问题与决定：修正了初版脚本两处用法错误——batch 的每个 case 必须同 shape（worker 用单一 `static_spec` 分配输出），不同 shape 需独立会话；`measure=False` 时不能使用 `warmup+1 < len(inputs)` 的 batch（会触发下述 harness 边界）。
 - 发现（非阻塞，未修）：`harness/timing.py` 的 `Timer.batch` 在 CUDA + `measure=False` + `len(inputs) > warmup+1` 时对 `self.flush`（None）调用 `.zero_()` 抛 `AttributeError`；正式评测只在 `measure=True` 下调用 batch，不影响现有路径。建议后续小修加 `flush is not None` 保护。
 - 下一步：阶段 B Triton baseline（dev 30 + hidden 32 逐位一致），再进入阶段 C 测量。
+
+## 2026-12-06  T08 阶段 A 补强与阶段 B 验收
+- 做了什么：按审阅意见补强 ABI 证据——worker 内直接断言 BF16 dtype 并回传原始 uint16 位；哨兵改走 `FP8QuantTask.check`；异步改为逐例逐字段严格断言（无等待必须全部检出，有等待必须全部干净）。新增按整数 RNE 的 Triton baseline（每 (row, group) 一个 program，无 float8 隐式转换、无 CPU 运算、无缓存）与 `check_baseline.py`。
+- 结果/数字（Claude 独立复跑，H100 GPU 3，torch 2.8.0、Triton 3.4.0、numpy 1.26.4、ml_dtypes 0.5.4，commit 11b12f6，tracked_dirty=false）：阶段 A 14 项全过；bit probe 0 位差，盲区见证 code_level_blind=true、bit_probe_differs=true（差异仅 [[3,1],[3,2]]）；哨兵判 nonfinite；异步逐例逐字段符合预期。阶段 B 见证 9/9、dev 30/30（含 X0→X1→X0 三调用）、hidden 32/32，0 失败，audit_flags 空，用时 225 s。
+- 结果/数字（Codex 首轮，numpy 2.2.6）：两套脚本同样全过；差异仅 numpy 版本。
+- 问题与决定：`pip install --target` 默认带入 numpy 2.2.6 并遮蔽环境自带 1.26.4；复跑改用 `--no-deps` 装到独立目录，后续远程安装一律 `--no-deps` 并记录实际版本。`Timer.batch` calibration 守卫仍为独立小项，待批准，不阻塞阶段 C。
+- 结论：阶段 A/B 验收通过，可进入阶段 C（形状与测量，≤1.5 h 独占卡）。
