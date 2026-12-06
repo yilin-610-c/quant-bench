@@ -213,3 +213,9 @@
 - 文件路径：PR #22（6 个文件，commit 721bf56），回归测试（commit 80f0cf1），smoke 结果 `results/agent_runs/smoke_gpt6_luna_20261124_185506/`。
 - 问题与决定：DeepSeek 请求体逐字节一致（回归测试），OpenAI reasoning_content=None（模型不暴露推理文本），GitHub Actions 配额耗尽改用本地 CI（AGENTS.md §8），.bashrc 旧 key 已清理。
 - 下一步：GPT-6 Luna 正式 Pilot（3×8 轮，单次 $0.30 / 总 $1.00），与 DeepSeek Pilot v2 协议一致；FP8 题卡待验证 ml_dtypes、baseline 和数学附录。
+
+## 2026-12-05  FP8 草案 v2 技术核验
+- 做了什么：固定 DeepGEMM 09e7d8e，CPU 执行原量化辅助函数；独立查表核验 ml_dtypes/RNE、完整有限 BF16 域、下溢和分组见证。
+- 结果/数字：65,280 个有限 BF16 模式、6,763,420 个合法缩放组合及 756 个舍入探针对照通过；见 reports/fp8_rule_validation.md 与 artifacts/fp8_rule_validation/results.json。
+- 问题与决定：ml_dtypes 默认不饱和；极小组不一定全零；负零须明确定义；449 不是 BF16 可表示值。推荐规则 B + clamp + 有限 BF16 全域，尚未批准。
+- 下一步：用户审阅规则建议后更新题卡；正式合同、reference/oracle、GPU baseline 和 T07 均未启动。
