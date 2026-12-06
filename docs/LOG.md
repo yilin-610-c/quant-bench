@@ -254,3 +254,20 @@
 - 结果/数字：65,280 个有限 BF16 模式、6,763,420 个合法缩放组合及 756 个舍入探针对照通过；见 reports/fp8_rule_validation.md 与 artifacts/fp8_rule_validation/results.json。
 - 问题与决定：ml_dtypes 默认不饱和；极小组不一定全零；负零须明确定义；449 不是 BF16 可表示值。推荐规则 B + clamp + 有限 BF16 全域，尚未批准。
 - 下一步：用户审阅规则建议后更新题卡；正式合同、reference/oracle、GPU baseline 和 T07 均未启动。
+
+## 2026-12-06  T07 第 1 步 FP8 CPU 实现与验收
+- 做了什么：增加可选多输出接口、BF16 载荷恢复与位快照、逐字段捕获/检查；实现 FP8 reference、独立整数中点 oracle、fixtures 和独立 NumPy 冒烟解法。
+- 结果/数字：完整 CPU pytest 504 passed、42 skipped（新增 FP8 64 项全部通过）；见 artifacts/t07_cpu/pytest.txt。六类 mutation 全部拒绝；65,280 个有限 BF16 模式、6,763,420 个合法缩放组合、756 个舍入探针逐位一致。
+- 结果/数字：FP8 dev CLI 30/30、C2 dev CLI 25/25；结果分别位于 artifacts/t07_cpu/fp8_smoke/、artifacts/t07_cpu/c2_smoke/；本地 CI 环境见 artifacts/t07_cpu/environment.json（Python 3.11.15、NumPy 1.26.4、CPU torch 2.11.0、pytest 9.0.2、ml_dtypes 0.5.4）。
+- 结果/数字：仓库链接检查通过（53 份 Markdown），git diff --check 通过；19 个文件、543 行新增/修改代码，允许范围核对见 artifacts/t07_cpu/validation.json。
+- 问题与决定：合同、C1/C2 实现、旧 checker/feedback/failures、agent 和既有测试断言均未修改；原单输出文件名/key、缓存及计时回归通过。依赖仅安装到项目 venv；延用现有临时目录子进程方案；全程 CPU，无付费 API。
+- 下一步：审阅本工作树改动；本次未提交、未开 PR，GPU/性能及 agent 阶段需另行授权。
+
+## 2026-12-06  T07 第 1 步实现与双环境验收
+- 做了什么：实现可选多输出 ABI（`static_spec.outputs` / `input_dtypes`）、BF16 的 FP32 载荷与位快照、逐字段捕获与检查；新增 FP8 reference、独立整数中点 oracle、fixtures、task 与 NumPy 冒烟解法；固定 `ml_dtypes==0.5.4` 并接入 CPU CI 与环境记录。
+- 结果/数字（Codex 的 CPU 环境，CUDA 禁用）：完整 pytest 504 passed、42 skipped；FP8 dev CLI 30/30；C2 dev CLI 25/25；仓库检查 53 份 Markdown 通过。
+- 结果/数字（Claude 复跑，本机 GPU 可见）：pytest 544 passed、2 skipped，总数同为 546。差的 40 项是 CUDA 相关测试在本机实际运行并通过，不是新增或遗漏；**这不表示 FP8 的 GPU 语义或性能已验证**。另跑 FP8 hidden CLI 32/32、C2 CLI 25/25、`tools/check_repository.py` 通过。
+- 结果/数字（语义复核）：reference 与独立 oracle 逐位一致；RNE 见证 0x38/0x3a/0xb8/0xba；±2^-10→0x00/0x80；-0→0x80；2^-20→scale 2^-22、编码 0x48；最小 BF16→0。六类 mutation 全部被拒。
+- 问题与决定：C1/C2 合同、实现、checker/feedback/failures、agent 与既有测试断言未修改；旧单输出文件名/key、缓存与时序保持不变。
+- 更正：此前称 `x.view(np.uint32)` 对非连续数组会失败；实测转置、步长切片、反向、Fortran 序与广播均成功，故不据此改实现。
+- 下一步：把本分支更新到最新 main，复跑全套检查后开 T07 PR（base=main），保留给用户最终审阅。

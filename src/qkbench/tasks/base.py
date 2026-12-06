@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol
 import numpy as np
 
+Output = np.ndarray | dict[str, np.ndarray]
 
 @dataclass
 class Case:
@@ -11,9 +12,9 @@ class Case:
     tags: list[str]
     weights: dict[str, np.ndarray]
     inputs: list[dict[str, np.ndarray]]
-    expected: list[np.ndarray]
+    expected: list[Output]
     static_spec: dict
-    exact_expected: dict[int, np.ndarray] = field(default_factory=dict)
+    exact_expected: dict[int, Output] = field(default_factory=dict)
     performance: dict = field(default_factory=dict)
 
 
@@ -30,7 +31,8 @@ class Task(Protocol):
     contract_path: Path
 
     def cases(self, split: str, seed: int) -> list[Case]: ...
-    def check(self, output: np.ndarray, expected: np.ndarray, case: Case) -> dict: ...
+    # Output and expected have matching array or named-array structures.
+    def check(self, output: Output, expected: Output, case: Case) -> dict: ...
     def workloads(self) -> list[Workload]: ...
     def workload_case(self, workload: Workload, seed: int, calls: int, *, cache_dir: Path) -> Case: ...
     def sol(self, workload: Workload, device: dict | None) -> dict: ...
