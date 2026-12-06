@@ -293,3 +293,12 @@
 - 结果/数字（Codex 首轮，numpy 2.2.6）：两套脚本同样全过；差异仅 numpy 版本。
 - 问题与决定：`pip install --target` 默认带入 numpy 2.2.6 并遮蔽环境自带 1.26.4；复跑改用 `--no-deps` 装到独立目录，后续远程安装一律 `--no-deps` 并记录实际版本。`Timer.batch` calibration 守卫仍为独立小项，待批准，不阻塞阶段 C。
 - 结论：阶段 A/B 验收通过，可进入阶段 C（形状与测量，≤1.5 h 独占卡）。
+
+## 2026-12-06  T08 阶段 C：固定 baseline 与批量 eager 初测
+- 做了什么：新增 `experiments/fp8_gpu/measure.py`，固定已验收 Triton，eager 按全部组批量计算；复用 Timer，首调用单列、5 预热、60 样本、每次清 2×L2；补充测量口径与 [报告](../reports/fp8_quant_baselines.md)。
+- 结果/数字：测量 commit b325d52，H100 GPU 2；两轮每轮两实现各 9 见证、4 形状及全部 528 调用经正式 checker 逐位通过，无输入修改或 stream escape。原始结果、样本、环境和日志位于 artifacts/t08c/。
+- 结果/数字：首轮 Triton 四形状中位数 11.936/6.928/6.480/7.760 μs；相对批量 eager 加速 7.66–15.56×；第二轮原样复跑并完整保留，不选最快轮次。
+- 结果/数字：北京时间 21:29:41–21:30:01、21:30:40–21:30:57，脚本合计 33.790 s，失败 0；连同间隔保守计 77 s，C ≤1.5 h、T08 总预算 ≤3 h 内。依赖以 --no-deps 安装到独立用户目录，实际 NumPy 1.26.4、ml_dtypes 0.5.4。
+- 问题与决定：M=64 Triton IQR/中位数 2.9%–4.0%；M=1 为 12.3%–30.9%，1×4096 跨轮漂移明显，不宣称稳定性验收通过。bw_sol_ratio 是必要读写量带宽模型，不是 SOL-ExecBench SOL-Score。
+- 验证：脚本 CPU 自检通过；最终提交按 cpu.yml 完整回归，证据存 artifacts/t08c/ci/，实际结果写入 PR；不改合同/checker/baseline/正式 GPU 入口/agent/calibration，不启动 T09。
+- 下一步：交 Claude 独立审阅初测口径与小形状稳定性；是否追加诊断或制定稳定性门槛由用户决定，不直接合并。
