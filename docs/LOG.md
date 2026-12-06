@@ -278,3 +278,11 @@
 - 做了什么：T07 从原基点 b97d7cc rebase 到 main=7e27262；range-diff 确认原实现提交补丁完全一致。前置 PR 验证日志集中在主工作区 artifacts/pr-merge-20261206/，T07 本次复验日志位于其工作树 artifacts/t07_integration/。
 - 问题与决定：本次使用 CPU torch 2.11.0、禁用 CUDA，无付费 API 或 GPU 实验；保留旧双环境验收记录，不把既有 CUDA 回归通过解释为 FP8 GPU 已验证。
 - 下一步：对本条所在的最终提交执行完整 CPU CI、FP8 dev/hidden 冒烟，实际结果与提交号写入独立 T07 PR；base=main，留给用户最终审阅，不合并 T07。
+
+## 2026-12-06  T08 阶段 A：FP8 GPU ABI 验证（H100）
+- 做了什么：新增 `experiments/fp8_gpu/abi_check.py`（commit 85ca502），在 H100 上用 `Session` 直接验证多输出 ABI：单次/不同 shape/batch 往返、BF16 位保真、未写哨兵、异步晚写（双字段、双例、含 `wait_stream` 对照）、显存重放与 C2 smoke。父端期望值用纯 NumPy 独立 oracle，远端环境无需 ml_dtypes。
+- 结果/数字：10 项检查全部通过；与独立 oracle 逐位一致；无等待时两例两字段均检出 `stream_escape=True`，对照均为 False；C2 dev GPU 25/25。环境 H100 80GB HBM3（GPU 2）、torch 2.8.0+cu128、numpy 1.26.4；本机 RTX 4060（torch 2.13.0+cu130）复跑同样通过。原始 JSON/日志在 `artifacts/fp8_abi/`（未入库）。
+- 结果/数字：首次运行含失败诊断约 3 分钟，干净复跑 61 秒，累计 <5 分钟（预算 ≤0.5 h）。首次启动时 GPU 2 有 42.7 GiB 已分配（0% 利用率，疑为他人瞬时任务），释放后复跑，两轮均通过；阶段 A 只判正确性。
+- 问题与决定：修正了初版脚本两处用法错误——batch 的每个 case 必须同 shape（worker 用单一 `static_spec` 分配输出），不同 shape 需独立会话；`measure=False` 时不能使用 `warmup+1 < len(inputs)` 的 batch（会触发下述 harness 边界）。
+- 发现（非阻塞，未修）：`harness/timing.py` 的 `Timer.batch` 在 CUDA + `measure=False` + `len(inputs) > warmup+1` 时对 `self.flush`（None）调用 `.zero_()` 抛 `AttributeError`；正式评测只在 `measure=True` 下调用 batch，不影响现有路径。建议后续小修加 `flush is not None` 保护。
+- 下一步：阶段 B Triton baseline（dev 30 + hidden 32 逐位一致），再进入阶段 C 测量。
