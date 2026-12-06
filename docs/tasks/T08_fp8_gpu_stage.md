@@ -1,59 +1,73 @@
-# T08 FP8 GPU 阶段
+# T08 FP8 GPU 阶段（v2，按审阅修订）
 
-**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07 CPU 阶段（已合并 #26）　**状态**：待用户批准后启动（H100 已授权）
+**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：待用户批准后启动（H100 已授权）
 
-**预算**：≤3 小时 H100（阶段 A ≤0.5 h，B ≤1 h，C ≤1.5 h）；全程不调用付费 API，不接 agent 实验。
+**预算**：≤3 小时 H100（含失败尝试；阶段 A ≤0.5 h，B ≤1 h，C ≤1.5 h）；单候选/单脚本超时 600 s；不调用付费 API，不接 agent 实验。
 
-## 阶段 A：GPU ABI 验证（≤0.5 h，先做）
+## 接入方式（先定范围）
 
-目的是确认 T07 的多输出 ABI 在 CUDA 上成立，且 C1/C2 行为不变。写一个脚本，逐项检查并保存日志：
+**本任务不改 `harness/evaluate.py` 的 FP8 GPU 护栏**，也不改 agent。全部验证用独立脚本完成：
 
-1. **BF16 输入位保真**：构造含 subnormal、±0、最大/最小有限 BF16 的 X；核对 worker 收到的 BF16 缓冲位模式与 fixture 一致。
-2. **两个输出**：`codes`(uint8)+`scales`(fp32) 单次与 batch 均完整往返；key 为 `i/name`。
-3. **哨兵与未写检测**：候选完全不写时，codes 保留 255、scales 保留 NaN，检查判 `nonfinite` 而不是通过。
-4. **异步捕获**：pinned capture 与最终输出一致；在另一 stream 无 wait 写输出 → `stream_escape=true`；加 `wait_stream` → false（正反例都要有）。
-5. **显存重放**：`run_peak` 与 `profile_run` 用同一组输出重放，结果可读。
-6. **C1/C2 回归**：C1/C2 GPU dev smoke 通过，结果结构与判定不变。
+- 阶段 A：直接使用 `Session`/`Worker`（device='cuda'）；
+- 阶段 B：用 `Session` + `harness.evaluate.run_case`（正确性，不经过 `evaluate()` 的 FP8 护栏）；
+- 阶段 C：直接使用 `harness.timing.Timer` 做测量。
 
-验收：脚本全部通过；C1/C2 GPU smoke 通过；本阶段不测性能。若发现 ABI 缺陷，停下报告，不在本任务里改合同。
+脚本放在 `experiments/fp8_gpu/`。把 FP8 正式接入 `evaluate`/agent 是后续独立任务（T10 草案另行提交），不在本任务里顺带改评测入口。
+
+## 阶段 A：GPU ABI 验证（≤0.5 h）
+
+脚本 `experiments/fp8_gpu/abi_check.py`，逐项检查并保存 JSON/日志：
+
+1. **BF16 输入位保真**：构造含 subnormal、±0、最大/最小有限 BF16 的 X；用 GPU solution 按合同计算 codes，与父端 reference 逐位比较；位模式若在 staging 丢失，codes 会对不上。
+2. **两个输出**：codes/scales 单次与 batch 往返，key、dtype、shape 正确。
+3. **未写检测**：只写 scales 的 solution → codes 全 255，经 `FP8QuantTask.check` 应为 `nonfinite`；只写 codes 同理 scales 为 NaN。
+4. **异步捕获（构造可观察的晚写）**：
+   - 反例：在**第二条 stream** 上 `torch.cuda._sleep(cycles)` 后写 codes（或 scales），主 stream 不等待即返回；
+   - 对照：同一写法加 `wait_stream`；
+   - 分别覆盖 codes 与 scales 两个字段；
+   - 只有在"无等待版本确实产生 early≠final 或哨兵残留"时，才把检测结果计为有效；若晚写恰好已提前完成，该次不计入。
+5. **显存重放**：`run_peak` 与 `profile_run` 使用同一组输出重放，`run_extra_peak_bytes` 可读。
+6. **C1/C2 回归**：C2 dev GPU smoke 25/25，结果结构与判定不变。
+
+验收：脚本全部通过（含 async 的可观察前提）；C1/C2 smoke 通过；本阶段不测性能。
 
 ## 阶段 B：Triton baseline（≤1 h）
 
-实现符合合同 §5–§6 的 Triton kernel，作为 FP8 题的 baseline：
+- 实现 `src/qkbench/baselines/fp8_quant/triton_baseline.py`；`prepare` 为空，`run` 全部在 GPU 上，禁止 CPU 数值计算、禁止调用 reference/oracle、禁止缓存答案。
+- 规则：每行每 128 元素 amax（BF16→FP32）→ `max(amax, fl32(1e-4))` → 阈值 scale `2^k` → `x*(1/s)` → RNE 到 E4M3FN；写出 codes/scales。
+- 先用 `experiments/fp8_gpu/check_baseline.py` 跑见证（400/448/450、RNE tie、±0、零组、2^-20、尾组 100/200、极值），再跑完整 **dev 30 例**与 **hidden 32 例**（现有 fixtures，不修改），要求与 reference 逐位一致。
+- 现有 checker 不改；六类 mutation 仍由现有测试拒绝。
 
-- `prepare` 为空；`run` 内全部在 GPU 上完成，禁止 CPU 数值计算、禁止调用 reference/oracle、禁止缓存答案。
-- 规则：每行每 128 元素求 amax（BF16→FP32）→ `max(amax, fl32(1e-4))` → 阈值 scale `2^k` → `x*(1/s)` → RNE 到 E4M3FN；写出 codes 与 scales。
-- 先跑见证（400/448/450、RNE tie、±0、零组、2^-20、尾部 100/200、极值），再跑完整 dev 32 与 hidden 32，要求与 reference **逐位一致**。
-- 现有 checker 不改；六类 mutation 仍应被拒绝（用 T07 的测试即可）。
-
-验收：baseline 在全部 dev/hidden/见证上逐位通过；`audit_flags` 无异常；无 CPU 兜底。
+验收：baseline 在见证、dev 30、hidden 32 上全部逐位通过；无 CPU 兜底；`audit_flags` 无异常。
 
 ## 阶段 C：形状与测量（≤1.5 h，独占卡）
 
-- **形状**：M ∈ {1, 64}，K ∈ {4096, 8192}（与 C1/C2 对齐）；可选 M=32 作补充。
-- **口径**：5 warmup、60 样本、每次清 2×L2，取中位数与 IQR；记录 commit、GPU、驱动、Triton/torch 版本。
+- **形状**：M ∈ {1, 64}，K ∈ {4096, 8192}（与 C1/C2 对齐）；可选 M=32。
+- **口径**：5 warmup、60 样本、每次清 2×L2，median/IQR；记录 commit、GPU、驱动、torch/Triton 版本。
 - **指标**：
-  - 延迟（μs）与吞吐（元素/秒）；
-  - 与 PyTorch eager 实现（GPU 上，逐位一致）的加速比，作为 baseline 的 sanity 对比；
-  - **`bw_sol_ratio`**：必要读写量 /（H100 带宽 × 实测时间），
-    `bytes = 2·M·K`（BF16 读）+ `M·K`（codes 写）+ `4·M·G`（scales 写），`G=⌈K/128⌉`；带宽取设备 profile 的 3.35 TB/s。
-- **命名区分**：本项目的 `bw_sol_ratio`（以及 C1/C2 的 "SOL 比例"）是"理论下界 ÷ 实际耗时"的本地比例；**不是** SOL-ExecBench 的官方 SOL-Score（后者按其评分方法与默认配置定义）。报告中分别命名，不混用。
+  - 原始延迟（μs）与吞吐（元素/秒）；
+  - 与 PyTorch eager（GPU 上、逐位一致）的加速比，仅作 baseline sanity；
+  - **`bw_sol_ratio = (2MK + MK + 4MG) / (BW · t)`**，`G=⌈K/128⌉`，BW 取 3.35 TB/s。
+- **口径警告（必须写进报告）**：
+  - 此比例是"必要读写量 ÷ 理论带宽 ÷ 实测时间"，是**本地带宽模型**，**不是** SOL-ExecBench 的 SOL-Score；
+  - 理论模型**不含启动开销**，而实测延迟**包含**启动开销；两者不能混写，报告同时给出原始延迟与模型比例，并注明该差异对 M=1 小 shape 尤其明显。
 
-验收：四个形状各一组稳定样本；报告写明口径与局限（带宽为理论峰值、未计 launch 开销）。
+验收：四个形状各一组稳定样本；报告写明口径、局限与启动开销的影响。
 
 ## 修改范围
 
-- 允许：新增 `src/qkbench/baselines/fp8_quant/triton_baseline.py`（或同等路径）、`src/qkbench/tasks/fp8_quant/performance.py`（形状与 SOL 定义）、必要的测试、`docs/harness.md` 一小节、LOG/PLAN。
-- 禁止：合同语义、checker/fixtures/reference/oracle 的判定、C1/C2 任何文件、agent 协议与题面、hidden 使用规则。
+- 允许：`experiments/fp8_gpu/{abi_check,check_baseline,measure}.py`；`src/qkbench/baselines/fp8_quant/triton_baseline.py`；`docs/harness.md` 一小节（口径说明）；LOG/PLAN。
+- 禁止：`harness/evaluate.py` 的 FP8 护栏、agent 任何文件、合同语义、checker/fixtures/reference/oracle 判定、C1/C2 文件、hidden 使用规则。
 
 ## 停止条件
 
 - ABI 缺陷需要改公共层或合同语义 → 停下报告。
-- GPU 预算将超过 3 小时 → 停下报告。
-- 发现 baseline 无法逐位通过 → 先定位是规则实现问题还是合同问题，不靠放宽判定解决。
+- 累计 H100 使用将超过 3 小时（含失败尝试）→ 停下报告。
+- baseline 无法逐位通过 → 先定位规则实现问题，不放宽判定。
+- async 反例无法构造出可观察差异 → 记录该局限，不声称"检测已验证"。
 
 ## 交付
 
-1. 阶段 A 脚本与日志；阶段 B baseline 与逐位结果；阶段 C 测量表与原始样本。
-2. LOG 一条（含每次 H100 使用时长）；PLAN 第 7 节状态更新。
-3. 报告一页：延迟/吞吐/加速比/`bw_sol_ratio` 表 + 口径与局限。
+1. 三个阶段各自的脚本、原始结果与日志（含每次 H100 使用时长）。
+2. LOG 一条；PLAN 第 7 节状态更新。
+3. 一页报告：延迟/吞吐/加速比/`bw_sol_ratio` 表 + 口径与局限。
