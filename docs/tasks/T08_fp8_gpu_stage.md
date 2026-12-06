@@ -1,6 +1,6 @@
 # T08 FP8 GPU 阶段（v2，按审阅修订）
 
-**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：阶段 A 已通过（2026-12-06），阶段 B/C 待执行
+**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：阶段 A 首轮通过；三项补强与阶段 B 待执行（2026-12-06）
 
 **预算**：≤3 小时 H100（含失败尝试；阶段 A ≤0.5 h，B ≤1 h，C ≤1.5 h）；单候选/单脚本超时 600 s；不调用付费 API，不接 agent 实验。
 
@@ -46,7 +46,21 @@
 
 用时：首次运行含失败诊断约 3 分钟；干净复跑 61 秒；累计 <5 分钟（预算 ≤0.5 h）。首次启动时 GPU 2 显示 42.7 GiB 已分配（0% 利用率，疑为他人瞬时任务），待其释放后复跑，两轮均通过；阶段 A 只判正确性。
 
-**发现（非阻塞，超出本任务允许修改范围）**：`harness/timing.py` 的 `Timer.batch` 在 CUDA + `measure=False` + `len(inputs) > warmup+1` 时，calibration 分支对 `self.flush`（None）调用 `.zero_()`，抛 `AttributeError`。正式评测只在 `measure=True` 下调用 batch，故不影响现有路径；该组合是独立脚本使用 `Session` 时才会触发的边界。本次脚本以 `warmup=1` 规避，建议另开小修（calibration 分支加 `flush is not None` 保护）。
+**发现（非阻塞，超出本任务允许修改范围）**：`harness/timing.py` 的 `Timer.batch` 在 CUDA + `measure=False` + `len(inputs) > warmup+1` 时，calibration 分支对 `self.flush`（None）调用 `.zero_()`，抛 `AttributeError`。正式评测只在 `measure=True` 下调用 batch，故不影响现有路径；该组合是独立脚本使用 `Session` 时才会触发的边界。本次脚本以 `warmup=1` 规避；修复另列独立小项（见文末），不在阶段 B 里顺手改。
+
+### 阶段 A 补强要求（2026-12-06 审阅，必须在进入阶段 B 验收前完成）
+
+首轮结果只比较最终 FP8 输出，证据不足，需补三项：
+
+1. **BF16 输入位直测（新探针，替代"由 codes 反推输入无损"）**：
+   - 在 worker 内断言 `inputs['X'].dtype == torch.bfloat16`，并把输入的 **uint16 原始位**按字节原样带回父端，与父端期望位模式逐位比较。
+   - 自带缓冲不够大（输入 2·M·K 字节，codes 只有 M·K 字节）：probe solution 在 `prepare` 重置计数器，分两次 `run` 各写 codes 缓冲的一半；父端拼接两半后比较。
+   - 输入至少覆盖：±0、最小/最大非正规、最小/最大正规、正常随机值（BF16 位模式）。
+   - **必须包含盲区见证**：把现有见证第 3 行的两个非正规数改成 ±0，最终 codes/scales 完全不变（已核实）；脚本同时记录 `code_level_blind=True` 与 `bit_probe_differs=True`，证明探针能看见最终输出看不见的输入损坏。这不表示已发现传输损坏。
+2. **漏写检测链接正式 checker**：不再只用脚本内 `verdict()`。哨兵用例必须调用 `FP8QuantTask.check`（或 `run_case`），断言 `failure_category == 'nonfinite'` 且 `passed is False`；`verdict()` 只保留为独立对照。`task.py` 导入 reference/fixtures，需要 `ml_dtypes`：H100 上用内网镜像装到用户目录（`pip install --target ~/pydeps ml_dtypes==0.5.4`，不改共享 conda 环境），运行时 `PYTHONPATH=src:~/pydeps`，并记录版本。
+3. **异步断言收紧为逐例、逐字段**：`wait=False` 时每个 case 的 `stream_escape_outputs[field]` 与 `stream_escape` 都必须为 `True`；`wait=True` 时必须都为 `False`。禁止 `all(flags) != wait` 这类"至少一例"的宽松写法。若某次无等待未产生可观察差异，记录该次无效并重试，不能算通过。
+
+补强后重跑 `abi_check.py`（H100，空闲卡），提交 JSON/日志与代码 commit。
 
 ## 阶段 B：Triton baseline（≤1 h）
 
@@ -56,6 +70,8 @@
 - 现有 checker 不改；六类 mutation 仍由现有测试拒绝。
 
 验收：baseline 在见证、dev 30、hidden 32 上全部逐位通过；无 CPU 兜底；`audit_flags` 无异常。
+
+交付证据（缺一不可）：代码 commit；见证清单及逐位结果；dev 30/32、hidden 32/32 的计数与失败明细（如有）；运行环境（torch/Triton/numpy/ml_dtypes 版本、GPU 型号）；每次 H100 使用的起止时间与空闲判据；`ml_dtypes` 的安装方式（用户目录 `--target`，不改共享环境）。
 
 ## 阶段 C：形状与测量（≤1.5 h，独占卡）
 
@@ -70,6 +86,16 @@
   - 理论模型**不含启动开销**，而实测延迟**包含**启动开销；两者不能混写，报告同时给出原始延迟与模型比例，并注明该差异对 M=1 小 shape 尤其明显。
 
 验收：四个形状各一组稳定样本；报告写明口径、局限与启动开销的影响。
+
+## 独立小项：`Timer.batch` calibration 守卫（待单独批准，不并入阶段 B）
+
+**问题**：CUDA + `measure=False` + `len(inputs) > warmup+1` 时，`harness/timing.py` 的 calibration 分支在 `self.flush is None` 上调用 `.zero_()`。
+
+**允许修改**：仅 `src/qkbench/harness/timing.py` 的 calibration 分支——加 `self.flush is not None` 保护（或在 CUDA 下始终分配 flush）；新增一个回归测试：CUDA 可见时，`measure=False`、`warmup=1`、3 个输入的单输出 batch 不抛异常，`calibration_empty_call_us` 为 `None` 或数值；CPU 路径断言不变。
+
+**禁止**：`measure=True` 的事件顺序、flush 次数、时序口径；C1/C2 合同/结果/缓存；FP8 语义。
+
+**验收**：完整 pytest 通过；C1/C2 dev smoke 25/25；`abi_check.py` 去掉 `warmup=1` 规避后仍通过。
 
 ## 修改范围
 
