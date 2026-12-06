@@ -1,6 +1,6 @@
 # T08 FP8 GPU 阶段（v2，按审阅修订）
 
-**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：阶段 A 首轮通过；三项补强与阶段 B 待执行（2026-12-06）
+**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：阶段 A（含补强）与阶段 B 已验收（2026-12-06），阶段 C 待执行
 
 **预算**：≤3 小时 H100（含失败尝试；阶段 A ≤0.5 h，B ≤1 h，C ≤1.5 h）；单候选/单脚本超时 600 s；不调用付费 API，不接 agent 实验。
 
@@ -72,6 +72,18 @@
 验收：baseline 在见证、dev 30、hidden 32 上全部逐位通过；无 CPU 兜底；`audit_flags` 无异常。
 
 交付证据（缺一不可）：代码 commit；见证清单及逐位结果；dev 30/32、hidden 32/32 的计数与失败明细（如有）；运行环境（torch/Triton/numpy/ml_dtypes 版本、GPU 型号）；每次 H100 使用的起止时间与空闲判据；`ml_dtypes` 的安装方式（用户目录 `--target`，不改共享环境）。
+
+### 阶段 A 补强与阶段 B 验收（2026-12-06）
+
+实现位于 `feat/fp8-gpu-b`（`673c538` 补强，`11b12f6` baseline），只改 3 个允许文件，分支基于 `origin/feat/fp8-gpu`。Claude 独立复跑：H100（GPU 3），torch 2.8.0，Triton 3.4.0，numpy 1.26.4，ml_dtypes 0.5.4，commit `11b12f6`，`tracked_dirty=false`。
+
+- **阶段 A 补强（14 项全过）**：bit probe 在见证、随机边界、冲零对照上 0 位差，worker 内 dtype 断言为 `torch.bfloat16`，两次调用输入地址稳定；盲区见证 `code_level_blind=true`、`bit_probe_differs=true`，差异仅 `[[3,1],[3,2]]`；哨兵经 `FP8QuantTask.check` 判 `nonfinite`，错误位置与 255/NaN 未写证据一致；异步逐例逐字段——无等待时目标字段全 `True`、另一字段全 `False`，有等待时全 `False`，未观察到差异会加大 cycles 重试。
+- **阶段 B**：见证 9/9、dev 30/30（含 X0→X1→X0 三调用）、hidden 32/32，0 失败，`audit_flags` 空；225 s。Codex 首轮（numpy 2.2.6）同样全过，差异仅 numpy 版本。
+- **代码审阅**：Triton baseline 每 (row, group) 一个 program；整数 RNE（normal 20 位截断加 tie 位，subnormal 按 2^-9 网格与 2^-10 中点）；scale 由指数位精确构造；符号取自 BF16 原始位（保 -0/下溢符号）；无 float8 隐式转换/饱和、无 CPU 数值运算、无缓存、`prepare` 为空。
+
+**环境注意**：`pip install --target` 默认会把 numpy 2.2.6 一并装进目标目录并遮蔽环境自带 1.26.4；本次复跑用 `--no-deps` 装到独立目录后为 numpy 1.26.4。后续远程安装一律 `--no-deps` 并记录实际版本。
+
+**结论**：阶段 A/B 验收通过，可进入阶段 C。阶段 C 仍须独占空闲卡、≤1.5 h，报告同时给出原始延迟与 `bw_sol_ratio`，并注明它不是 SOL-ExecBench 的 SOL-Score。`Timer.batch` 守卫仍为独立小项，待批准后实施，不阻塞阶段 C。
 
 ## 阶段 C：形状与测量（≤1.5 h，独占卡）
 
