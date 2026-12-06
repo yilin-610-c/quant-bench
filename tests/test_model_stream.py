@@ -160,8 +160,10 @@ def test_total_budget_reserves_unknown_attempts_and_blocks_before_send(monkeypat
 
 @pytest.mark.parametrize('outcome,expected,count', [('success','complete',2),
     ('failure','restarts_exhausted',2),('budget','requires_user',1),('http','requires_user',1)])
-def test_supervisor_restarts_whole_batch_with_lifetime_limit_and_budget(tmp_path,monkeypatch,outcome,expected,count):
-    settings=dict(pilot_id='c2_pilot_v2',runs=3)
+@pytest.mark.parametrize('enforce_budget', [True,False])
+def test_supervisor_restarts_whole_batch_with_lifetime_limit_and_budget(tmp_path,monkeypatch,outcome,expected,count,enforce_budget):
+    settings=dict(pilot_id='c2_pilot_v2',runs=3) if enforce_budget else dict(
+        pilot_id='gpt6_luna_pilot',runs=3,budget_usd=1.)
     calls=[]
     def batch(*a,**kw):
         calls.append(kw['output'])
@@ -170,11 +172,14 @@ def test_supervisor_restarts_whole_batch_with_lifetime_limit_and_budget(tmp_path
         detail='HTTP 401' if outcome=='http' else 'connection failed'
         return [(kw['output'],dict(valid_for_analysis=good,stop_reason=reason,stop_detail=detail))]*(3 if good else 1)
     monkeypatch.setattr(pilot,'run_batch',batch)
-    budget=CostBudget(5,.7,.4)
+    budget=CostBudget(5,.7,.4) if enforce_budget else None
     pilot.run_supervised(settings,'{}',None,None,CONFIG,budget=budget,restarts_used=1,output=tmp_path)
     state=json.loads((tmp_path/'supervision.json').read_text())
     assert state['status']==expected and len(calls)==count and state['restarts_used']==1+count
-    assert state['cost_bound_usd']==.7 and state['batches'][-1]['selected_for_report']==(expected=='complete')
+    assert state['cost_bound_usd']==(.7 if enforce_budget else None)
+    assert state['total_budget_usd']==(5 if enforce_budget else 1)
+    assert state['total_budget_enforced']==enforce_budget and state['pilot_id']==settings['pilot_id']
+    assert state['batches'][-1]['selected_for_report']==(expected=='complete')
     assert (tmp_path/'LOG.md').exists()
     with pytest.raises(ValueError,match='overwritten'):
         pilot.run_supervised(settings,'{}',None,None,CONFIG,budget=budget,restarts_used=1,output=tmp_path)

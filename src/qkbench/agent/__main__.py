@@ -27,7 +27,7 @@ def main():
     p.add_argument('--allow-dirty',action='store_true',help='Debug only; marks formal=false')
     p.add_argument('--output',type=Path,default=Path('results/agent_runs'))
     execution=p.add_mutually_exclusive_group()
-    execution.add_argument('--supervise',action='store_true',help='Use the approved Pilot v2 total budget and restart policy')
+    execution.add_argument('--supervise',action='store_true',help='Use the approved pilot restart policy; Pilot v2 retains its cost guard')
     execution.add_argument('--pilot-run',type=int,help='Explicitly authorized single pilot run; starts a fresh conversation')
     p.add_argument('--prior-cost-bound',type=float,help='All prior pilot charges plus conservative unknown-usage reserves, USD')
     p.add_argument('--restarts-used',type=int,help='Number of prior whole-batch restarts, including invalid ones')
@@ -44,7 +44,12 @@ def main():
     if args.pilot_run is not None and (not pilot or not 1 <= args.pilot_run <= pilot['runs']):
         p.error('--pilot-run requires a valid index in --pilot-config')
     budget = None
-    if args.supervise or (args.pilot_run is not None and args.allow_api):
+    if args.supervise and (not pilot or not args.allow_api
+            or args.restarts_used is None or not 0 <= args.restarts_used < 3):
+        p.error('Supervision requires --pilot-config, --allow-api and remaining restarts')
+    # Luna supervision was authorized without a total cost guard; preserve the
+    # existing DeepSeek authorization and cost accounting unchanged.
+    if (args.supervise and pilot['pilot_id'] == 'c2_pilot_v2') or (args.pilot_run is not None and args.allow_api):
         if (not pilot or pilot['pilot_id'] != 'c2_pilot_v2' or not args.allow_api
                 or args.prior_cost_bound is None or config['model'] != 'deepseek-flash'
                 or (args.supervise and (args.restarts_used is None or not 0 <= args.restarts_used < 3))):

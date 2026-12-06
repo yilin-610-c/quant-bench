@@ -15,7 +15,7 @@ def load_pilot(path):
     required = {'pilot_id', 'task', 'agent_config', 'runs', 'rounds', 'seconds_per_run',
                 'cost_soft_cap_usd', 'eval_timeout', 'call_timeout', 'feedback_level',
                 'info_level', 'backend', 'hidden_rule', 'infrastructure_policy'}
-    if set(pilot)-{'gpus','max_gpu_wait_seconds'} != required:
+    if set(pilot)-{'gpus','max_gpu_wait_seconds','budget_usd'} != required:
         raise ValueError('Pilot configuration requires: '+', '.join(sorted(required)))
     pilot.setdefault('gpus', list(range(8)))
     pilot.setdefault('max_gpu_wait_seconds', 7200)
@@ -32,6 +32,9 @@ def load_pilot(path):
     for key in ('seconds_per_run', 'cost_soft_cap_usd', 'eval_timeout', 'call_timeout'):
         if type(pilot[key]) not in (int, float) or not math.isfinite(pilot[key]) or pilot[key] <= 0:
             raise ValueError(f'{key} must be finite and positive')
+    if 'budget_usd' in pilot and (type(pilot['budget_usd']) not in (int, float)
+            or not math.isfinite(pilot['budget_usd']) or pilot['budget_usd'] <= 0):
+        raise ValueError('budget_usd must be finite and positive')
     if (pilot['task'] not in ('c1','c2') or pilot['backend'] not in ('local','h100')
             or pilot['feedback_level'] not in ('minimal','standard') or pilot['info_level'] != 'I0'
             or pilot['hidden_rule'] != 'best_correct_dev_once'):
@@ -89,28 +92,33 @@ def run_batch(pilot, text, model_factory, evaluator_factory, config, *, pilot_ru
 
 def run_supervised(pilot, text, model_factory, evaluator_factory, config, *, budget,
                    restarts_used, output, **options):
-    """Pilot v2 authorization: at most three lifetime restarts, USD 5 total."""
-    if pilot['pilot_id'] != 'c2_pilot_v2' or not 0 <= restarts_used < 3:
-        raise ValueError('Pilot v2 restart authorization is missing or exhausted')
+    """At most three lifetime restarts, with an optional authorized cost guard."""
+    if not 0 <= restarts_used < 3:
+        raise ValueError('Pilot restart authorization is missing or exhausted')
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     path = output/'supervision.json'
     if path.exists():
         raise ValueError('Existing supervision state must not be overwritten')
-    state = dict(status='starting', restarts_used=restarts_used, max_restarts=3, batches=[])
+    total_budget = pilot.get('budget_usd', budget.limit if budget is not None else None)
+    state = dict(pilot_id=pilot['pilot_id'], status='starting', restarts_used=restarts_used,
+                 max_restarts=3, batches=[])
     def checkpoint():
-        state.update(cost_bound_usd=budget.spent, total_budget_usd=budget.limit,
+        state.update(cost_bound_usd=budget.spent if budget is not None else None,
+                     total_budget_usd=total_budget, total_budget_enforced=budget is not None,
                      updated_at=datetime.now(timezone.utc).isoformat())
         temp = path.with_suffix('.tmp')
         temp.write_text(json.dumps(state, indent=2, ensure_ascii=False))
         temp.replace(path)
-    budget.checkpoint = checkpoint
+    if budget is not None:
+        budget.checkpoint = checkpoint
     results = []
     while state['restarts_used'] < 3:
         state['restarts_used'] += 1
         state['status'] = 'running'
         checkpoint()
-        print(f"Pilot restart {state['restarts_used']}/3; cost bound ${budget.spent:.6f}/5", flush=True)
+        cost_note = f'cost bound ${budget.spent:.6f}' if budget is not None else 'total budget protection disabled'
+        print(f"Pilot {pilot['pilot_id']} restart {state['restarts_used']}/3; configured budget USD {total_budget}; {cost_note}", flush=True)
         batch_output = output/f"restart-{state['restarts_used']}"
         try:
             results = run_batch(pilot, text, model_factory, evaluator_factory, config,
@@ -143,9 +151,10 @@ def run_supervised(pilot, text, model_factory, evaluator_factory, config, *, bud
         # Keep tracked code clean throughout formal runs; fold this into docs/LOG
         # when collecting results. Previous attempts remain available for audit.
         with (output/'LOG.md').open('a') as log:
-            log.write(f"## {datetime.now(timezone.utc).isoformat()} Pilot v2 基础设施处理\n"
+            cost_note = f'费用保守上界 ${budget.spent:.6f}' if budget is not None else '费用见各 run 的 requests.jsonl'
+            log.write(f"## {datetime.now(timezone.utc).isoformat()} {pilot['pilot_id']} 基础设施处理\n"
                       f"- 结果：{results[-1][0]}；{detail}\n"
-                      f"- 处理：{state['status']}；已用重启 {state['restarts_used']}/3；费用保守上界 ${budget.spent:.6f}。\n")
+                      f"- 处理：{state['status']}；已用重启 {state['restarts_used']}/3；{cost_note}。\n")
         checkpoint()
         if state['status'] != 'restarting':
             break
