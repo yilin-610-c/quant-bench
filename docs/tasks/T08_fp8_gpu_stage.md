@@ -1,6 +1,6 @@
 # T08 FP8 GPU 阶段（v2，按审阅修订）
 
-**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：待用户批准后启动（H100 已授权）
+**预计**：2 天　**分支**：`feat/fp8-gpu`（从最新 main 开出）　**依赖**：合同 v0.1、T07（已合并 #26）　**状态**：阶段 A 已通过（2026-12-06），阶段 B/C 待执行
 
 **预算**：≤3 小时 H100（含失败尝试；阶段 A ≤0.5 h，B ≤1 h，C ≤1.5 h）；单候选/单脚本超时 600 s；不调用付费 API，不接 agent 实验。
 
@@ -30,6 +30,23 @@
 6. **C1/C2 回归**：C2 dev GPU smoke 25/25，结果结构与判定不变。
 
 验收：脚本全部通过（含 async 的可观察前提）；C1/C2 smoke 通过；本阶段不测性能。
+
+### 阶段 A 结果（2026-12-06，commit 85ca502）
+
+环境：H100 80GB HBM3（GPU 2），torch 2.8.0+cu128，numpy 1.26.4，Python 3.10；本地复跑为 RTX 4060，torch 2.13.0+cu130。原始 JSON/日志在 `artifacts/fp8_abi/`（未入库）。
+
+| 检查 | 结果 |
+|---|---|
+| 单次两输出（4×257 见证：400/448/450、RNE tie、±0、2^-20、极值） | 通过；key `codes/scales`，dtype `uint8/float32`，与独立 NumPy oracle 逐位一致 |
+| 不同 shape（3×300，独立 `static_spec`） | 通过；输出 shape 由 spec 决定 |
+| batch 往返（同 shape 两例） | 通过；逐例逐位一致，无 mutation，`run_extra_peak_bytes` 可读，diagnostic 有值 |
+| 未写检测 | 仅写 scales → codes 全 255、判 `nonfinite`；仅写 codes → scales 全 NaN、判 `nonfinite` |
+| 异步晚写（200M cycles，双字段、双例） | 无等待时两例两字段均 `stream_escape=True`；加 `wait_stream` 对照均为 `False`，可观察前提成立 |
+| C2 GPU smoke | 25/25，判定与结构不变 |
+
+用时：首次运行含失败诊断约 3 分钟；干净复跑 61 秒；累计 <5 分钟（预算 ≤0.5 h）。首次启动时 GPU 2 显示 42.7 GiB 已分配（0% 利用率，疑为他人瞬时任务），待其释放后复跑，两轮均通过；阶段 A 只判正确性。
+
+**发现（非阻塞，超出本任务允许修改范围）**：`harness/timing.py` 的 `Timer.batch` 在 CUDA + `measure=False` + `len(inputs) > warmup+1` 时，calibration 分支对 `self.flush`（None）调用 `.zero_()`，抛 `AttributeError`。正式评测只在 `measure=True` 下调用 batch，故不影响现有路径；该组合是独立脚本使用 `Session` 时才会触发的边界。本次脚本以 `warmup=1` 规避，建议另开小修（calibration 分支加 `flush is not None` 保护）。
 
 ## 阶段 B：Triton baseline（≤1 h）
 
