@@ -17,6 +17,10 @@ from .failures import EvaluationFailure, exception_record
 def snapshot(arrays):
     result = {}
     for name, tensor in arrays.items():
+        if tensor.dtype == torch.bfloat16:
+            data = tensor.detach().cpu().view(torch.uint16).numpy()
+            result[name] = hashlib.sha256(b'bfloat16'+str(data.shape).encode()+data.tobytes()).hexdigest()
+            continue
         data = tensor.detach().cpu().numpy()
         result[name] = hashlib.sha256(str(data.dtype).encode()+str(data.shape).encode()+data.tobytes()).hexdigest()
     return result
@@ -24,6 +28,11 @@ def snapshot(arrays):
 
 def changed(before, after):
     return sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+
+
+def output_escaped(early, final):
+    sentinel = early == 255 if early.dtype == np.uint8 else np.isnan(early)
+    return bool(sentinel.any()) or early.tobytes() != final.tobytes()
 
 
 class Worker:
@@ -64,21 +73,42 @@ class Worker:
                 'device_warmup_ms': self.timer.device_warmup_ms,
                 'flush_bytes': self.timer.flush.numel() if self.timer.flush is not None else 0}
 
+    def output_buffers(self):
+        if 'outputs' in self.static:
+            return {s['name']: torch.full(s['shape'], 255 if s['dtype'] == 'uint8' else float('nan'),
+                                         dtype=getattr(torch, s['dtype']), device=self.device)
+                    for s in self.static['outputs']}
+        return torch.full(self.static['output_shape'], float('nan'),
+                          dtype=getattr(torch, self.static['output_dtype']), device=self.device)
+
+    def check_buffers(self, out, owned):
+        if 'outputs' in self.static:
+            if set(out) != set(owned) or any(
+                out[s['name']] is not owned[s['name']] or tuple(out[s['name']].shape) != tuple(s['shape'])
+                or out[s['name']].dtype != getattr(torch, s['dtype']) for s in self.static['outputs']
+            ):
+                raise EvaluationFailure('wrong_shape_dtype', 'candidate', 'Output buffers must be written in place')
+
     def run(self, request):
         with np.load('inputs.npz', allow_pickle=False) as values:
             if self.inputs is None:
-                self.inputs = {k: torch.empty(values[k].shape, dtype=torch.from_numpy(values[k]).dtype,
-                                               device=self.device) for k in values.files}
+                self.inputs = {k: torch.empty(values[k].shape, device=self.device,
+                    dtype=getattr(torch, self.static.get('input_dtypes', {}).get(k, ''), torch.from_numpy(values[k]).dtype))
+                    for k in values.files}
             for k in values.files:
                 self.inputs[k].copy_(torch.from_numpy(values[k]))
         before = snapshot(self.inputs)
-        out = torch.full(self.static['output_shape'], float('nan'), dtype=getattr(torch, self.static['output_dtype']),
-                         device=self.device)
+        out = self.output_buffers()
+        owned = out.copy() if isinstance(out, dict) else None
         with gpu_only(self.device):
             _, sample = self.timer.call(lambda: self.module.run(self.ctx, self.inputs, out), request['evict'])
         mutations = changed(self.weight_before, snapshot(self.weights))
         mutations += changed(before, snapshot(self.inputs))
-        np.save('output.npy', out.detach().cpu().numpy(), allow_pickle=False)
+        self.check_buffers(out, owned)
+        if isinstance(out, dict):
+            np.savez('outputs.npz', **{k: v.detach().cpu().numpy() for k, v in out.items()})
+        else:
+            np.save('output.npy', out.detach().cpu().numpy(), allow_pickle=False)
         Path('inputs.npz').unlink()
         return {'ok': True, 'timing': sample, 'mutations': mutations,
                 'input_identities': {k: v.data_ptr() for k, v in self.inputs.items()}}
@@ -93,12 +123,12 @@ class Worker:
     def batch(self, request):
         # Inputs arrive only after prepare; stage/hash/allocate everything now.
         with np.load('batch.npz', allow_pickle=False) as values:
-            inputs = [{k: torch.tensor(values[f'{i}/{k}'], device=self.device)
+            inputs = [{k: torch.tensor(values[f'{i}/{k}'], device=self.device,
+                                      dtype=getattr(torch, self.static.get('input_dtypes', {}).get(k, ''), None))
                        for k in request['keys']} for i in range(request['count'])]
         before = [snapshot(values) for values in inputs]
-        outputs = [torch.full(self.static['output_shape'], float('nan'),
-                              dtype=getattr(torch, self.static['output_dtype']), device=self.device)
-                   for _ in inputs]
+        outputs = [self.output_buffers() for _ in inputs]
+        owned = [out.copy() if isinstance(out, dict) else None for out in outputs]
         baseline = allocated(self.device)
         gpu_before = gpu_snapshot(self.device, exclude_pids=(os.getppid(),))
         samples, captures, empty = self.timer.batch(
@@ -108,6 +138,15 @@ class Worker:
         weight_changes = changed(self.weight_before, snapshot(self.weights))
         checks, arrays = [], {}
         for i, (values, out, capture) in enumerate(zip(inputs, outputs, captures, strict=True)):
+            self.check_buffers(out, owned[i])
+            if isinstance(out, dict):
+                final = {k: v.detach().cpu().numpy() for k, v in out.items()}
+                escaped = {k: self.timer.cuda and output_escaped(capture[k].numpy(), v) for k, v in final.items()}
+                checks.append({'mutations': weight_changes + changed(before[i], snapshot(values)),
+                               'stream_escape': any(escaped.values()), 'stream_escape_outputs': escaped,
+                               'input_identities': {k: v.data_ptr() for k, v in values.items()}})
+                arrays.update({f'{i}/{k}': v for k, v in final.items()})
+                continue
             final = out.detach().cpu().numpy()
             early = capture.numpy()
             checks.append({'mutations': weight_changes + changed(before[i], snapshot(values)),

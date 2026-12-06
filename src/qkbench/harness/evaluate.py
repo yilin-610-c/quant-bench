@@ -31,8 +31,14 @@ def stop_evaluation(record):
 
 
 def run_case(session, task, case, measure=False, warmup=5, perf_reference_only=False):
-    result = {'name': case.name, 'tags': case.tags, 'shape': case.static_spec['output_shape'],
+    named = 'outputs' in case.static_spec
+    if named and (case.performance or perf_reference_only):
+        raise ValueError('Named outputs require exact task checks; performance bypass is unavailable')
+    shape = {s['name']: s['shape'] for s in case.static_spec['outputs']} if named else case.static_spec['output_shape']
+    result = {'name': case.name, 'tags': case.tags, 'shape': shape,
               'passed': False, 'failure_category': None, 'failure_source': None, 'checks': [], 'samples': []}
+    if named:
+        result['outputs'] = case.static_spec['outputs']
     alive = True
     process = getattr(session, 'process', None)
     exception_context = dict(device=getattr(session, 'device', 'cpu'), exclude_pids=(process.pid,) if process else ())
@@ -125,8 +131,14 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
              workloads=None, perf_reference_only=False, cache_dir=None, include_baselines=False, audit_submission=False):
     started = time.perf_counter()
     if isinstance(task, str):
-        from qkbench.tasks.c1c2.task import C1C2Task
-        task = C1C2Task(task)
+        if task == 'fp8_quant':
+            from qkbench.tasks.fp8_quant.task import FP8QuantTask
+            task = FP8QuantTask()
+        else:
+            from qkbench.tasks.c1c2.task import C1C2Task
+            task = C1C2Task(task)
+    if task.task_id == 'fp8_quant' and (str(device) != 'cpu' or perf_reference_only or workloads):
+        raise ValueError('FP8 CPU stage does not support GPU, performance workloads or reference-only bypass')
     if split not in ('dev', 'hidden'):
         raise ValueError('split must be dev or hidden')
     if warmup < 0 or samples < 1:
@@ -199,7 +211,7 @@ def evaluate(task, solution_path, split='dev', device='cuda', *, seed=None, time
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--task', choices=['c1', 'c2'], required=True)
+    parser.add_argument('--task', choices=['c1', 'c2', 'fp8_quant'], required=True)
     parser.add_argument('--solution', type=Path, required=True)
     parser.add_argument('--split', choices=['dev', 'hidden'], default='dev')
     parser.add_argument('--device', default='cuda')

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def environment(device):
     versions = {}
-    for name in ('torch', 'triton', 'numpy'):
+    for name in ('torch', 'triton', 'numpy', 'ml_dtypes'):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:

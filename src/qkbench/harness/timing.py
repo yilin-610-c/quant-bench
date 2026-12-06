@@ -2,6 +2,7 @@
 import time
 import numpy as np
 import torch
+from .failures import EvaluationFailure
 
 
 class Timer:
@@ -65,7 +66,9 @@ class Timer:
         events = [[torch.cuda.Event(enable_timing=True) for _ in range(2)]
                   for _ in outputs] if self.cuda else None
         calibration = [torch.cuda.Event(enable_timing=True) for _ in range(2)] if self.cuda else None
-        captures = [torch.empty_like(out, device='cpu', pin_memory=self.cuda) for out in outputs]
+        captures = [{k: torch.empty_like(v, device='cpu', pin_memory=self.cuda) for k, v in out.items()}
+                    if isinstance(out, dict) else torch.empty_like(out, device='cpu', pin_memory=self.cuda)
+                    for out in outputs]
         if events:
             for pair in events + [calibration]:
                 for event in pair:
@@ -86,7 +89,14 @@ class Timer:
             action(values, out)
             if events:
                 events[i][1].record()
-            capture.copy_(out, non_blocking=self.cuda)
+            if isinstance(out, dict):
+                for k, value in capture.items():
+                    source = out.get(k)
+                    if not isinstance(source, torch.Tensor) or source.shape != value.shape or source.dtype != value.dtype:
+                        raise EvaluationFailure('wrong_shape_dtype', 'candidate', f'Invalid output buffer: {k}')
+                    value.copy_(source, non_blocking=self.cuda)
+            else:
+                capture.copy_(out, non_blocking=self.cuda)
             if i == 0:
                 self.sync()
                 first_wall = (time.perf_counter_ns() - start) / 1000

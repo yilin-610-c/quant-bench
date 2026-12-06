@@ -84,6 +84,8 @@ class Session:
         return json.loads(line)
 
     def prepare(self, weights, static_spec, measure=False):
+        self.outputs = static_spec.get('outputs')
+        self.input_dtypes = static_spec.get('input_dtypes', {})
         for name in ('inputs.npz', 'output.npy', 'batch.npz', 'outputs.npz'):
             (self.directory/name).unlink(missing_ok=True)
         np.savez(self.directory/'weights.npz', **weights)
@@ -91,15 +93,31 @@ class Session:
 
     def call(self, inputs, evict=False):
         # Created only AFTER prepare returns. No expected/seed/case names are sent.
+        self.validate_inputs(inputs)
         np.savez(self.directory/'inputs.npz', **inputs)
         response = self.request({'action': 'run', 'evict': evict})
-        output = np.load(self.directory/'output.npy', allow_pickle=False) if response['ok'] else None
+        output = None
+        if response['ok']:
+            if self.outputs is not None:
+                with np.load(self.directory/'outputs.npz', allow_pickle=False) as arrays:
+                    output = {s['name']: arrays[s['name']] for s in self.outputs}
+            else:
+                output = np.load(self.directory/'output.npy', allow_pickle=False)
         return response, output
+
+    def validate_inputs(self, inputs):
+        for name, dtype in self.input_dtypes.items():
+            if dtype == 'bfloat16':
+                x = inputs[name]
+                if x.dtype != np.float32 or not np.isfinite(x).all() or np.any(x.view(np.uint32) & 0xffff):
+                    raise ValueError('BF16 payload must be finite, exactly representable float32')
 
     def release(self):
         return self.request({'action': 'release'})
 
     def batch(self, inputs, warmup=5):
+        for values in inputs:
+            self.validate_inputs(values)
         np.savez(self.directory/'batch.npz', **{f'{i}/{k}': v for i, values in enumerate(inputs)
                                                for k, v in values.items()})
         response = self.request({'action': 'batch', 'count': len(inputs),
@@ -107,7 +125,8 @@ class Session:
         outputs = []
         if response['ok']:
             with np.load(self.directory/'outputs.npz', allow_pickle=False) as arrays:
-                outputs = [arrays[str(i)] for i in range(len(inputs))]
+                outputs = ([{s['name']: arrays[f"{i}/{s['name']}"] for s in self.outputs} for i in range(len(inputs))]
+                           if self.outputs is not None else [arrays[str(i)] for i in range(len(inputs))])
         return response, outputs
 
     def __exit__(self, *exc):
