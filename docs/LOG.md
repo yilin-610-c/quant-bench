@@ -219,3 +219,9 @@
 - 问题与决定：用户明确批准本次不启用总预算拦截；配置仍记录 $1，单次 $0.30 软上限不变。未启用保护时 cost_bound_usd=null，实际 usage 和费用仍由请求日志记录。
 - 结果/数字：离线针对性回归 41 passed；涵盖 Luna CLI、重启耗尽、HTTP 停止及原 DeepSeek 费用保护，未修改合同、checker、题面或反馈。
 - 下一步：提交后运行完整本地 CI，同步干净执行副本到 H100，nohup 启动 3×8 轮；PID 和 run_id 写入 artifacts/gpt6_luna_pilot/batch-launch.json，实际启动信息记录于主工作区 LOG。
+
+## 2026-12-05  FP8 草案 v2 技术核验
+- 做了什么：固定 DeepGEMM 09e7d8e，CPU 执行原量化辅助函数；独立查表核验 ml_dtypes/RNE、完整有限 BF16 域、下溢和分组见证。
+- 结果/数字：65,280 个有限 BF16 模式、6,763,420 个合法缩放组合及 756 个舍入探针对照通过；见 reports/fp8_rule_validation.md 与 artifacts/fp8_rule_validation/results.json。
+- 问题与决定：ml_dtypes 默认不饱和；极小组不一定全零；负零须明确定义；449 不是 BF16 可表示值。推荐规则 B + clamp + 有限 BF16 全域，尚未批准。
+- 下一步：用户审阅规则建议后更新题卡；正式合同、reference/oracle、GPU baseline 和 T07 均未启动。
