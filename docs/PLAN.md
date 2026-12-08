@@ -159,12 +159,12 @@
 | T05 | [导出 SOL-ExecBench 格式 + ATReX 试跑准备](tasks/T05_sol_export.md) | T02 | 未开始，排在 T06/T07 之后 |
 | T06 | [第二个 agent 适配](tasks/T06_second_agent_adapter.md) | T04 | 已完成并合并（#22）；GPT-6 Luna pilot 见 [报告](../reports/c2_pilot_gpt6_luna.md) |
 | T07 | [FP8 新题 CPU 阶段](tasks/T07_fp8_cpu_stage.md) | 题卡 v3 + 合同 v0.1 | 已完成并合并（#26）；GPU 阶段见 T08 |
-| T08 | [FP8 GPU 阶段](tasks/T08_fp8_gpu_stage.md)：ABI 验证 → Triton baseline → 形状与带宽 SOL | T07、H100 授权 | A/B 已验收；C 初测完成，待 Claude 独立审阅，小形状稳定性未验收；见 [报告](../reports/fp8_quant_baselines.md) |
-| T09 | [C2 checker 对比（影子重判）](tasks/T09_c2_checker_comparison.md) | Pilot v2、Luna pilot、已有校准 | 任务书草案，待用户批准；GPU 重放 ≤1 小时 |
+| T08 | [FP8 GPU 阶段](tasks/T08_fp8_gpu_stage.md)：ABI 验证 → Triton baseline → 形状与带宽 SOL | T07、H100 授权 | A/B 已验收；C 已按“初始延迟与 eager 对照”记录（launch-bound）；C2 大形状表征待执行 |
+| T09 | [C2 checker 对比（影子重判）](tasks/T09_c2_checker_comparison.md) | Pilot v2、Luna pilot、已有校准 | 已批准（12-08）：先离线准备，GPU 重放 ≤1 小时，与 C2 错开 |
 | — | FP8 只读来源核查与候选题卡（Claude） | — | 已完成；题卡 v3、合同 v0.1 已合并（#24） |
 | — | 中期材料（12/15 前） | T07–T09 | 待安排 |
 
-FP8 题卡 v3、合同 v0.1 与 T07 已合并（#26）；T08 的 A/B 已验收，C 已取得四形状两轮初测结果，保留小形状波动问题待独立审阅。T09（C2 checker 对比）仍待批准，尚未启动。中期报告日期 2026-12-15。
+FP8 题卡 v3、合同 v0.1 与 T07 已合并（#26）；T08 A/B 已验收，C 初测记录为 launch-bound 基线，C2 大形状表征待执行；T09 已批准准备。中期报告日期 2026-12-15。
 
 ---
 
