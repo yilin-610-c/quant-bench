@@ -278,3 +278,9 @@
 - 做了什么：T07 从原基点 b97d7cc rebase 到 main=7e27262；range-diff 确认原实现提交补丁完全一致。前置 PR 验证日志集中在主工作区 artifacts/pr-merge-20261206/，T07 本次复验日志位于其工作树 artifacts/t07_integration/。
 - 问题与决定：本次使用 CPU torch 2.11.0、禁用 CUDA，无付费 API 或 GPU 实验；保留旧双环境验收记录，不把既有 CUDA 回归通过解释为 FP8 GPU 已验证。
 - 下一步：对本条所在的最终提交执行完整 CPU CI、FP8 dev/hidden 冒烟，实际结果与提交号写入独立 T07 PR；base=main，留给用户最终审阅，不合并 T07。
+
+## 2026-12-08  T09 完成 C2 checker 影子重放
+- 做了什么：冻结脚本 15b5e23 后在 H100 卡 2 重放，A 的 925 个逐例判定复现，A/R/D 结果落盘后一次打开 C。
+- 结果/数字：48 轮、37 份唯一源码，A/R/D/C 每策均接受 30、数值拒绝 2、执行失败 5。已触发 mutant 漏检 P0 0/55、P1/P2 各 2/55。报告见 reports/c2_checker_comparison.md，原始输出及表格见 artifacts/c2_checker/。
+- 问题与决定：M4 最终输出未变，排除于漏检分母。历史 dev 25/25 为 41 轮，两个性能输入通过为 39 轮，六个最终候选各自 hidden 8/8。
+- 下一步：供中期材料引用；本次为独立影子结果，正式计分沿用现行协议。
