@@ -7,7 +7,7 @@
 ## 0. 盘点（只读，2026-12-06）
 
 - **有效运行**：6 个 run × 8 轮 = 48 轮；**唯一源码 37 个**（DeepSeek 24 轮 / 24 唯一；Luna 24 轮 / 13 唯一，11 次重复）。
-- **官方判定**：39 轮 dev 通过，9 轮失败（DeepSeek：runtime_error 3、build_error 1、numerical_mismatch 4；Luna：build_error 1）；6 个最终候选 hidden 8/8。
+- **官方判定**：41 轮 dev 25/25 通过，其中 39 轮两个性能输入也通过。DeepSeek 第 3 次运行的第 2、3 轮均通过 dev 和 M=1 性能输入，在 M=64 性能输入上发生 numerical_mismatch。其余 7 轮在 dev 阶段失败（DeepSeek：runtime_error 3、build_error 1、numerical_mismatch 2；Luna：build_error 1）。按唯一源码计，dev 全过 30/37，两项性能输入均通过 28/37。6 个最终候选各自 hidden 8/8。
 - **排除**：作废 run `20261104T121556`（environment_access）。T04 早期 9 轮只作**附加分析**，须先分类（编译失败/运行失败/数值失败），不得整体当作数值负例。
 - **复用**：`experiments/c2_policy_calibration`、`c2_gpu_validation`、`c2_precision_review` 的结论；本任务只补"保存候选 × 多策略"的缺口。
 
