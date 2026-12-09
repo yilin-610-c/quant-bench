@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import signal
 import subprocess
 import time
 
@@ -22,6 +23,7 @@ from qkbench.harness.worker import output_escaped
 from qkbench.tasks.fp8_quant.task import FP8QuantTask, from_inputs
 
 SHAPES = ((1, 4096), (1, 8192), (64, 4096), (64, 8192))
+C2_SHAPES = tuple((m, 8192) for m in (64, 256, 1024, 4096))
 WARMUP, SAMPLES, CALLS = 5, 60, 66  # one separately excluded first call
 BANDWIDTH = 3.35e12
 BASELINE_COMMIT = '11b12f6'
@@ -71,13 +73,15 @@ def check_once(action, task, case, device):
     return check
 
 
-def metrics(raw, shape):
+def metrics(raw, shape, *, include_min=False):
     if len(raw) != CALLS:
         raise ValueError(f'Expected {CALLS} calls, received {len(raw)}')
     samples = raw[1 + WARMUP:]
     if any(s['gpu_us'] is None or not np.isfinite(s['gpu_us']) or s['gpu_us'] <= 0 for s in samples):
         raise ValueError('All 60 GPU samples must be finite and positive')
     stats = summarize(samples)['gpu']
+    if include_min:
+        stats['min_us'] = min(s['gpu_us'] for s in samples)
     m, k = shape
     byte_count = 3 * m * k + 4 * m * ((k + 127) // 128)
     seconds = stats['median_us'] * 1e-6
@@ -119,7 +123,7 @@ def measurement_case(shape, seed):
     return from_inputs(f'measure-{m}x{k}', values)
 
 
-def measure_backend(result, timer, action, task, case, inputs, outputs):
+def measure_backend(result, timer, action, task, case, inputs, outputs, *, c2=False):
     timer.warm_device()
     result['gpu_before'] = exclusive_state()
     raw, captures, empty = timer.batch(
@@ -141,41 +145,124 @@ def measure_backend(result, timer, action, task, case, inputs, outputs):
                            and not any(check['stream_escape_outputs'].values()))
         checks.append(check)
         if not check['passed']:
-            raise RuntimeError(f'Measured output failed at call {index}: {check}')
-    result['metrics'] = metrics(raw, case.inputs[0]['X'].shape)
+            context = f'{case.name}/{action.__name__}: ' if c2 else ''
+            raise RuntimeError(f'{context}Measured output failed at call {index}: {check}')
+    result['metrics'] = metrics(raw, case.inputs[0]['X'].shape, include_min=c2)
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def measure_shape(rows, task, actions, timer, index, shape, seed, case, tick, save,
+                  *, c2=False, publish=True):
+    row = dict(shape=list(shape), seed=seed, precheck={}, backends={})
+    rows.append(row)
+    if c2:
+        row['started_utc'] = utc_now()
+        torch.cuda.reset_peak_memory_stats()
+    for name, action in actions.items():
+        row['precheck'][name] = check_once(action, task, case, 'cuda')
+        if not row['precheck'][name]['passed']:
+            detail = f': {row["precheck"][name]}' if c2 else ''
+            raise RuntimeError(f'Pre-timing check failed: {shape}/{name}{detail}')
+    inputs = [{'X': torch.tensor(v['X'], dtype=torch.bfloat16, device='cuda')}
+              for v in case.inputs]
+    outputs = {name: [buffers(shape, 'cuda') for _ in inputs] for name in actions}
+    # Alternate the order across shapes; never choose a faster repeat.
+    order = list(actions) if index % 2 == 0 else list(reversed(actions))
+    row['backend_order'] = order
+    save()
+    for name in order:
+        result = row['backends'][name] = {}
+        if c2:
+            result['started_utc'] = utc_now()
+        measure_backend(result, timer, actions[name], task, case, inputs, outputs[name], c2=c2)
+        if c2:
+            result['finished_utc'] = utc_now()
+        save()
+        if publish:
+            print(json.dumps(dict(shape=shape, backend=name, **result['metrics'])), flush=True)
+    tri = row['backends']['triton']['metrics']['median_us']
+    eager = row['backends']['torch_eager']['metrics']['median_us']
+    if c2:
+        row.update(finished_utc=utc_now(), peak_allocated_bytes=torch.cuda.max_memory_allocated())
+    row.update(pytorch_speedup=eager / tri, wall_seconds=time.monotonic() - tick)
+    save()
 
 
 def measure_shapes(report, task, actions, seed, save):
-    # One Timer and identical sequence/caller-buffer policy for both backends.
     timer = Timer('cuda', measure=True)
     report['flush_bytes'] = timer.flush.numel() * timer.flush.element_size()
     report['shapes'] = []
     for index, shape in enumerate(SHAPES):
         tick = time.monotonic()
         case = measurement_case(shape, seed + index)
-        row = dict(shape=list(shape), seed=seed + index, precheck={}, backends={})
-        report['shapes'].append(row)
-        for name, action in actions.items():
-            row['precheck'][name] = check_once(action, task, case, 'cuda')
-            if not row['precheck'][name]['passed']:
-                raise RuntimeError(f'Pre-timing check failed: {shape}/{name}')
-        inputs = [{'X': torch.tensor(v['X'], dtype=torch.bfloat16, device='cuda')}
-                  for v in case.inputs]
-        outputs = {name: [buffers(shape, 'cuda') for _ in inputs] for name in actions}
-        # Alternate the order across shapes; never choose a faster repeat.
-        order = list(actions) if index % 2 == 0 else list(reversed(actions))
-        row['backend_order'] = order
+        measure_shape(report['shapes'], task, actions, timer, index, shape, seed + index,
+                      case, tick, save)
+        del case
+
+
+def prepare_largest(shape, seed, limit):
+    # Bound only CPU input/oracle preparation, before any timing for this shape.
+    def expired(signum, frame):
+        raise TimeoutError(f'Input/answer preparation exceeded {limit:.1f}s')
+    previous = signal.signal(signal.SIGALRM, expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, limit)
+        return measurement_case(shape, seed)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def measure_c2(report, task, actions, seed, save):
+    shapes = list(C2_SHAPES)
+    report['method'].update(suite='c2', preview_order=shapes.copy(),
+                            preview_in_results=False, round_orders=[shapes.copy(), shapes[::-1]])
+    timer = Timer('cuda', measure=True)
+    report['flush_bytes'] = timer.flush.numel() * timer.flush.element_size()
+    cases = {}
+    preview = report['preview'] = dict(started_utc=utc_now(), completed_shapes=[],
+                                       preparation_seconds={})
+    save()
+    for index, shape in enumerate(C2_SHAPES):
+        tick = time.monotonic()
+        try:
+            if shape == C2_SHAPES[-1]:
+                # Four times as many elements as the prior shape. Allow twice
+                # its linear projection, with a one-minute minimum.
+                limit = max(60., 8 * preview['preparation_seconds']['1024'])
+                preview['largest_preparation_limit_seconds'] = limit
+                cases[shape] = prepare_largest(shape, seed + index, limit)
+            else:
+                cases[shape] = measurement_case(shape, seed + index)
+            preview['preparation_seconds'][str(shape[0])] = time.monotonic() - tick
+            measure_shape([], task, actions, timer, index, shape, seed + index,
+                          cases[shape], tick, lambda: None, c2=True, publish=False)
+        except (MemoryError, torch.cuda.OutOfMemoryError, TimeoutError) as exc:
+            if shape != C2_SHAPES[-1]:
+                raise
+            shapes.remove(shape)
+            cases.pop(shape, None)
+            preview['omitted'] = dict(shape=shape, reason=str(exc), elapsed_seconds=time.monotonic()-tick)
+            report['method']['round_orders'] = [shapes.copy(), shapes[::-1]]
+        else:
+            preview['completed_shapes'].append(shape)
+        print(f'Preview {shape}: {time.monotonic()-tick:.1f}s', flush=True)
         save()
-        for name in order:
-            result = row['backends'][name] = {}
-            measure_backend(result, timer, actions[name], task, case, inputs, outputs[name])
-            save()
-            print(json.dumps(dict(shape=shape, backend=name, **result['metrics'])), flush=True)
-        tri = row['backends']['triton']['metrics']['median_us']
-        eager = row['backends']['torch_eager']['metrics']['median_us']
-        row.update(pytorch_speedup=eager / tri, wall_seconds=time.monotonic() - tick)
+    preview['finished_utc'] = utc_now()
+    report['rounds'] = []
+    for number, order in enumerate(report['method']['round_orders'], start=1):
+        record = dict(round=number, started_utc=utc_now(), shapes=[])
+        report['rounds'].append(record)
         save()
-        del inputs, outputs, case
+        for position, shape in enumerate(order):
+            shape_seed = seed + C2_SHAPES.index(shape)
+            measure_shape(record['shapes'], task, actions, timer, position, shape, shape_seed,
+                          cases[shape], time.monotonic(), save, c2=True)
+        record['finished_utc'] = utc_now()
+        save()
 
 
 def self_test():
@@ -189,6 +276,10 @@ def self_test():
         dict(gpu_us=float(i), wall_us=None) for i in range(1, 61)]
     got = metrics(raw, (1, 4096))
     assert got['sample_count'] == 60 and got['median_us'] == 30.5 and got['iqr_us'] == 29.5
+    # Excluded first/warmup calls may also be faster than every formal sample.
+    fast_warmup = [dict(gpu_us=.25, wall_us=None)] * 6 + raw[6:]
+    assert 'min_us' not in got
+    assert metrics(fast_warmup, (1, 4096), include_min=True) == got | {'min_us': 1.}
     assert got['necessary_bytes'] == 12416
     assert np.isclose(got['elements_per_second'], 4096 / 30.5e-6)
     assert np.isclose(got['bw_sol_ratio'], 12416 / (3.35e12 * 30.5e-6))
@@ -205,12 +296,15 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--suite', choices=('official', 'c2'), default='official')
     parser.add_argument('--seed', type=int, default=20261206)
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return 0
+    if args.suite == 'c2' and args.seed != 20261206:
+        parser.error('The C2 suite requires --seed 20261206')
     if args.output is None:
         parser.error('--output is required for measurement')
     if args.output.exists():
@@ -247,7 +341,8 @@ def main():
         with torch.inference_mode():
             validate_witnesses(report, task, actions)
             save()
-            measure_shapes(report, task, actions, args.seed, save)
+            measure = measure_c2 if args.suite == 'c2' else measure_shapes
+            measure(report, task, actions, args.seed, save)
         report['passed'] = True
     except Exception as exc:
         report['error'] = f'{type(exc).__name__}: {exc}'
