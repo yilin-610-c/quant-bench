@@ -42,3 +42,9 @@ T03 扩展：API 可传 `workloads=[Workload(...)]`，CLI 可用 `--workload-m 1
 standard 反馈展示 dev 名称、shape、最大 ULP、误差行列、截断报错和计时；minimal 只给状态和失败类别。hidden 两档都过滤名称、shape、seed、输出和报错细节。
 
 异步 CUDA 设备错误（越界访问、地址未对齐、非法指令、device-side assert、launch failure）按候选 runtime_error 处理，报错注明异步归因；立即结束这份候选的评测并销毁 worker，agent 可继续下一轮。CUDA OOM 仍按 unknown 处理，在故障记录的 `gpu_state.on_failure` 中保存当时的 GPU 状态及其他计算进程数（排除 worker 和评测父进程）；不可测时写 null 并说明原因，供人工判断。
+
+## FP8 独立性能初测（T08 C）
+
+`experiments/fp8_gpu/measure.py` 固定已验收的 Triton baseline，与按 `[M,G,128]` 批量归约及广播的 PyTorch eager 比较；正式 GPU 评测入口仍关闭。先用正式逐位 checker 检查 9 个边界见证及每个形状，再对相同的 66 组 BF16 输入使用现有 `Timer.batch(measure=True)`：首调用单列，5 次预热，60 个正式样本；每次清理 2×L2。编译、输入/答案与调用者输出缓冲准备、清缓存、正确性检查、stop 事件后的主机捕获均在计时区间外；run 内 eager 临时张量、类型转换与输出写回计入延迟。批次结束后逐位检查全部 66 次输出，同时检查输入原始位及逐字段 stream escape。保留原始样本，不删异常值、不扣空调用时间，不使用 CUDA Graph。
+
+吞吐为 `MK / median_seconds`；PyTorch 加速比为 `eager_median / triton_median`；`bw_sol_ratio = (3MK + 4MG) / (3.35e12 × median_seconds)`，`G=ceil(K/128)`。该比例是必要读写量的本地带宽模型，**不是 SOL-ExecBench 的 SOL-Score**，也不等于实际 HBM 带宽利用率。模型不含启动开销，现有 Timer 的 run 延迟含启动及流中可见的主机发射等待；M=1 尤其受影响。原始 JSON 的 `passed` 仅表示数值、输入、捕获与 GPU 独占检查通过，不代表样本稳定性验收。初测结果及复现命令见 [报告](../reports/fp8_quant_baselines.md)。
