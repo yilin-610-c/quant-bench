@@ -12,7 +12,7 @@
 ## 暂定政策与下一阶段
 
 - GEMM 使用 SOL-style 元素容差、匹配比例和最大绝对误差上限；SiLU 按输入推导 codes 与 scales 的区间，分别验收。两项政策版本固定于 R4，后续任务需依据自身合法域选取政策。SOL Score 在 R4 为 null。
-- 优先从其他量化论文筛选 Task 3：核对论文版本、真实代码、数据与许可，确认计算边界、模型形状、输入表示、独立真值及可复现软件基线，再按[最小接入步骤](../benchmark/adding-a-task.md)完成 CPU/GPU 验证。具体论文和任务待选定。
+- 首批两题的原型和 Pilot 验证已完成，专项验证告一段落。现有 GEMM 消费已量化权重，两题均未覆盖 KV4 计算。下一阶段先对照 QServe 论文与固定版本的真实源码，评估 KV4 Attention、KV4 Quantization/Cache Update、Progressive Group Quantization Producer 和 SmoothAttention 相关计算能否提取为独立可测任务，同时调研其他量化论文中的互补计算。对各候选核对论文版本、真实代码、数据与许可，确认计算边界、模型形状、输入表示、独立真值及可复现软件基线，再按[最小接入步骤](../benchmark/adding-a-task.md)完成 CPU/GPU 验证。具体论文和任务待选定。
 - 硬件感知指标单独研究，先验证计算与流量模型及设备锚点。新增任务可先报告延迟和软件基线速度比。
 - 正式多任务 Agent 实验仍待确定模型、样本量、私评划分、预算及授权。首轮 Pilot 用于检验执行链；其两题结果不足以外推模型能力或证明文献空白。
 
