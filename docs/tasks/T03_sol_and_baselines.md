@@ -1,5 +1,7 @@
 # T03 C1/C2 的 SOL 下界与强 baseline
 
+> 早期原型任务书。本文保留立项时的验收条件；当前任务选择见[研究计划](../PLAN.md)，新增任务见[接入指南](../../benchmark/adding-a-task.md)。
+
 **预计**：2 天（强 baseline 部分最多 1 天，到时间还没达到目标就停下来报告） **分支**：`feat/c1c2-baselines` **依赖**：T02
 
 ## 背景

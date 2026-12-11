@@ -1,5 +1,7 @@
 # Harness v1 使用说明
 
+> 早期 C1/C2、FP8 执行协议。QServe 使用单入口 run、默认 CUDA 流及冷/热两种测量，详见[运行说明](../benchmark/README.md)。
+
 在仓库根目录设置 `PYTHONPATH=src`，使用已有 Python 环境：
 
 ```bash

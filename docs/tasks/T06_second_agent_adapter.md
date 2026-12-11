@@ -1,5 +1,7 @@
 # T06 第二个 agent 适配（OpenAI 官方 API）
 
+> 早期原型任务书。本文保留立项时的验收条件；当前任务选择见[研究计划](../PLAN.md)，新增任务见[接入指南](../../benchmark/adding-a-task.md)。
+
 **预计**：1–2 天　**分支**：`feat/openai-agent-adapter`（从最新 main 开出）　**依赖**：T04/T04c　**状态**：待用户批准后启动
 
 ## 背景

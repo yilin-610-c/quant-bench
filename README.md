@@ -1,24 +1,18 @@
-# 量化 Kernel 诊断 Benchmark
+# SOL-inspired Quantization Kernel Benchmark
 
-给定量化算法的数值规格，评估 kernel agent 能否生成正确且高效的 GPU kernel。
-通过分组、打包、动态激活量化和边界用例观察实现在哪些输入条件下失败。
-当前为本科 capstone 原型，已有 C1/C2 压缩 W4 计算题、FP8 激活量化题、各题基线、通用评测器和参考 agent。详见[项目计划](docs/PLAN.md)和 [agent 协议](docs/agent.md)。
+本项目从量化论文与真实软件实现中提取计算任务，评测 Agent 生成的 GPU 实现在指定 workload 上的正确性、延迟与资源使用。首批两题来自 QServe：消费真实 packed 权重的 W4A8 G128 无 bias GEMM，以及输出 INT8 codes 和 FP16 scales 的 SiLU + Mul + Dynamic A8 子图。两题已在 H100 上运行官方基线并完成小规模 Agent Pilot。[实验结果](reports/quantbench/r4/results.md)
 
-- 新任务使用 [QuantBench 单入口与复现说明](benchmark/README.md)，已在 H100 验证 [GEMM](examples/quantbench/gemm/problem.md) 与 [SiLU + Mul + A8](examples/quantbench/swiglu/problem.md)。[R3 实测报告](reports/quantbench/r3/results.md)
-- `src/qkbench/tasks/`：题面、合同入口、reference、独立 oracle 和用例。
-- `src/qkbench/baselines/`：C1/C2 的 Torch、INT8 和 Triton W4 基线，以及 FP8 的 NumPy 和 Triton 基线。
-- `src/qkbench/harness/`：子进程执行、父进程判定、计时及反馈。
-- `tests/` 收录核心数学和评测测试。[`reports/`](reports/) 收录实验报告，`reports/archive/` 保留早期原型结果。
-- `results/`：研究者的完整结果及答案缓存，不提交到 Git；只把 `feedback.txt` 交给 agent。
+**从这里开始**：[研究阅读指南](R4-reading.md) 按论文调研、架构学习和中期汇报提供三条路线。[当前计划](docs/PLAN.md) 说明下一阶段如何扩展其他论文来源的任务。C1/C2 与 FP8 为早期原型，其接口、评分和实验结果按原版本保存。
 
-使用已有 Python 环境（见[依赖说明](docs/dependencies.md)），在仓库根目录运行：
+## 在 CPU 上生成并运行公开样本
+
+在已有项目 bench 依赖的环境中，从仓库根目录执行：
 
 ```bash
-export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
-python -m pytest -q
-python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/torch_fp64.py --device cpu --split dev --no-timing
-python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
+export PYTHONPATH="$PWD/src"
+out=$(mktemp -d)
+python -m qkbench.bench build-problem --task benchmark/qserve_gemm --out "$out/problem"
+python "$out/problem/example.py"
 ```
 
-本机用于开发和正确性测试。性能评测在 H100 上按各题的 workload 执行，每次采样前清 L2。详见 [H100 使用说明](docs/hpc.md)和[评测接口](docs/harness.md)。
-旧代码保存在 tag [`archive/pre-cleanup`](https://github.com/yilin-610-c/quant-bench/tree/archive/pre-cleanup)，原 `c1c2_prototype` 入口已由 `qkbench.harness.evaluate` 替代。
+任务定义和输入清单位于 [benchmark](benchmark/)，导出的 Agent 题包位于 [examples/quantbench](examples/quantbench/)，执行与评测代码位于 [src/qkbench/bench](src/qkbench/bench/)。完整 CPU 评测、真实权重准备与 H100 测量命令见[运行说明](benchmark/README.md)。

@@ -1,5 +1,7 @@
 # 参考 agent 与 Pilot v2
 
+> 早期 Agent 和 C2 Pilot 操作记录。R4 的提交次数、开发反馈、公开选优及私评按[R4 协议](../reports/quantbench/r4/protocol.md)解释。
+
 固定单对话、每轮一个候选。模型仅收到英文 system、完整题面、自身回复和 harness dev feedback；无文件工具，工作目录是临时目录，results/答案缓存只供研究者。取最后一个含 prepare/run/release 的完整 Python 块，多块仅记 format_note；提取失败和截断原因以英文反馈。
 
 ## 模型支持

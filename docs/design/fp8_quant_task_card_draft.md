@@ -1,5 +1,7 @@
 # FP8 激活量化题卡 v3
 
+> 早期设计资料。此处的接口、题卡或评分选项应结合原型版本阅读；当前执行链见[运行说明](../../benchmark/README.md)。
+
 **状态**：v3，2026-12-05，**已批准**（用户 2026-12-05 批准 §3 的规则集）。正式合同见 [contracts/fp8_quant_semantic_contract_v0.1.md](../../contracts/fp8_quant_semantic_contract_v0.1.md)，CPU 阶段任务见 [T07](../tasks/T07_fp8_cpu_stage.md)。
 
 **依据**：DeepSeek-V3 (arXiv:2412.19437v2) §3.3；固定版本 [DeepGEMM `09e7d8e`](https://github.com/deepseek-ai/DeepGEMM/blob/09e7d8e7edfb12b84042526bff814844b2c1dbbf/deep_gemm/utils/math.py) `per_token_cast_to_fp8(use_ue8m0=True, gran_k=128)`；CPU 数值核验见 [报告](../../reports/fp8_rule_validation.md) 与 [脚本](../../experiments/fp8_rule_validation/validate.py)。

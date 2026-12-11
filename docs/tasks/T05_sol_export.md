@@ -1,5 +1,7 @@
 # T05 导出 SOL-ExecBench 格式 + ATReX 试跑准备
 
+> 早期原型任务书。本文保留立项时的验收条件；当前任务选择见[研究计划](../PLAN.md)，新增任务见[接入指南](../../benchmark/adding-a-task.md)。
+
 **预计**：1–2 天 **分支**：`feat/sol-export` **依赖**：T02
 
 ## 背景

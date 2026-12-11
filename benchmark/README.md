@@ -65,4 +65,4 @@ python -m qkbench.bench evaluate --task benchmark/qserve_swiglu --device cuda --
 python -m qkbench.bench evaluate --task benchmark/qserve_swiglu --device cuda --solution artifacts/solutions/fused.json --baseline-records "$out/official-swiglu.jsonl" --out "$out/fused.jsonl"
 ```
 
-[Task 2 实测](../reports/quantbench/r3/results.md) · [小规模 Pilot 配置与操作](../reports/quantbench/r3/pilot.md) · [Gemini 调研整合与 QKV 复核](../docs/research/workload/integration.md)
+[Task 2 实测](../reports/quantbench/r3/results.md) · [R3 的 Pilot 准备计划](../reports/quantbench/r3/pilot.md) · [R4 实际执行协议](../reports/quantbench/r4/protocol.md) · [Gemini 调研整合与 QKV 复核](../docs/research/workload/integration.md)

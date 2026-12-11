@@ -1,5 +1,7 @@
 # Kernel 优化与评测入门：做这个 benchmark 需要懂的知识
 
+> 可用作 GPU 存储、并行和计时基础读物。原型示例、理论硬件数字与 SOL 估算须与[R4 实测协议](../reports/quantbench/r4/protocol.md)区分。
+
 > 面向：熟悉量化算法，但没接触过 GPU kernel 优化和 kernel 评测的人。
 > 文中 H100 数字指 H100 SXM5 80GB HBM3（即本项目所用的卡）的官方规格，属于量级参考，不是实测值。
 
