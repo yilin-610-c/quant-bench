@@ -4,6 +4,7 @@
 通过分组、打包、动态激活量化和边界用例观察实现在哪些输入条件下失败。
 当前为本科 capstone 原型，已有 C1/C2 压缩 W4 计算题、FP8 激活量化题、各题基线、通用评测器和参考 agent。详见[项目计划](docs/PLAN.md)和 [agent 协议](docs/agent.md)。
 
+- 新任务使用 [QuantBench 单入口与复现说明](benchmark/README.md)，已在 H100 验证 [GEMM](examples/quantbench/gemm/problem.md) 与 [SiLU + Mul + A8](examples/quantbench/swiglu/problem.md)。[R3 实测报告](reports/quantbench/r3/results.md)
 - `src/qkbench/tasks/`：题面、合同入口、reference、独立 oracle 和用例。
 - `src/qkbench/baselines/`：C1/C2 的 Torch、INT8 和 Triton W4 基线，以及 FP8 的 NumPy 和 Triton 基线。
 - `src/qkbench/harness/`：子进程执行、父进程判定、计时及反馈。

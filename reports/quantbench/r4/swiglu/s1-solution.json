@@ -1,0 +1,25 @@
+{
+  "name": "swiglu_s1",
+  "definition": "qserve_swiglu_dynamic_a8",
+  "author": "deepseek-flash",
+  "spec": {
+    "languages": [
+      "triton"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "solution.py::run",
+    "dependencies": [],
+    "destination_passing_style": true,
+    "binding": null,
+    "compile_options": null
+  },
+  "sources": [
+    {
+      "path": "solution.py",
+      "content": "import torch\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _swiglu_quant_row_kernel(\n    X,                 # *fp16 [M, 2I]\n    codes,             # *int8 [M, I]\n    scales,            # *fp16 [M]\n    I,                 # int runtime\n    BLOCK: tl.constexpr,\n):\n    row = tl.program_id(0).to(tl.int64)\n    offs = tl.arange(0, BLOCK)\n    mask = offs < I\n\n    in_base = row * (2 * I)\n    gate = tl.load(X + in_base + offs, mask=mask, other=0.0).to(tl.float32)\n    up = tl.load(X + in_base + I + offs, mask=mask, other=0.0).to(tl.float32)\n\n    # h = FP16(g / (1 + exp(-g)))\n    h = gate / (1.0 + tl.exp(-gate))\n    h16 = h.to(tl.float16)\n\n    # v = FP16(h * up).  The FP32 product is exact for two FP16 inputs,\n    # then the cast applies the required FP16 rounding.\n    v16 = (h16.to(tl.float32) * up).to(tl.float16)\n    vf = v16.to(tl.float32)\n\n    peak = tl.max(tl.abs(vf), axis=0)\n\n    # scales = FP16(peak / 127)\n    sc = (peak / 127.0).to(tl.float16)\n    tl.store(scales + row, sc)\n\n    # d = FP32(127 / peak); q = FP32(v * d)\n    d = 127.0 / peak\n    q = vf * d\n\n    # Reference rounds first and then clamps. Pre-clamping is equivalent here\n    # because anything outside the interval rounds to an integer that is then\n    # clamped to the same endpoint.\n    q = tl.minimum(tl.maximum(q, -128.0), 127.0)\n\n    # Round-to-nearest, ties-to-even.\n    base = tl.floor(q)\n    frac = q - base\n    bi = base.to(tl.int32)\n    round_up = (frac > 0.5) | ((frac == 0.5) & ((bi & 1) != 0))\n    qi = bi + round_up.to(tl.int32)\n\n    out_base = row * I\n    tl.store(codes + out_base + offs, qi.to(tl.int8), mask=mask)\n\n\n@triton.jit\ndef _swiglu_quant_row_loop_kernel(\n    X,\n    codes,\n    scales,\n    I,\n    BLOCK: tl.constexpr,\n):\n    # Generic fallback for very wide rows. Two passes over the row avoid\n    # requiring a workspace while keeping the same arithmetic as the main kernel.\n    row = tl.program_id(0).to(tl.int64)\n    in_base = row * (2 * I)\n\n    peak = 0.0\n    for start in range(0, I, BLOCK):\n        offs = start + tl.arange(0, BLOCK)\n        mask = offs < I\n        gate = tl.load(X + in_base + offs, mask=mask, other=0.0).to(tl.float32)\n        up = tl.load(X + in_base + I + offs, mask=mask, other=0.0).to(tl.float32)\n\n        h = gate / (1.0 + tl.exp(-gate))\n        h16 = h.to(tl.float16)\n        v16 = (h16.to(tl.float32) * up).to(tl.float16)\n        vf = v16.to(tl.float32)\n\n        peak = tl.maximum(peak, tl.max(tl.abs(vf), axis=0))\n\n    sc = (peak / 127.0).to(tl.float16)\n    tl.store(scales + row, sc)\n\n    d = 127.0 / peak\n    out_base = row * I\n\n    for start in range(0, I, BLOCK):\n        offs = start + tl.arange(0, BLOCK)\n        mask = offs < I\n        gate = tl.load(X + in_base + offs, mask=mask, other=0.0).to(tl.float32)\n        up = tl.load(X + in_base + I + offs, mask=mask, other=0.0).to(tl.float32)\n\n        h = gate / (1.0 + tl.exp(-gate))\n        h16 = h.to(tl.float16)\n        v16 = (h16.to(tl.float32) * up).to(tl.float16)\n        vf = v16.to(tl.float32)\n\n        q = vf * d\n        q = tl.minimum(tl.maximum(q, -128.0), 127.0)\n\n        base = tl.floor(q)\n        frac = q - base\n        bi = base.to(tl.int32)\n        round_up = (frac > 0.5) | ((frac == 0.5) & ((bi & 1) != 0))\n        qi = bi + round_up.to(tl.int32)\n\n        tl.store(codes + out_base + offs, qi.to(tl.int8), mask=mask)\n\n\n_shape_plans = {}\n\n\ndef run(X, codes, scales):\n    M, two_i = X.shape\n    I = two_i // 2\n\n    plan = _shape_plans.get(I)\n    if plan is None:\n        block = (1 << (I - 1).bit_length()) if I > 1 else 1\n        if block <= 32768:\n            nw = min(32, max(1, block // 512))\n            plan = (True, block, nw)\n        else:\n            plan = (False, 4096, 8)\n        _shape_plans[I] = plan\n\n    full_row, block, nw = plan\n\n    if full_row:\n        _swiglu_quant_row_kernel[(M,)](\n            X,\n            codes,\n            scales,\n            I,\n            BLOCK=block,\n            num_warps=nw,\n            num_stages=1,\n        )\n    else:\n        _swiglu_quant_row_loop_kernel[(M,)](\n            X,\n            codes,\n            scales,\n            I,\n            BLOCK=block,\n            num_warps=nw,\n            num_stages=1,\n        )\n\n    return None\n"
+    }
+  ],
+  "description": null
+}

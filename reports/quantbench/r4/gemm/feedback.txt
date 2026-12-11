@@ -1,0 +1,19 @@
+Public development evaluation of submission 1 on H100:
+dev: 7/7 workloads passed.
+Build: {'passed': 7} (by workload).
+59f59425-a22b-5386-b9d3-db5b29fd077f {'M': 1, 'N': 64, 'K': 256}: passed.
+16cfbdff-eea8-532d-bfd8-9b6efd2858d1 {'M': 2, 'N': 64, 'K': 256}: passed.
+68865850-e87d-5f7f-b1c6-2a1626c06970 {'M': 3, 'N': 64, 'K': 256}: passed.
+4e8a0e28-4c20-547c-9275-59db3fb2cef2 {'M': 4, 'N': 64, 'K': 256}: passed.
+49b7b2a9-e30a-5f0d-aa93-ea14e1651774 {'M': 8, 'N': 192, 'K': 512}: passed.
+9f9d92e7-4ade-52a3-b530-9d57131044d4 {'M': 8, 'N': 192, 'K': 512}: passed.
+51b29f92-ad08-50b7-8a55-6b0cb61edd42 {'M': 8, 'N': 192, 'K': 512}: passed.
+performance: 6/6 workloads passed.
+Build: {'passed': 6} (by workload).
+1f4ac6b5-84b0-556c-a8de-b9111c9397c7 {'M': 1, 'N': 4096, 'K': 4096}: passed. Median latency (us): {'cold_l2': 74.672, 'warm': 62.608}.
+4420fd1b-7d33-55f7-a7ff-5899e42b7be7 {'M': 256, 'N': 4096, 'K': 4096}: passed. Median latency (us): {'cold_l2': 97.072, 'warm': 87.344}.
+ae14ce3d-2a39-5c2c-accf-42ab70f28d27 {'M': 1, 'N': 6144, 'K': 4096}: passed. Median latency (us): {'cold_l2': 73.328, 'warm': 64.256}.
+707813e5-a055-55c3-b48d-aba00030420d {'M': 256, 'N': 6144, 'K': 4096}: passed. Median latency (us): {'cold_l2': 111.264, 'warm': 105.216}.
+ec1d16e8-67e9-5740-8cba-49ec20d49d96 {'M': 1, 'N': 4096, 'K': 14336}: passed. Median latency (us): {'cold_l2': 150.752, 'warm': 118.176}.
+d26f0770-91f8-5460-b7dd-0f72352f7a9f {'M': 256, 'N': 4096, 'K': 14336}: passed. Median latency (us): {'cold_l2': 236.912, 'warm': 225.12}.
+You may submit one final implementation under the original instructions. Provide complete source again.

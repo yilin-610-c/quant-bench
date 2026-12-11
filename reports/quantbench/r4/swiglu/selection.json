@@ -1,0 +1,13 @@
+{
+  "task": "swiglu",
+  "selection_utc": "2026-12-11T06:53:47.508624+00:00",
+  "candidates": {
+    "s1": "78d803ee542f1e9b92198068a35bd90e2c57230bb2db2284699fc0c18173ca4a",
+    "s2": "70d3b189700af4123f8432083b3b15454748e8fc2785ec130f0730f2c117b7c1"
+  },
+  "public_selection_geomean_us": {
+    "s1": 33.820587822669445,
+    "s2": 17.3873880036209
+  },
+  "selected": "s2"
+}

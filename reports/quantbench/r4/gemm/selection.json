@@ -1,0 +1,13 @@
+{
+  "task": "gemm",
+  "selection_utc": "2026-12-11T06:49:00.172476+00:00",
+  "candidates": {
+    "s1": "212c06f6f6876149cc3fb6be77b22846877e864c1f2a88c07aa2d63eb079cd07",
+    "s2": "6518fb5995c9c6dbf3edae5960a3a82fe713262cc9bc7abc45aead50a4722747"
+  },
+  "public_selection_geomean_us": {
+    "s1": 113.2716080606751,
+    "s2": 142.2704759277228
+  },
+  "selected": "s1"
+}

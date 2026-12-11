@@ -1,0 +1,90 @@
+{
+  "name": "qserve_w4a8_g128_gemm",
+  "op_type": "gemm",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "token 行数，1 ≤ M ≤ 4096"
+    },
+    "N": {
+      "type": "var",
+      "description": "输出通道数，64 ≤ N ≤ 32768，N 是 64 的倍数"
+    },
+    "K": {
+      "type": "var",
+      "description": "输入通道数，256 ≤ K ≤ 32768，K 是 128 的倍数"
+    },
+    "Kbytes": {
+      "type": "expr",
+      "expression": "K // 2",
+      "description": "打包张量的行宽（字节）"
+    },
+    "Groups": {
+      "type": "expr",
+      "expression": "K // 128",
+      "description": "每个输出通道的组数"
+    }
+  },
+  "custom_inputs_entrypoint": null,
+  "inputs": {
+    "A": {
+      "shape": [
+        "M",
+        "K"
+      ],
+      "dtype": "int8",
+      "description": "每行一个 token 的有符号激活码。"
+    },
+    "qweight": {
+      "shape": [
+        "N",
+        "Kbytes"
+      ],
+      "dtype": "int8",
+      "description": "按 32 × 32 重排的权重字节，每字节含两个 U4 码。"
+    },
+    "s2_zeros": {
+      "shape": [
+        "Groups",
+        "N"
+      ],
+      "dtype": "int8",
+      "description": "重排的负零点乘组尺度，以低八位存储。"
+    },
+    "s2_scales": {
+      "shape": [
+        "Groups",
+        "N"
+      ],
+      "dtype": "int8",
+      "description": "重排的组尺度，按无符号字节读取。"
+    },
+    "s1_scales": {
+      "shape": [
+        "N"
+      ],
+      "dtype": "float16",
+      "description": "每个逻辑输出通道的解码尺度。"
+    },
+    "ascales": {
+      "shape": [
+        "M"
+      ],
+      "dtype": "float16",
+      "description": "每个 token 的解码尺度。"
+    }
+  },
+  "outputs": {
+    "Y": {
+      "shape": [
+        "M",
+        "N"
+      ],
+      "dtype": "float16",
+      "description": "无偏置，行主序。"
+    }
+  },
+  "reference": "import torch\n\n\ndef run(A, qweight, s2_zeros, s2_scales, s1_scales, ascales):\n    \"\"\"M token rows, N output channels, K input channels.\n\n    Groups=K//128, Kbytes=K//2. Packed byte address [b,c,w,y,x,v,t]\n    encodes n=32*b+16*u+8*v+w and k=32*c+16*x+4*y+t.\n    u selects low/high nibble. Metadata [k//128,32*b+4*w+2*u+v]\n    contains byte scale and low byte of -zero*scale. W8 is signed.\n    \"\"\"\n    m, k = A.shape\n    n = qweight.shape[0]\n    if not (1 <= m <= 4096 and 64 <= n <= 32768 and 256 <= k <= 32768\n            and n % 64 == 0 and k % 128 == 0):\n        raise ValueError(\"shape outside the proposed task domain\")\n    activations = A.double()\n    y = torch.empty((m, n), dtype=torch.float16, device=A.device)\n    for begin in range(0, n, 64):\n        end = begin + 64\n        packed = qweight[begin:end].to(torch.int16)\n        pair = torch.stack((packed & 15, (packed >> 4) & 15), dim=-1)\n        tiled = pair.reshape(2, k // 32, 8, 4, 2, 2, 4, 2)\n        codes = tiled.permute(0, 7, 5, 2, 1, 4, 3, 6).reshape(64, k // 128, 128)\n\n        def metadata(t):\n            physical = t[:, begin:end].reshape(k // 128, 2, 8, 4)\n            return physical.transpose(2, 3).reshape(k // 128, 64).T.to(torch.int32)\n\n        scale = metadata(s2_scales) & 255\n        offset = metadata(s2_zeros)\n        raw = codes * scale.unsqueeze(-1) + offset.unsqueeze(-1)\n        weight = ((raw + 128) % 256 - 128).reshape(64, k)\n        dot = (activations @ weight.double().T).float()\n        gain = ascales.float()[:, None] * s1_scales[begin:end].float()[None, :]\n        y[:, begin:end] = (dot * gain).half()\n    return y\n",
+  "description": "计算使用 QServe G128 打包权重的无偏置矩阵乘法，将逐行、逐输出通道缩放后的结果写入 FP16 张量 Y。\n\n每个逻辑输出通道的每个 G128 组有一个 U4 零点 `z` 和一个正 U8 尺度 `s`。组内每个 U4 码 `q` 满足 `q*s ≤ 255` 和 `−128 ≤ (q−z)*s ≤ 127`。两个外尺度均有限且非负，真值输出有限。",
+  "hf_id": null
+}

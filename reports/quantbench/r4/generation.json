@@ -1,0 +1,98 @@
+[
+  {
+    "task": "gemm",
+    "submission": "s1",
+    "attempt": 1,
+    "model": "deepseek-flash",
+    "fingerprint": "bc19ba97cbe016479903222bb1578db6",
+    "started_utc": "2026-12-11T06:42:00.882183+00:00",
+    "seconds": 123.53342183900168,
+    "usage": {
+      "prompt_tokens": 26229,
+      "completion_tokens": 29380,
+      "total_tokens": 55609,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 28088
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 26229
+    },
+    "cost_upper_usd": 0.043124699999999995,
+    "finish_reason": "stop"
+  },
+  {
+    "task": "gemm",
+    "submission": "s2",
+    "attempt": 1,
+    "model": "deepseek-flash",
+    "fingerprint": "bc19ba97cbe016479903222bb1578db6",
+    "started_utc": "2026-12-11T06:46:10.801601+00:00",
+    "seconds": 106.07184282600065,
+    "usage": {
+      "prompt_tokens": 28320,
+      "completion_tokens": 27889,
+      "total_tokens": 56209,
+      "prompt_tokens_details": {
+        "cached_tokens": 26112
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 25891
+      },
+      "prompt_cache_hit_tokens": 26112,
+      "prompt_cache_miss_tokens": 2208
+    },
+    "cost_upper_usd": 0.041962799999999995,
+    "finish_reason": "stop"
+  },
+  {
+    "task": "swiglu",
+    "submission": "s1",
+    "attempt": 1,
+    "model": "deepseek-flash",
+    "fingerprint": "bc19ba97cbe016479903222bb1578db6",
+    "started_utc": "2026-12-11T06:44:11.361209+00:00",
+    "seconds": 119.51767933799783,
+    "usage": {
+      "prompt_tokens": 4525,
+      "completion_tokens": 29381,
+      "total_tokens": 33906,
+      "prompt_tokens_details": {
+        "cached_tokens": 256
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 27856
+      },
+      "prompt_cache_hit_tokens": 256,
+      "prompt_cache_miss_tokens": 4269
+    },
+    "cost_upper_usd": 0.0366147,
+    "finish_reason": "stop"
+  },
+  {
+    "task": "swiglu",
+    "submission": "s2",
+    "attempt": 1,
+    "model": "deepseek-flash",
+    "fingerprint": "bc19ba97cbe016479903222bb1578db6",
+    "started_utc": "2026-12-11T06:47:57.506046+00:00",
+    "seconds": 242.426147279999,
+    "usage": {
+      "prompt_tokens": 6481,
+      "completion_tokens": 35714,
+      "total_tokens": 42195,
+      "prompt_tokens_details": {
+        "cached_tokens": 4480
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 32880
+      },
+      "prompt_cache_hit_tokens": 4480,
+      "prompt_cache_miss_tokens": 2001
+    },
+    "cost_upper_usd": 0.044801099999999996,
+    "finish_reason": "stop"
+  }
+]

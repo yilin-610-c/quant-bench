@@ -1,0 +1,38 @@
+[
+  {
+    "layer": "o_proj",
+    "total": 528384,
+    "reference_vs_oracle": 0,
+    "interval_fail": [
+      0,
+      0,
+      0
+    ],
+    "ideal_diff": 38,
+    "reassociate_diff": 18
+  },
+  {
+    "layer": "qkv_proj",
+    "total": 792576,
+    "reference_vs_oracle": 0,
+    "interval_fail": [
+      0,
+      0,
+      0
+    ],
+    "ideal_diff": 59,
+    "reassociate_diff": 19
+  },
+  {
+    "layer": "down_proj",
+    "total": 528384,
+    "reference_vs_oracle": 0,
+    "interval_fail": [
+      0,
+      0,
+      0
+    ],
+    "ideal_diff": 31,
+    "reassociate_diff": 12
+  }
+]

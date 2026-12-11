@@ -1,0 +1,130 @@
+```python
+# solution.py
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _qserve_w4a8_g128_gemm(
+    A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y,
+    M, N, K, K32,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    BLOCK_K: tl.constexpr,
+):
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
+
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+
+    mask_m = offs_m < M
+    mask_n = offs_n < N
+
+    # Logical n = 32*b + 16*u + 8*v + w.
+    b = offs_n // 32
+    w = offs_n % 8
+    v = (offs_n // 8) % 2
+    u = (offs_n // 16) % 2
+
+    # Physical metadata column: 32*b + 4*w + 2*u + v.
+    meta_col = 32 * b + 4 * w + 2 * u + v
+
+    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.int32)
+
+    for kb in range(0, tl.cdiv(K, BLOCK_K)):
+        k_start = kb * BLOCK_K
+        offs_k = k_start + tl.arange(0, BLOCK_K)
+
+        # k = 32*c + 16*x + 4*y + t
+        c_global = offs_k // 32
+        t = offs_k % 4
+        y = (offs_k // 4) % 4
+        x = (offs_k // 16) % 2
+
+        # qweight byte address for [b,c,w,y,x,v,t].
+        byte_idx = (
+            (b[None, :] * K32 + c_global[:, None]) * 512
+            + w[None, :] * 64
+            + y[:, None] * 16
+            + x[:, None] * 8
+            + v[None, :] * 4
+            + t[:, None]
+        )
+
+        qb = tl.load(
+            qweight + byte_idx,
+            mask=mask_n[None, :],
+            other=0,
+        ).to(tl.int32)
+        qb = qb & 255
+
+        # u=0 reads the low nibble, u=1 reads the high nibble.
+        q = (qb >> (4 * u[None, :])) & 15
+
+        group = k_start // 128
+        s = tl.load(
+            s2_scales + group * N + meta_col,
+            mask=mask_n,
+            other=0,
+        ).to(tl.int32)
+        s = s & 255
+
+        z = tl.load(
+            s2_zeros + group * N + meta_col,
+            mask=mask_n,
+            other=0,
+        ).to(tl.int32)
+        z = z & 255
+
+        # Signed eight-bit value of (q*s + offset) mod 256.
+        wval = (q * s[None, :] + z[None, :]) & 255
+        w8 = tl.where(wval >= 128, wval - 256, wval).to(tl.int8)
+
+        a = tl.load(
+            A + offs_m[:, None] * K + offs_k[None, :],
+            mask=mask_m[:, None],
+            other=0,
+        ).to(tl.int8)
+
+        acc = acc + tl.dot(a, w8, out_dtype=tl.int32)
+
+    ascale = tl.load(ascales + offs_m, mask=mask_m, other=0.0).to(tl.float32)
+    s1 = tl.load(s1_scales + offs_n, mask=mask_n, other=0.0).to(tl.float32)
+
+    gain = ascale[:, None] * s1[None, :]
+    out = acc.to(tl.float32) * gain
+    out = out.to(tl.float16)
+
+    y_ptr = Y + offs_m[:, None] * N + offs_n[None, :]
+    tl.store(y_ptr, out, mask=mask_m[:, None] & mask_n[None, :])
+
+
+def run(A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y):
+    M, K = A.shape
+    N = qweight.shape[0]
+
+    K32 = K // 32
+
+    if M <= 16:
+        block_m, block_n, block_k, warps = 16, 32, 128, 4
+    elif M <= 32:
+        block_m, block_n, block_k, warps = 32, 32, 128, 4
+    elif M <= 64:
+        block_m, block_n, block_k, warps = 64, 32, 128, 4
+    else:
+        block_m, block_n, block_k, warps = 128, 64, 64, 8
+
+    grid = (triton.cdiv(M, block_m), triton.cdiv(N, block_n))
+
+    _qserve_w4a8_g128_gemm[grid](
+        A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y,
+        M, N, K, K32,
+        BLOCK_M=block_m,
+        BLOCK_N=block_n,
+        BLOCK_K=block_k,
+        num_warps=warps,
+        num_stages=3,
+    )
+```

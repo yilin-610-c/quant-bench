@@ -1,0 +1,1159 @@
+{
+  "version": 1,
+  "started_utc": "2026-12-11T03:32:56.448187+00:00",
+  "task": "qserve_w4a8_g128_gemm",
+  "definition_digest": "dc7cb6af8bd75e994c77c7154142b5aa3a397075e0fca5b44ae34292d8093256",
+  "workload": {
+    "axes": {
+      "M": 1,
+      "N": 4096,
+      "K": 4096
+    },
+    "inputs": {
+      "A": {
+        "type": "generated"
+      },
+      "qweight": {
+        "type": "safetensors",
+        "path": "o_proj.safetensors",
+        "tensor_key": "qweight"
+      },
+      "s2_zeros": {
+        "type": "safetensors",
+        "path": "o_proj.safetensors",
+        "tensor_key": "s2_zeros"
+      },
+      "s2_scales": {
+        "type": "safetensors",
+        "path": "o_proj.safetensors",
+        "tensor_key": "s2_scales"
+      },
+      "s1_scales": {
+        "type": "safetensors",
+        "path": "o_proj.safetensors",
+        "tensor_key": "s1_scales"
+      },
+      "ascales": {
+        "type": "generated"
+      }
+    },
+    "uuid": "1f4ac6b5-84b0-556c-a8de-b9111c9397c7",
+    "purpose": "performance",
+    "seed": 424,
+    "distribution": "gaussian",
+    "projection": "o_proj",
+    "shape_source": "Llama-3-8B layer 0",
+    "m_source": "controlled performance size",
+    "weight_source": "mit-han-lab/Llama-3-8B-QServe-g128@ade8a3884742fb31bcb76fd98cd4ed589aa58a70/layer.0",
+    "activation_source": "synthetic float16"
+  },
+  "case_digest": "dda3748c20af7de4b27d8d7a6bba80fbc3c1e5e81d65092c9d735539f139e20b",
+  "effective_seed": 424,
+  "private": false,
+  "distribution": {
+    "type": "normal",
+    "mean": 0,
+    "std": 1
+  },
+  "solution": "tiled_gemm",
+  "solution_digest": "cc5684dcb0990227021227aa604bbf7ef1a5311c1b7b0c1c7e9718aa3d88d9ed",
+  "build_spec": {
+    "languages": [
+      "triton"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "tiled_gemm.py::run",
+    "dependencies": [],
+    "destination_passing_style": true,
+    "binding": null,
+    "compile_options": null
+  },
+  "policy": {
+    "id": "sol-close-g128-prototype",
+    "version": 1,
+    "method": "sol",
+    "atol": 5.960464477539063e-08,
+    "rtol": 0.001,
+    "matched_ratio": 0.9999,
+    "max_error_cap": 0.5
+  },
+  "timer_version": "default-stream-v1",
+  "environment": {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "cuda": "12.8",
+    "torch": "2.8.0+cu128",
+    "sm": [
+      9,
+      0
+    ],
+    "preflight": {
+      "before": {
+        "timestamp": "2026-12-11T03:32:49.771260+00:00",
+        "status": "ok",
+        "pstate": "P0",
+        "sm_clock_mhz": 1980,
+        "memory_clock_mhz": 2619,
+        "max_sm_clock_mhz": 1980,
+        "max_memory_clock_mhz": 2619,
+        "gpu_utilization_percent": 0,
+        "memory_used_mib": 527,
+        "clocks_throttle_reasons": {
+          "gpu_idle": "Not Active",
+          "applications_clocks_setting": "Not Active",
+          "sw_power_cap": "Not Active",
+          "hw_slowdown": "Not Active",
+          "hw_thermal_slowdown": "Not Active",
+          "hw_power_brake_slowdown": "Not Active",
+          "sync_boost": "Not Active",
+          "sw_thermal_slowdown": "Not Active",
+          "display_clocks_setting": "Not Active"
+        },
+        "other_compute_processes": 0
+      },
+      "under_load": [
+        {
+          "timestamp": "2026-12-11T03:32:50.688168+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 65,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        },
+        {
+          "timestamp": "2026-12-11T03:32:50.955028+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 65,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        },
+        {
+          "timestamp": "2026-12-11T03:32:51.227511+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 65,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        }
+      ]
+    },
+    "triton": "3.4.0",
+    "python": "3.10.16",
+    "nvcc": "Build cuda_12.8.r12.8/compiler.35404655_0",
+    "arch_list": "9.0",
+    "allocator": "PyTorch CUDA",
+    "driver": "595.58.03"
+  },
+  "commit": "9d0bdbfff05b124909f44fff2322ce1e24c108a9",
+  "dirty": false,
+  "performance": {
+    "latency": {
+      "cold_l2": {
+        "p10_us": 117.59040132164955,
+        "median_us": 119.07199770212173,
+        "p90_us": 126.15680545568466,
+        "samples": [
+          {
+            "wall_us": 139.608,
+            "gpu_us": 122.17599898576736
+          },
+          {
+            "wall_us": 139.575,
+            "gpu_us": 122.30399996042252
+          },
+          {
+            "wall_us": 137.612,
+            "gpu_us": 120.57600170373917
+          },
+          {
+            "wall_us": 137.054,
+            "gpu_us": 120.06399780511856
+          },
+          {
+            "wall_us": 136.502,
+            "gpu_us": 119.61600184440613
+          },
+          {
+            "wall_us": 151.608,
+            "gpu_us": 134.2719942331314
+          },
+          {
+            "wall_us": 146.882,
+            "gpu_us": 129.92000579833984
+          },
+          {
+            "wall_us": 150.546,
+            "gpu_us": 133.760005235672
+          },
+          {
+            "wall_us": 139.422,
+            "gpu_us": 122.49600142240524
+          },
+          {
+            "wall_us": 147.174,
+            "gpu_us": 129.2800009250641
+          },
+          {
+            "wall_us": 140.689,
+            "gpu_us": 123.29600006341934
+          },
+          {
+            "wall_us": 137.191,
+            "gpu_us": 120.09599804878235
+          },
+          {
+            "wall_us": 135.597,
+            "gpu_us": 118.27199906110764
+          },
+          {
+            "wall_us": 136.678,
+            "gpu_us": 119.4240003824234
+          },
+          {
+            "wall_us": 136.301,
+            "gpu_us": 119.52000111341476
+          },
+          {
+            "wall_us": 135.863,
+            "gpu_us": 119.1679984331131
+          },
+          {
+            "wall_us": 136.47,
+            "gpu_us": 119.64800208806992
+          },
+          {
+            "wall_us": 135.928,
+            "gpu_us": 118.72000247240067
+          },
+          {
+            "wall_us": 136.271,
+            "gpu_us": 119.1679984331131
+          },
+          {
+            "wall_us": 136.791,
+            "gpu_us": 119.80800330638885
+          },
+          {
+            "wall_us": 136.858,
+            "gpu_us": 118.59200149774551
+          },
+          {
+            "wall_us": 133.848,
+            "gpu_us": 116.54400080442429
+          },
+          {
+            "wall_us": 134.529,
+            "gpu_us": 117.76000261306763
+          },
+          {
+            "wall_us": 134.01,
+            "gpu_us": 117.76000261306763
+          },
+          {
+            "wall_us": 134.669,
+            "gpu_us": 118.20799857378006
+          },
+          {
+            "wall_us": 134.847,
+            "gpu_us": 117.95199662446976
+          },
+          {
+            "wall_us": 136.936,
+            "gpu_us": 120.35199999809265
+          },
+          {
+            "wall_us": 136.286,
+            "gpu_us": 119.29599940776825
+          },
+          {
+            "wall_us": 137.512,
+            "gpu_us": 120.44800072908401
+          },
+          {
+            "wall_us": 135.976,
+            "gpu_us": 118.94399672746658
+          },
+          {
+            "wall_us": 135.655,
+            "gpu_us": 118.9119964838028
+          },
+          {
+            "wall_us": 137.972,
+            "gpu_us": 121.31199985742569
+          },
+          {
+            "wall_us": 134.676,
+            "gpu_us": 118.07999759912491
+          },
+          {
+            "wall_us": 135.089,
+            "gpu_us": 118.33599954843521
+          },
+          {
+            "wall_us": 134.413,
+            "gpu_us": 117.50400066375732
+          },
+          {
+            "wall_us": 134.726,
+            "gpu_us": 117.98399686813354
+          },
+          {
+            "wall_us": 134.508,
+            "gpu_us": 117.50400066375732
+          },
+          {
+            "wall_us": 134.496,
+            "gpu_us": 117.63200163841248
+          },
+          {
+            "wall_us": 135.425,
+            "gpu_us": 118.56000125408173
+          },
+          {
+            "wall_us": 133.062,
+            "gpu_us": 116.60800129175186
+          },
+          {
+            "wall_us": 134.441,
+            "gpu_us": 117.72800236940384
+          },
+          {
+            "wall_us": 134.269,
+            "gpu_us": 117.60000139474869
+          },
+          {
+            "wall_us": 135.608,
+            "gpu_us": 118.367999792099
+          },
+          {
+            "wall_us": 135.013,
+            "gpu_us": 118.367999792099
+          },
+          {
+            "wall_us": 134.555,
+            "gpu_us": 117.79200285673141
+          },
+          {
+            "wall_us": 134.322,
+            "gpu_us": 117.66400188207626
+          },
+          {
+            "wall_us": 134.171,
+            "gpu_us": 117.60000139474869
+          },
+          {
+            "wall_us": 133.424,
+            "gpu_us": 117.18399822711945
+          },
+          {
+            "wall_us": 135.846,
+            "gpu_us": 118.68800222873688
+          },
+          {
+            "wall_us": 135.893,
+            "gpu_us": 119.00799721479416
+          },
+          {
+            "wall_us": 134.377,
+            "gpu_us": 117.37599968910217
+          },
+          {
+            "wall_us": 136.234,
+            "gpu_us": 119.29599940776825
+          },
+          {
+            "wall_us": 135.761,
+            "gpu_us": 118.49600076675415
+          },
+          {
+            "wall_us": 135.134,
+            "gpu_us": 117.72800236940384
+          },
+          {
+            "wall_us": 136.077,
+            "gpu_us": 119.03999745845795
+          },
+          {
+            "wall_us": 135.376,
+            "gpu_us": 118.68800222873688
+          },
+          {
+            "wall_us": 135.7,
+            "gpu_us": 118.59200149774551
+          },
+          {
+            "wall_us": 134.836,
+            "gpu_us": 118.01599711179733
+          },
+          {
+            "wall_us": 137.653,
+            "gpu_us": 120.7680031657219
+          },
+          {
+            "wall_us": 134.993,
+            "gpu_us": 118.20799857378006
+          },
+          {
+            "wall_us": 134.539,
+            "gpu_us": 117.72800236940384
+          },
+          {
+            "wall_us": 135.868,
+            "gpu_us": 119.10399794578552
+          },
+          {
+            "wall_us": 134.893,
+            "gpu_us": 118.33599954843521
+          },
+          {
+            "wall_us": 134.893,
+            "gpu_us": 118.65600198507309
+          },
+          {
+            "wall_us": 136.916,
+            "gpu_us": 120.57600170373917
+          },
+          {
+            "wall_us": 134.605,
+            "gpu_us": 117.98399686813354
+          },
+          {
+            "wall_us": 133.766,
+            "gpu_us": 117.15199798345566
+          },
+          {
+            "wall_us": 134.469,
+            "gpu_us": 117.91999638080597
+          },
+          {
+            "wall_us": 133.255,
+            "gpu_us": 116.67200177907944
+          },
+          {
+            "wall_us": 133.594,
+            "gpu_us": 116.73600226640701
+          },
+          {
+            "wall_us": 136.601,
+            "gpu_us": 119.00799721479416
+          },
+          {
+            "wall_us": 133.392,
+            "gpu_us": 117.24799871444702
+          },
+          {
+            "wall_us": 140.199,
+            "gpu_us": 123.64800274372101
+          },
+          {
+            "wall_us": 144.89,
+            "gpu_us": 128.09599936008453
+          },
+          {
+            "wall_us": 143.076,
+            "gpu_us": 126.08000636100769
+          },
+          {
+            "wall_us": 137.465,
+            "gpu_us": 120.44800072908401
+          },
+          {
+            "wall_us": 148.021,
+            "gpu_us": 131.23199343681335
+          },
+          {
+            "wall_us": 135.478,
+            "gpu_us": 118.72000247240067
+          },
+          {
+            "wall_us": 135.747,
+            "gpu_us": 118.97599697113037
+          },
+          {
+            "wall_us": 138.389,
+            "gpu_us": 121.47200107574463
+          },
+          {
+            "wall_us": 139.879,
+            "gpu_us": 122.81599640846252
+          },
+          {
+            "wall_us": 140.379,
+            "gpu_us": 122.91199713945389
+          },
+          {
+            "wall_us": 136.516,
+            "gpu_us": 119.13599818944931
+          },
+          {
+            "wall_us": 138.625,
+            "gpu_us": 121.34400010108948
+          },
+          {
+            "wall_us": 141.805,
+            "gpu_us": 124.1919994354248
+          },
+          {
+            "wall_us": 143.642,
+            "gpu_us": 126.49600207805634
+          },
+          {
+            "wall_us": 137.481,
+            "gpu_us": 120.60800194740295
+          },
+          {
+            "wall_us": 135.006,
+            "gpu_us": 118.14399808645248
+          },
+          {
+            "wall_us": 143.388,
+            "gpu_us": 126.36800110340118
+          },
+          {
+            "wall_us": 136.39,
+            "gpu_us": 119.23199892044067
+          },
+          {
+            "wall_us": 143.54,
+            "gpu_us": 126.14400684833527
+          },
+          {
+            "wall_us": 143.479,
+            "gpu_us": 126.11199915409088
+          },
+          {
+            "wall_us": 149.983,
+            "gpu_us": 133.02400708198547
+          },
+          {
+            "wall_us": 143.425,
+            "gpu_us": 126.27199292182922
+          },
+          {
+            "wall_us": 137.624,
+            "gpu_us": 120.44800072908401
+          },
+          {
+            "wall_us": 136.922,
+            "gpu_us": 119.84000355005264
+          },
+          {
+            "wall_us": 139.906,
+            "gpu_us": 122.8799968957901
+          },
+          {
+            "wall_us": 136.26,
+            "gpu_us": 118.72000247240067
+          },
+          {
+            "wall_us": 137.009,
+            "gpu_us": 120.35199999809265
+          },
+          {
+            "wall_us": 136.244,
+            "gpu_us": 119.26399916410446
+          }
+        ]
+      },
+      "warm": {
+        "p10_us": 84.11839976906776,
+        "median_us": 85.91999858617783,
+        "p90_us": 90.96639975905418,
+        "samples": [
+          {
+            "wall_us": 104.439,
+            "gpu_us": 87.61599659919739
+          },
+          {
+            "wall_us": 103.017,
+            "gpu_us": 86.5280032157898
+          },
+          {
+            "wall_us": 102.748,
+            "gpu_us": 86.27200126647949
+          },
+          {
+            "wall_us": 105.258,
+            "gpu_us": 88.48000317811966
+          },
+          {
+            "wall_us": 109.451,
+            "gpu_us": 92.41600334644318
+          },
+          {
+            "wall_us": 104.071,
+            "gpu_us": 86.97599917650223
+          },
+          {
+            "wall_us": 102.084,
+            "gpu_us": 85.66399663686752
+          },
+          {
+            "wall_us": 108.203,
+            "gpu_us": 91.93599969148636
+          },
+          {
+            "wall_us": 102.619,
+            "gpu_us": 85.69599688053131
+          },
+          {
+            "wall_us": 109.857,
+            "gpu_us": 93.47199648618698
+          },
+          {
+            "wall_us": 102.351,
+            "gpu_us": 86.04799956083298
+          },
+          {
+            "wall_us": 103.399,
+            "gpu_us": 86.56000345945358
+          },
+          {
+            "wall_us": 104.168,
+            "gpu_us": 87.5839963555336
+          },
+          {
+            "wall_us": 102.646,
+            "gpu_us": 86.17600053548813
+          },
+          {
+            "wall_us": 107.473,
+            "gpu_us": 91.16800129413605
+          },
+          {
+            "wall_us": 103.831,
+            "gpu_us": 87.36000210046768
+          },
+          {
+            "wall_us": 104.689,
+            "gpu_us": 87.93599903583527
+          },
+          {
+            "wall_us": 104.845,
+            "gpu_us": 88.70399743318558
+          },
+          {
+            "wall_us": 104.198,
+            "gpu_us": 87.87199854850769
+          },
+          {
+            "wall_us": 100.42,
+            "gpu_us": 84.1279998421669
+          },
+          {
+            "wall_us": 106.551,
+            "gpu_us": 89.08800035715103
+          },
+          {
+            "wall_us": 100.845,
+            "gpu_us": 84.79999750852585
+          },
+          {
+            "wall_us": 101.48,
+            "gpu_us": 85.15200018882751
+          },
+          {
+            "wall_us": 106.909,
+            "gpu_us": 90.17600119113922
+          },
+          {
+            "wall_us": 105.731,
+            "gpu_us": 89.24800157546997
+          },
+          {
+            "wall_us": 102.21,
+            "gpu_us": 85.7279971241951
+          },
+          {
+            "wall_us": 102.101,
+            "gpu_us": 85.50400286912918
+          },
+          {
+            "wall_us": 102.698,
+            "gpu_us": 85.91999858617783
+          },
+          {
+            "wall_us": 104.31,
+            "gpu_us": 87.77599781751633
+          },
+          {
+            "wall_us": 102.972,
+            "gpu_us": 87.00799942016602
+          },
+          {
+            "wall_us": 107.837,
+            "gpu_us": 91.45600348711014
+          },
+          {
+            "wall_us": 104.599,
+            "gpu_us": 87.93599903583527
+          },
+          {
+            "wall_us": 101.488,
+            "gpu_us": 85.11999994516373
+          },
+          {
+            "wall_us": 103.365,
+            "gpu_us": 86.75199747085571
+          },
+          {
+            "wall_us": 103.027,
+            "gpu_us": 86.46400272846222
+          },
+          {
+            "wall_us": 103.13,
+            "gpu_us": 86.91199868917465
+          },
+          {
+            "wall_us": 112.488,
+            "gpu_us": 96.6079980134964
+          },
+          {
+            "wall_us": 107.067,
+            "gpu_us": 90.94399958848953
+          },
+          {
+            "wall_us": 100.228,
+            "gpu_us": 84.3840017914772
+          },
+          {
+            "wall_us": 108.845,
+            "gpu_us": 92.54399687051773
+          },
+          {
+            "wall_us": 102.597,
+            "gpu_us": 86.33600175380707
+          },
+          {
+            "wall_us": 111.195,
+            "gpu_us": 95.20000219345093
+          },
+          {
+            "wall_us": 100.903,
+            "gpu_us": 85.02399921417236
+          },
+          {
+            "wall_us": 101.361,
+            "gpu_us": 85.60000360012054
+          },
+          {
+            "wall_us": 99.909,
+            "gpu_us": 83.16799998283386
+          },
+          {
+            "wall_us": 103.042,
+            "gpu_us": 86.75199747085571
+          },
+          {
+            "wall_us": 101.897,
+            "gpu_us": 85.50400286912918
+          },
+          {
+            "wall_us": 103.207,
+            "gpu_us": 86.496002972126
+          },
+          {
+            "wall_us": 110.601,
+            "gpu_us": 93.53599697351456
+          },
+          {
+            "wall_us": 102.15,
+            "gpu_us": 85.82399785518646
+          },
+          {
+            "wall_us": 107.62,
+            "gpu_us": 90.94399958848953
+          },
+          {
+            "wall_us": 101.882,
+            "gpu_us": 85.31200140714645
+          },
+          {
+            "wall_us": 102.786,
+            "gpu_us": 85.91999858617783
+          },
+          {
+            "wall_us": 106.686,
+            "gpu_us": 86.68799698352814
+          },
+          {
+            "wall_us": 101.921,
+            "gpu_us": 85.66399663686752
+          },
+          {
+            "wall_us": 101.757,
+            "gpu_us": 85.53600311279297
+          },
+          {
+            "wall_us": 107.329,
+            "gpu_us": 90.87999910116196
+          },
+          {
+            "wall_us": 101.672,
+            "gpu_us": 85.24800091981888
+          },
+          {
+            "wall_us": 101.465,
+            "gpu_us": 84.99199897050858
+          },
+          {
+            "wall_us": 102.072,
+            "gpu_us": 85.53600311279297
+          },
+          {
+            "wall_us": 102.189,
+            "gpu_us": 85.7279971241951
+          },
+          {
+            "wall_us": 101.75,
+            "gpu_us": 85.37600189447403
+          },
+          {
+            "wall_us": 103.454,
+            "gpu_us": 87.13600039482117
+          },
+          {
+            "wall_us": 102.176,
+            "gpu_us": 85.69599688053131
+          },
+          {
+            "wall_us": 100.573,
+            "gpu_us": 84.03199911117554
+          },
+          {
+            "wall_us": 101.85,
+            "gpu_us": 85.7279971241951
+          },
+          {
+            "wall_us": 100.148,
+            "gpu_us": 83.93599838018417
+          },
+          {
+            "wall_us": 100.982,
+            "gpu_us": 84.83199775218964
+          },
+          {
+            "wall_us": 105.527,
+            "gpu_us": 88.95999938249588
+          },
+          {
+            "wall_us": 101.18,
+            "gpu_us": 84.60800349712372
+          },
+          {
+            "wall_us": 102.933,
+            "gpu_us": 86.59200370311737
+          },
+          {
+            "wall_us": 101.124,
+            "gpu_us": 84.54400300979614
+          },
+          {
+            "wall_us": 102.167,
+            "gpu_us": 85.66399663686752
+          },
+          {
+            "wall_us": 102.561,
+            "gpu_us": 85.9839990735054
+          },
+          {
+            "wall_us": 101.338,
+            "gpu_us": 85.11999994516373
+          },
+          {
+            "wall_us": 101.751,
+            "gpu_us": 85.1840004324913
+          },
+          {
+            "wall_us": 101.133,
+            "gpu_us": 84.48000252246857
+          },
+          {
+            "wall_us": 100.756,
+            "gpu_us": 84.3840017914772
+          },
+          {
+            "wall_us": 103.908,
+            "gpu_us": 87.16800063848495
+          },
+          {
+            "wall_us": 103.669,
+            "gpu_us": 86.81599795818329
+          },
+          {
+            "wall_us": 105.82,
+            "gpu_us": 89.31200206279755
+          },
+          {
+            "wall_us": 102.201,
+            "gpu_us": 85.60000360012054
+          },
+          {
+            "wall_us": 102.537,
+            "gpu_us": 85.9839990735054
+          },
+          {
+            "wall_us": 111.675,
+            "gpu_us": 94.2080020904541
+          },
+          {
+            "wall_us": 100.191,
+            "gpu_us": 83.77599716186523
+          },
+          {
+            "wall_us": 100.093,
+            "gpu_us": 83.74399691820145
+          },
+          {
+            "wall_us": 100.721,
+            "gpu_us": 84.57600325345993
+          },
+          {
+            "wall_us": 103.086,
+            "gpu_us": 87.00799942016602
+          },
+          {
+            "wall_us": 100.553,
+            "gpu_us": 84.48000252246857
+          },
+          {
+            "wall_us": 101.445,
+            "gpu_us": 85.24800091981888
+          },
+          {
+            "wall_us": 100.961,
+            "gpu_us": 85.31200140714645
+          },
+          {
+            "wall_us": 106.532,
+            "gpu_us": 90.33600240945816
+          },
+          {
+            "wall_us": 101.57,
+            "gpu_us": 85.4400023818016
+          },
+          {
+            "wall_us": 99.63,
+            "gpu_us": 83.83999764919281
+          },
+          {
+            "wall_us": 98.784,
+            "gpu_us": 83.00799876451492
+          },
+          {
+            "wall_us": 103.635,
+            "gpu_us": 84.35200154781342
+          },
+          {
+            "wall_us": 99.301,
+            "gpu_us": 83.16799998283386
+          },
+          {
+            "wall_us": 101.395,
+            "gpu_us": 85.60000360012054
+          },
+          {
+            "wall_us": 99.796,
+            "gpu_us": 83.90399813652039
+          },
+          {
+            "wall_us": 99.022,
+            "gpu_us": 83.39200168848038
+          }
+        ]
+      }
+    },
+    "persistent_torch_bytes": 0,
+    "peak_workspace_torch_bytes": 0,
+    "caller_bytes": 8671234,
+    "pre": {
+      "timestamp": "2026-12-11T03:32:56.463359+00:00",
+      "status": "ok",
+      "pstate": "P0",
+      "sm_clock_mhz": 1980,
+      "memory_clock_mhz": 2619,
+      "max_sm_clock_mhz": 1980,
+      "max_memory_clock_mhz": 2619,
+      "gpu_utilization_percent": 1,
+      "memory_used_mib": 761,
+      "clocks_throttle_reasons": {
+        "gpu_idle": "Not Active",
+        "applications_clocks_setting": "Not Active",
+        "sw_power_cap": "Not Active",
+        "hw_slowdown": "Not Active",
+        "hw_thermal_slowdown": "Not Active",
+        "hw_power_brake_slowdown": "Not Active",
+        "sync_boost": "Not Active",
+        "sw_thermal_slowdown": "Not Active",
+        "display_clocks_setting": "Not Active"
+      },
+      "other_compute_processes": 0
+    },
+    "post": {
+      "timestamp": "2026-12-11T03:32:56.959684+00:00",
+      "status": "ok",
+      "pstate": "P0",
+      "sm_clock_mhz": 1980,
+      "memory_clock_mhz": 2619,
+      "max_sm_clock_mhz": 1980,
+      "max_memory_clock_mhz": 2619,
+      "gpu_utilization_percent": 98,
+      "memory_used_mib": 861,
+      "clocks_throttle_reasons": {
+        "gpu_idle": "Not Active",
+        "applications_clocks_setting": "Not Active",
+        "sw_power_cap": "Not Active",
+        "hw_slowdown": "Not Active",
+        "hw_thermal_slowdown": "Not Active",
+        "hw_power_brake_slowdown": "Not Active",
+        "sync_boost": "Not Active",
+        "sw_thermal_slowdown": "Not Active",
+        "display_clocks_setting": "Not Active"
+      },
+      "other_compute_processes": 0
+    },
+    "memory_scope": "torch requested bytes for persistent storage, allocated peak for replay; returned output included in peak; external allocations unknown",
+    "stream": "default",
+    "warmup": 10,
+    "repeats": 100,
+    "cache_flush_bytes": 104857600,
+    "speedup": {
+      "cold_l2": 0.18543403080535314,
+      "warm": 0.20409683084103372
+    },
+    "baseline_median_us": {
+      "cold_l2": 22.08000048995018,
+      "warm": 17.535999417304993
+    },
+    "baseline_digest": "6429f16b3385129912fac44968f8cc71b7ca88f1b90be570a37208ab3edc747b"
+  },
+  "sol_score": null,
+  "checks": [
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    },
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    },
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    },
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    },
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    },
+    {
+      "Y": {
+        "passed": true,
+        "different": 0,
+        "elements": 4096,
+        "max_abs": 0.0,
+        "matched_ratio": 1.0,
+        "cosine": 1.0,
+        "relative_l1": 0.0,
+        "rmse": 0.0,
+        "max_ulp": 0
+      }
+    }
+  ],
+  "status": "passed"
+}

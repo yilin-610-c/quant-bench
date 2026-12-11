@@ -1,0 +1,280 @@
+`solution.py::run`
+
+- **Destination-passing**: writes caller-supplied `codes` (int8, `M×I`) and `scales` (fp16, `M`), returns `None`.
+- **Language**: Python entry point + native CUDA C++ kernel (Torch binding via `torch.utils.cpp_extension.load_inline`), with a fused Triton fallback if the extension cannot be built.
+- **Custom kernel**: yes — one fused row-per-CTA kernel doing SiLU, FP16 rounding, multiply, row absmax, FP16 scale, and round-half-to-even int8 quantization.
+- **Library ops used**: PyTorch tensor metadata / stream only; no ready-made quantization op. Per-call path is a single kernel launch, and per-call CPU work is kept minimal so fixed launch overhead does not dominate.
+
+```python
+import torch
+
+# ---------------------------------------------------------------------------
+# Fused native CUDA implementation (single kernel launch per call).
+#
+# Semantics reproduced bit-exactly w.r.t. the FP32/FP16 stages of the task:
+#   h   = FP16( g / (1 + exp(-g)) )            (IEEE fp32 exp/div, then RN->f16)
+#   v   = FP16( h * up )                       (exact fp32 product, RN->f16)
+#   a   = max_i |v|
+#   sc  = FP16( a / 127 )                      (IEEE fp32 div, RN->f16)
+#   d   = FP32( 127 / a )
+#   q   = clamp( round_half_even( FP32(v*d) ), -128, 127 ) -> int8
+# ---------------------------------------------------------------------------
+
+_CUDA_SRC = r"""
+#include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <cuda_fp16.h>
+#include <cstdint>
+
+namespace {
+
+__device__ __forceinline__ float swiglu_silu(float g) {
+    // Accurate libdevice exp + IEEE round-to-nearest division, matching the
+    // float32 stages of the specification.
+    return __fdiv_rn(g, 1.0f + expf(-g));
+}
+
+__device__ __forceinline__ __half swiglu_value(float g, float u) {
+    const __half h = __float2half_rn(swiglu_silu(g));
+    // Exact in fp32 (11x11 bit significands), then a single RN rounding to f16.
+    return __float2half_rn(__half2float(h) * u);
+}
+
+__device__ __forceinline__ int8_t quant_code(float v, float d) {
+    float q = v * d;
+    q = rintf(q);                       // round half to even
+    q = fminf(fmaxf(q, -128.0f), 127.0f);
+    return (int8_t)q;
+}
+
+// Row cached in dynamic shared memory (the common case).
+template <int BLOCK>
+__global__ void __launch_bounds__(BLOCK) swiglu_a8_smem_kernel(
+        const __half* __restrict__ X,
+        int8_t* __restrict__ out,
+        __half* __restrict__ scales,
+        int I)
+{
+    extern __shared__ __half smem[];
+    __shared__ float wmax[BLOCK / 32];
+
+    const long long row = (long long)blockIdx.x;
+    const __half* __restrict__ gp = X + row * (long long)(2 * I);
+    const __half* __restrict__ up = gp + I;
+    const int tid = threadIdx.x;
+
+    float m = 0.0f;
+    for (int i = tid; i < I; i += BLOCK) {
+        const __half v = swiglu_value(__half2float(gp[i]), __half2float(up[i]));
+        smem[i] = v;
+        m = fmaxf(m, fabsf(__half2float(v)));
+    }
+
+    #pragma unroll
+    for (int off = 16; off > 0; off >>= 1) {
+        m = fmaxf(m, __shfl_xor_sync(0xffffffffu, m, off));
+    }
+
+    const int lane = tid & 31;
+    const int wid  = tid >> 5;
+    if (lane == 0) wmax[wid] = m;
+    __syncthreads();
+
+    float peak = wmax[0];
+    #pragma unroll
+    for (int w = 1; w < BLOCK / 32; ++w) peak = fmaxf(peak, wmax[w]);
+
+    if (tid == 0) scales[row] = __float2half_rn(__fdiv_rn(peak, 127.0f));
+
+    const float d = __fdiv_rn(127.0f, peak);
+    int8_t* __restrict__ op = out + row * (long long)I;
+    for (int i = tid; i < I; i += BLOCK) {
+        op[i] = quant_code(__half2float(smem[i]), d);
+    }
+}
+
+// Fallback for rows too wide to cache in shared memory: recompute the value.
+template <int BLOCK>
+__global__ void __launch_bounds__(BLOCK) swiglu_a8_global_kernel(
+        const __half* __restrict__ X,
+        int8_t* __restrict__ out,
+        __half* __restrict__ scales,
+        int I)
+{
+    __shared__ float wmax[BLOCK / 32];
+
+    const long long row = (long long)blockIdx.x;
+    const __half* __restrict__ gp = X + row * (long long)(2 * I);
+    const __half* __restrict__ up = gp + I;
+    const int tid = threadIdx.x;
+
+    float m = 0.0f;
+    for (int i = tid; i < I; i += BLOCK) {
+        const __half v = swiglu_value(__half2float(gp[i]), __half2float(up[i]));
+        m = fmaxf(m, fabsf(__half2float(v)));
+    }
+
+    #pragma unroll
+    for (int off = 16; off > 0; off >>= 1) {
+        m = fmaxf(m, __shfl_xor_sync(0xffffffffu, m, off));
+    }
+
+    const int lane = tid & 31;
+    const int wid  = tid >> 5;
+    if (lane == 0) wmax[wid] = m;
+    __syncthreads();
+
+    float peak = wmax[0];
+    #pragma unroll
+    for (int w = 1; w < BLOCK / 32; ++w) peak = fmaxf(peak, wmax[w]);
+
+    if (tid == 0) scales[row] = __float2half_rn(__fdiv_rn(peak, 127.0f));
+
+    const float d = __fdiv_rn(127.0f, peak);
+    int8_t* __restrict__ op = out + row * (long long)I;
+    for (int i = tid; i < I; i += BLOCK) {
+        const __half v = swiglu_value(__half2float(gp[i]), __half2float(up[i]));
+        op[i] = quant_code(__half2float(v), d);
+    }
+}
+
+}  // namespace
+
+void swiglu_a8(const torch::Tensor& X,
+               const torch::Tensor& codes,
+               const torch::Tensor& scales)
+{
+    const int M = (int)X.size(0);
+    const int I = (int)(X.size(1) >> 1);
+    if (M <= 0 || I <= 0) return;
+
+    const __half* xp = static_cast<const __half*>(X.data_ptr());
+    int8_t*       cp = static_cast<int8_t*>(codes.data_ptr());
+    __half*       sp = static_cast<__half*>(scales.data_ptr());
+
+    cudaStream_t stream = at::cuda::getCurrentCUDAStream();
+
+    constexpr int BLOCK = 1024;
+    const size_t smem = (size_t)I * sizeof(__half);
+
+    if (smem <= (size_t)96 * 1024) {
+        if (smem > (size_t)48 * 1024) {
+            static size_t configured = 0;
+            if (configured < smem) {
+                cudaFuncSetAttribute(
+                    (const void*)swiglu_a8_smem_kernel<BLOCK>,
+                    cudaFuncAttributeMaxDynamicSharedMemorySize,
+                    (int)smem);
+                configured = smem;
+            }
+        }
+        swiglu_a8_smem_kernel<BLOCK><<<M, BLOCK, smem, stream>>>(xp, cp, sp, I);
+    } else {
+        swiglu_a8_global_kernel<BLOCK><<<M, BLOCK, 0, stream>>>(xp, cp, sp, I);
+    }
+}
+"""
+
+_CPP_SRC = r"""
+#include <torch/extension.h>
+
+void swiglu_a8(const torch::Tensor& X,
+               const torch::Tensor& codes,
+               const torch::Tensor& scales);
+
+PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+    m.def("swiglu_a8", &swiglu_a8,
+          "Fused SwiGLU + per-row dynamic A8 quantization");
+}
+"""
+
+_launch = None
+
+try:
+    from torch.utils.cpp_extension import load_inline
+
+    _mod = load_inline(
+        name="qserve_swiglu_a8_ext1",
+        cpp_sources=_CPP_SRC,
+        cuda_sources=_CUDA_SRC,
+        extra_cuda_cflags=["-O3"],
+        verbose=False,
+    )
+    _launch = _mod.swiglu_a8
+except Exception:
+    _launch = None
+
+
+def _make_triton_launcher():
+    import triton
+    import triton.language as tl
+
+    @triton.jit
+    def _swiglu_quant_row_kernel(
+        X,
+        codes,
+        scales,
+        I,
+        BLOCK: tl.constexpr,
+    ):
+        row = tl.program_id(0).to(tl.int64)
+        offs = tl.arange(0, BLOCK)
+        mask = offs < I
+
+        base = row * (2 * I)
+        gate = tl.load(X + base + offs, mask=mask, other=0.0).to(tl.float32)
+        up = tl.load(X + base + I + offs, mask=mask, other=0.0).to(tl.float32)
+
+        h = gate / (1.0 + tl.exp(-gate))
+        h16 = h.to(tl.float16)
+        v16 = (h16.to(tl.float32) * up).to(tl.float16)
+        vf = v16.to(tl.float32)
+
+        peak = tl.max(tl.abs(vf), axis=0)
+
+        sc = (peak / 127.0).to(tl.float16)
+        tl.store(scales + row, sc)
+
+        d = 127.0 / peak
+        q = vf * d
+        q = tl.minimum(tl.maximum(q, -128.0), 127.0)
+
+        base_i = tl.floor(q)
+        frac = q - base_i
+        bi = base_i.to(tl.int32)
+        round_up = (frac > 0.5) | ((frac == 0.5) & ((bi & 1) != 0))
+        qi = bi + round_up.to(tl.int32)
+
+        tl.store(codes + row * I + offs, qi.to(tl.int8), mask=mask)
+
+    plans = {}
+
+    def launch(X, codes, scales):
+        M, two_i = X.shape
+        I = two_i // 2
+        plan = plans.get(I)
+        if plan is None:
+            block = (1 << (I - 1).bit_length()) if I > 1 else 1
+            block = min(max(block, 16), 32768)
+            nw = min(32, max(1, block // 512))
+            plan = (block, nw)
+            plans[I] = plan
+        block, nw = plan
+        _swiglu_quant_row_kernel[(M,)](
+            X, codes, scales, I,
+            BLOCK=block,
+            num_warps=nw,
+            num_stages=1,
+        )
+
+    return launch
+
+
+if _launch is None:
+    _launch = _make_triton_launcher()
+
+
+def run(X, codes, scales):
+    _launch(X, codes, scales)
+    return None
+```

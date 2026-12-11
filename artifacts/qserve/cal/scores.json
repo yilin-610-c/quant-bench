@@ -1,0 +1,2157 @@
+[
+  {
+    "i": 0,
+    "mode": "random",
+    "shape": [
+      1,
+      128,
+      256
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 128,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 128,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 128,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 128,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 128,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 44378,
+        "over_one": 128,
+        "max_abs": 225.4375,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "row_major": {
+        "elements": 128,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 43856,
+        "over_one": 128,
+        "max_abs": 181.0,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "group_roll": {
+        "elements": 128,
+        "different": 127,
+        "nonfinite": 0,
+        "max_ulp": 45213,
+        "over_one": 127,
+        "max_abs": 280.5625,
+        "interval_fail": 127,
+        "outside_set": 127
+      },
+      "unsigned_activation": {
+        "elements": 128,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 47419,
+        "over_one": 128,
+        "max_abs": 1430.46875,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "zero_sign": {
+        "elements": 128,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 44314,
+        "over_one": 128,
+        "max_abs": 209.625,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "early_half_gain": {
+        "elements": 128,
+        "different": 34,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0625,
+        "interval_fail": 34,
+        "outside_set": 34
+      },
+      "int16_acc": {
+        "elements": 128,
+        "different": 76,
+        "nonfinite": 0,
+        "max_ulp": 40913,
+        "over_one": 76,
+        "max_abs": 103.515625,
+        "interval_fail": 76,
+        "outside_set": 76
+      },
+      "one_step_to_zero": {
+        "elements": 128,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0625,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "short_write": {
+        "elements": 128,
+        "different": 1,
+        "nonfinite": 1,
+        "max_ulp": 12318,
+        "over_one": 1,
+        "max_abs": 0.0,
+        "interval_fail": 1,
+        "outside_set": 1
+      }
+    },
+    "equivalent": {
+      "elements": 128,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      1,
+      1
+    ],
+    "min": -59.40625,
+    "max": 123.0625,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      -102612,
+      155816
+    ]
+  },
+  {
+    "i": 1,
+    "mode": "random",
+    "shape": [
+      31,
+      192,
+      384
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 5952,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 5952,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 5952,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.015625,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 5952,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 5952,
+        "different": 5952,
+        "nonfinite": 0,
+        "max_ulp": 44310,
+        "over_one": 5950,
+        "max_abs": 209.375,
+        "interval_fail": 5952,
+        "outside_set": 5952
+      },
+      "row_major": {
+        "elements": 5952,
+        "different": 5952,
+        "nonfinite": 0,
+        "max_ulp": 43863,
+        "over_one": 5948,
+        "max_abs": 213.40625,
+        "interval_fail": 5952,
+        "outside_set": 5952
+      },
+      "group_roll": {
+        "elements": 5952,
+        "different": 5951,
+        "nonfinite": 0,
+        "max_ulp": 44726,
+        "over_one": 5950,
+        "max_abs": 261.75,
+        "interval_fail": 5951,
+        "outside_set": 5951
+      },
+      "unsigned_activation": {
+        "elements": 5952,
+        "different": 5952,
+        "nonfinite": 0,
+        "max_ulp": 48282,
+        "over_one": 5952,
+        "max_abs": 1756.84375,
+        "interval_fail": 5952,
+        "outside_set": 5952
+      },
+      "zero_sign": {
+        "elements": 5952,
+        "different": 5950,
+        "nonfinite": 0,
+        "max_ulp": 45142,
+        "over_one": 5947,
+        "max_abs": 307.125,
+        "interval_fail": 5950,
+        "outside_set": 5950
+      },
+      "early_half_gain": {
+        "elements": 5952,
+        "different": 1887,
+        "nonfinite": 0,
+        "max_ulp": 17,
+        "over_one": 143,
+        "max_abs": 0.125,
+        "interval_fail": 1883,
+        "outside_set": 1887
+      },
+      "int16_acc": {
+        "elements": 5952,
+        "different": 3871,
+        "nonfinite": 0,
+        "max_ulp": 42032,
+        "over_one": 3871,
+        "max_abs": 130.546875,
+        "interval_fail": 3871,
+        "outside_set": 3871
+      },
+      "one_step_to_zero": {
+        "elements": 5952,
+        "different": 5952,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.125,
+        "interval_fail": 5951,
+        "outside_set": 5952
+      },
+      "short_write": {
+        "elements": 5952,
+        "different": 31,
+        "nonfinite": 31,
+        "max_ulp": 53389,
+        "over_one": 31,
+        "max_abs": 0.0,
+        "interval_fail": 31,
+        "outside_set": 31
+      }
+    },
+    "equivalent": {
+      "elements": 5952,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      31,
+      31
+    ],
+    "min": -118.125,
+    "max": 130.375,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      -301713,
+      292706
+    ]
+  },
+  {
+    "i": 2,
+    "mode": "random",
+    "shape": [
+      32,
+      128,
+      512
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 4096,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 4096,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 4096,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 4096,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 4096,
+        "different": 4096,
+        "nonfinite": 0,
+        "max_ulp": 44804,
+        "over_one": 4096,
+        "max_abs": 254.0625,
+        "interval_fail": 4096,
+        "outside_set": 4096
+      },
+      "row_major": {
+        "elements": 4096,
+        "different": 4095,
+        "nonfinite": 0,
+        "max_ulp": 44724,
+        "over_one": 4094,
+        "max_abs": 254.0,
+        "interval_fail": 4095,
+        "outside_set": 4095
+      },
+      "group_roll": {
+        "elements": 4096,
+        "different": 4095,
+        "nonfinite": 0,
+        "max_ulp": 46140,
+        "over_one": 4094,
+        "max_abs": 391.5,
+        "interval_fail": 4095,
+        "outside_set": 4095
+      },
+      "unsigned_activation": {
+        "elements": 4096,
+        "different": 4095,
+        "nonfinite": 0,
+        "max_ulp": 48510,
+        "over_one": 4095,
+        "max_abs": 2238.90625,
+        "interval_fail": 4095,
+        "outside_set": 4095
+      },
+      "zero_sign": {
+        "elements": 4096,
+        "different": 4096,
+        "nonfinite": 0,
+        "max_ulp": 45829,
+        "over_one": 4094,
+        "max_abs": 352.625,
+        "interval_fail": 4096,
+        "outside_set": 4096
+      },
+      "early_half_gain": {
+        "elements": 4096,
+        "different": 1406,
+        "nonfinite": 0,
+        "max_ulp": 15,
+        "over_one": 165,
+        "max_abs": 0.125,
+        "interval_fail": 1404,
+        "outside_set": 1406
+      },
+      "int16_acc": {
+        "elements": 4096,
+        "different": 2885,
+        "nonfinite": 0,
+        "max_ulp": 42579,
+        "over_one": 2885,
+        "max_abs": 225.939453125,
+        "interval_fail": 2885,
+        "outside_set": 2885
+      },
+      "one_step_to_zero": {
+        "elements": 4096,
+        "different": 4096,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.125,
+        "interval_fail": 4095,
+        "outside_set": 4096
+      },
+      "short_write": {
+        "elements": 4096,
+        "different": 32,
+        "nonfinite": 32,
+        "max_ulp": 52025,
+        "over_one": 32,
+        "max_abs": 0.0,
+        "interval_fail": 32,
+        "outside_set": 32
+      }
+    },
+    "equivalent": {
+      "elements": 4096,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      32,
+      32
+    ],
+    "min": -168.5,
+    "max": 222.0,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      -354321,
+      321969
+    ]
+  },
+  {
+    "i": 3,
+    "mode": "random",
+    "shape": [
+      33,
+      192,
+      4096
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 6336,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 6336,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.03125,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 6336,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 6336,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 6336,
+        "different": 6334,
+        "nonfinite": 0,
+        "max_ulp": 48110,
+        "over_one": 6328,
+        "max_abs": 763.5,
+        "interval_fail": 6334,
+        "outside_set": 6334
+      },
+      "row_major": {
+        "elements": 6336,
+        "different": 6333,
+        "nonfinite": 0,
+        "max_ulp": 48070,
+        "over_one": 6330,
+        "max_abs": 753.5,
+        "interval_fail": 6333,
+        "outside_set": 6333
+      },
+      "group_roll": {
+        "elements": 6336,
+        "different": 6335,
+        "nonfinite": 0,
+        "max_ulp": 48424,
+        "over_one": 6332,
+        "max_abs": 891.75,
+        "interval_fail": 6335,
+        "outside_set": 6335
+      },
+      "unsigned_activation": {
+        "elements": 6336,
+        "different": 6336,
+        "nonfinite": 0,
+        "max_ulp": 52668,
+        "over_one": 6336,
+        "max_abs": 6891.625,
+        "interval_fail": 6336,
+        "outside_set": 6336
+      },
+      "zero_sign": {
+        "elements": 6336,
+        "different": 6336,
+        "nonfinite": 0,
+        "max_ulp": 49093,
+        "over_one": 6336,
+        "max_abs": 1045.75,
+        "interval_fail": 6336,
+        "outside_set": 6336
+      },
+      "early_half_gain": {
+        "elements": 6336,
+        "different": 2252,
+        "nonfinite": 0,
+        "max_ulp": 16,
+        "over_one": 292,
+        "max_abs": 0.5,
+        "interval_fail": 2249,
+        "outside_set": 2251
+      },
+      "int16_acc": {
+        "elements": 6336,
+        "different": 5648,
+        "nonfinite": 0,
+        "max_ulp": 44414,
+        "over_one": 5648,
+        "max_abs": 509.59375,
+        "interval_fail": 5648,
+        "outside_set": 5648
+      },
+      "one_step_to_zero": {
+        "elements": 6336,
+        "different": 6336,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.5,
+        "interval_fail": 6331,
+        "outside_set": 6336
+      },
+      "short_write": {
+        "elements": 6336,
+        "different": 33,
+        "nonfinite": 33,
+        "max_ulp": 54960,
+        "over_one": 33,
+        "max_abs": 0.0,
+        "interval_fail": 33,
+        "outside_set": 33
+      }
+    },
+    "equivalent": {
+      "elements": 6336,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      33,
+      33
+    ],
+    "min": -514.5,
+    "max": 486.25,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      -881304,
+      940434
+    ]
+  },
+  {
+    "i": 4,
+    "mode": "random",
+    "shape": [
+      127,
+      128,
+      768
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 16256,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 16256,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 16256,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 16256,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0078125,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 16256,
+        "different": 16253,
+        "nonfinite": 0,
+        "max_ulp": 46054,
+        "over_one": 16249,
+        "max_abs": 380.75,
+        "interval_fail": 16253,
+        "outside_set": 16253
+      },
+      "row_major": {
+        "elements": 16256,
+        "different": 16251,
+        "nonfinite": 0,
+        "max_ulp": 45713,
+        "over_one": 16244,
+        "max_abs": 338.125,
+        "interval_fail": 16251,
+        "outside_set": 16251
+      },
+      "group_roll": {
+        "elements": 16256,
+        "different": 16256,
+        "nonfinite": 0,
+        "max_ulp": 47188,
+        "over_one": 16251,
+        "max_abs": 553.25,
+        "interval_fail": 16256,
+        "outside_set": 16256
+      },
+      "unsigned_activation": {
+        "elements": 16256,
+        "different": 16253,
+        "nonfinite": 0,
+        "max_ulp": 49563,
+        "over_one": 16253,
+        "max_abs": 2434.0,
+        "interval_fail": 16253,
+        "outside_set": 16253
+      },
+      "zero_sign": {
+        "elements": 16256,
+        "different": 16251,
+        "nonfinite": 0,
+        "max_ulp": 46657,
+        "over_one": 16246,
+        "max_abs": 486.375,
+        "interval_fail": 16251,
+        "outside_set": 16251
+      },
+      "early_half_gain": {
+        "elements": 16256,
+        "different": 5195,
+        "nonfinite": 0,
+        "max_ulp": 12,
+        "over_one": 362,
+        "max_abs": 0.125,
+        "interval_fail": 5191,
+        "outside_set": 5195
+      },
+      "int16_acc": {
+        "elements": 16256,
+        "different": 12167,
+        "nonfinite": 0,
+        "max_ulp": 43047,
+        "over_one": 12167,
+        "max_abs": 254.890625,
+        "interval_fail": 12167,
+        "outside_set": 12167
+      },
+      "one_step_to_zero": {
+        "elements": 16256,
+        "different": 16256,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.25,
+        "interval_fail": 16251,
+        "outside_set": 16256
+      },
+      "short_write": {
+        "elements": 16256,
+        "different": 127,
+        "nonfinite": 127,
+        "max_ulp": 53491,
+        "over_one": 127,
+        "max_abs": 0.0,
+        "interval_fail": 127,
+        "outside_set": 127
+      }
+    },
+    "equivalent": {
+      "elements": 16256,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      127,
+      127
+    ],
+    "min": -235.75,
+    "max": 268.25,
+    "zero": 0,
+    "subnormal": 1,
+    "dot_range": [
+      -430633,
+      429593
+    ]
+  },
+  {
+    "i": 5,
+    "mode": "random",
+    "shape": [
+      128,
+      192,
+      4224
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 24576,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 24576,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0078125,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 24576,
+        "different": 4,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.125,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 24576,
+        "different": 2,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.125,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 24576,
+        "different": 24572,
+        "nonfinite": 0,
+        "max_ulp": 48435,
+        "over_one": 24565,
+        "max_abs": 844.75,
+        "interval_fail": 24572,
+        "outside_set": 24572
+      },
+      "row_major": {
+        "elements": 24576,
+        "different": 24573,
+        "nonfinite": 0,
+        "max_ulp": 47917,
+        "over_one": 24567,
+        "max_abs": 757.375,
+        "interval_fail": 24573,
+        "outside_set": 24573
+      },
+      "group_roll": {
+        "elements": 24576,
+        "different": 24571,
+        "nonfinite": 0,
+        "max_ulp": 48649,
+        "over_one": 24568,
+        "max_abs": 953.0625,
+        "interval_fail": 24571,
+        "outside_set": 24571
+      },
+      "unsigned_activation": {
+        "elements": 24576,
+        "different": 24575,
+        "nonfinite": 0,
+        "max_ulp": 52428,
+        "over_one": 24574,
+        "max_abs": 7692.75,
+        "interval_fail": 24575,
+        "outside_set": 24575
+      },
+      "zero_sign": {
+        "elements": 24576,
+        "different": 24573,
+        "nonfinite": 0,
+        "max_ulp": 49417,
+        "over_one": 24568,
+        "max_abs": 1258.0,
+        "interval_fail": 24573,
+        "outside_set": 24573
+      },
+      "early_half_gain": {
+        "elements": 24576,
+        "different": 7920,
+        "nonfinite": 0,
+        "max_ulp": 16,
+        "over_one": 705,
+        "max_abs": 0.5,
+        "interval_fail": 7914,
+        "outside_set": 7919
+      },
+      "int16_acc": {
+        "elements": 24576,
+        "different": 22015,
+        "nonfinite": 0,
+        "max_ulp": 44586,
+        "over_one": 22015,
+        "max_abs": 625.703125,
+        "interval_fail": 22015,
+        "outside_set": 22015
+      },
+      "one_step_to_zero": {
+        "elements": 24576,
+        "different": 24575,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.5,
+        "interval_fail": 24567,
+        "outside_set": 24574
+      },
+      "short_write": {
+        "elements": 24576,
+        "different": 128,
+        "nonfinite": 128,
+        "max_ulp": 56182,
+        "over_one": 128,
+        "max_abs": 0.0,
+        "interval_fail": 128,
+        "outside_set": 128
+      }
+    },
+    "equivalent": {
+      "elements": 24576,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      128,
+      128
+    ],
+    "min": -622.5,
+    "max": 523.5,
+    "zero": 1,
+    "subnormal": 0,
+    "dot_range": [
+      -963706,
+      1024625
+    ]
+  },
+  {
+    "i": 6,
+    "mode": "random",
+    "shape": [
+      129,
+      128,
+      1024
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 16512,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 16512,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0078125,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 16512,
+        "different": 1,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0078125,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 16512,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 16512,
+        "different": 16509,
+        "nonfinite": 0,
+        "max_ulp": 46732,
+        "over_one": 16504,
+        "max_abs": 537.875,
+        "interval_fail": 16509,
+        "outside_set": 16509
+      },
+      "row_major": {
+        "elements": 16512,
+        "different": 16509,
+        "nonfinite": 0,
+        "max_ulp": 46171,
+        "over_one": 16504,
+        "max_abs": 395.375,
+        "interval_fail": 16509,
+        "outside_set": 16509
+      },
+      "group_roll": {
+        "elements": 16512,
+        "different": 16510,
+        "nonfinite": 0,
+        "max_ulp": 46508,
+        "over_one": 16500,
+        "max_abs": 468.125,
+        "interval_fail": 16510,
+        "outside_set": 16510
+      },
+      "unsigned_activation": {
+        "elements": 16512,
+        "different": 16511,
+        "nonfinite": 0,
+        "max_ulp": 50191,
+        "over_one": 16511,
+        "max_abs": 2667.25,
+        "interval_fail": 16511,
+        "outside_set": 16511
+      },
+      "zero_sign": {
+        "elements": 16512,
+        "different": 16511,
+        "nonfinite": 0,
+        "max_ulp": 47081,
+        "over_one": 16508,
+        "max_abs": 662.5,
+        "interval_fail": 16511,
+        "outside_set": 16511
+      },
+      "early_half_gain": {
+        "elements": 16512,
+        "different": 5092,
+        "nonfinite": 0,
+        "max_ulp": 8,
+        "over_one": 266,
+        "max_abs": 0.125,
+        "interval_fail": 5087,
+        "outside_set": 5092
+      },
+      "int16_acc": {
+        "elements": 16512,
+        "different": 12817,
+        "nonfinite": 0,
+        "max_ulp": 43271,
+        "over_one": 12817,
+        "max_abs": 314.921875,
+        "interval_fail": 12817,
+        "outside_set": 12817
+      },
+      "one_step_to_zero": {
+        "elements": 16512,
+        "different": 16512,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.25,
+        "interval_fail": 16508,
+        "outside_set": 16512
+      },
+      "short_write": {
+        "elements": 16512,
+        "different": 129,
+        "nonfinite": 129,
+        "max_ulp": 55420,
+        "over_one": 129,
+        "max_abs": 0.0,
+        "interval_fail": 129,
+        "outside_set": 129
+      }
+    },
+    "equivalent": {
+      "elements": 16512,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      129,
+      129
+    ],
+    "min": -303.5,
+    "max": 338.25,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      -486921,
+      563528
+    ]
+  },
+  {
+    "i": 7,
+    "mode": "cancel",
+    "shape": [
+      3,
+      64,
+      14336
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "row_major": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "group_roll": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "unsigned_activation": {
+        "elements": 192,
+        "different": 192,
+        "nonfinite": 0,
+        "max_ulp": 39650,
+        "over_one": 192,
+        "max_abs": 28448.015625,
+        "interval_fail": 192,
+        "outside_set": 192
+      },
+      "zero_sign": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "early_half_gain": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "int16_acc": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "one_step_to_zero": {
+        "elements": 192,
+        "different": 128,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 7.62939453125e-06,
+        "interval_fail": 128,
+        "outside_set": 128
+      },
+      "short_write": {
+        "elements": 192,
+        "different": 3,
+        "nonfinite": 3,
+        "max_ulp": 41456,
+        "over_one": 3,
+        "max_abs": 0.0,
+        "interval_fail": 3,
+        "outside_set": 3
+      },
+      "sequential_fp32": {
+        "elements": 192,
+        "different": 192,
+        "nonfinite": 0,
+        "max_ulp": 2048,
+        "over_one": 192,
+        "max_abs": 0.0001220703125,
+        "interval_fail": 192,
+        "outside_set": 192
+      }
+    },
+    "equivalent": {
+      "elements": 192,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      3,
+      3
+    ],
+    "min": -0.0155029296875,
+    "max": 0.0155029296875,
+    "zero": 64,
+    "subnormal": 0,
+    "dot_range": [
+      -127,
+      127
+    ]
+  },
+  {
+    "i": 8,
+    "mode": "midpoint",
+    "shape": [
+      31,
+      128,
+      256
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 3968,
+        "different": 2604,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0009765625,
+        "interval_fail": 1953,
+        "outside_set": 2604
+      },
+      "row_major": {
+        "elements": 3968,
+        "different": 3968,
+        "nonfinite": 0,
+        "max_ulp": 15361,
+        "over_one": 3968,
+        "max_abs": 1.0009765625,
+        "interval_fail": 3968,
+        "outside_set": 3968
+      },
+      "group_roll": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "unsigned_activation": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "zero_sign": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "early_half_gain": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "int16_acc": {
+        "elements": 3968,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "one_step_to_zero": {
+        "elements": 3968,
+        "different": 3968,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0009765625,
+        "interval_fail": 3968,
+        "outside_set": 3968
+      },
+      "short_write": {
+        "elements": 3968,
+        "different": 31,
+        "nonfinite": 31,
+        "max_ulp": 18944,
+        "over_one": 31,
+        "max_abs": 0.0,
+        "interval_fail": 31,
+        "outside_set": 31
+      }
+    },
+    "equivalent": {
+      "elements": 3968,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      31,
+      31
+    ],
+    "min": 0.25,
+    "max": 1.0009765625,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      4097,
+      4099
+    ]
+  },
+  {
+    "i": 9,
+    "mode": "double_round",
+    "shape": [
+      3,
+      64,
+      14336
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 192,
+        "different": 64,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0009765625,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "row_major": {
+        "elements": 192,
+        "different": 174,
+        "nonfinite": 0,
+        "max_ulp": 15360,
+        "over_one": 174,
+        "max_abs": 1.0,
+        "interval_fail": 174,
+        "outside_set": 174
+      },
+      "group_roll": {
+        "elements": 192,
+        "different": 192,
+        "nonfinite": 0,
+        "max_ulp": 76,
+        "over_one": 192,
+        "max_abs": 0.037109375,
+        "interval_fail": 192,
+        "outside_set": 192
+      },
+      "unsigned_activation": {
+        "elements": 192,
+        "different": 64,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.0009765625,
+        "interval_fail": 0,
+        "outside_set": 64
+      },
+      "zero_sign": {
+        "elements": 192,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "early_half_gain": {
+        "elements": 192,
+        "different": 63,
+        "nonfinite": 0,
+        "max_ulp": 13312,
+        "over_one": 63,
+        "max_abs": 0.25,
+        "interval_fail": 63,
+        "outside_set": 63
+      },
+      "int16_acc": {
+        "elements": 192,
+        "different": 192,
+        "nonfinite": 0,
+        "max_ulp": 11264,
+        "over_one": 192,
+        "max_abs": 0.99951171875,
+        "interval_fail": 192,
+        "outside_set": 192
+      },
+      "one_step_to_zero": {
+        "elements": 192,
+        "different": 192,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.00048828125,
+        "interval_fail": 192,
+        "outside_set": 192
+      },
+      "short_write": {
+        "elements": 192,
+        "different": 3,
+        "nonfinite": 3,
+        "max_ulp": 16896,
+        "over_one": 3,
+        "max_abs": 0.0,
+        "interval_fail": 3,
+        "outside_set": 3
+      }
+    },
+    "equivalent": {
+      "elements": 192,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      3,
+      3
+    ],
+    "min": 0.25,
+    "max": 1.0,
+    "zero": 0,
+    "subnormal": 0,
+    "dot_range": [
+      16785407,
+      16785409
+    ]
+  },
+  {
+    "i": 10,
+    "mode": "unsigned_scale",
+    "shape": [
+      33,
+      128,
+      256
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 4224,
+        "different": 4218,
+        "nonfinite": 0,
+        "max_ulp": 45174,
+        "over_one": 4216,
+        "max_abs": 274.0,
+        "interval_fail": 4218,
+        "outside_set": 4218
+      },
+      "row_major": {
+        "elements": 4224,
+        "different": 4224,
+        "nonfinite": 0,
+        "max_ulp": 44685,
+        "over_one": 4224,
+        "max_abs": 252.75,
+        "interval_fail": 4224,
+        "outside_set": 4224
+      },
+      "group_roll": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "unsigned_activation": {
+        "elements": 4224,
+        "different": 4224,
+        "nonfinite": 0,
+        "max_ulp": 49232,
+        "over_one": 4224,
+        "max_abs": 2098.0,
+        "interval_fail": 4224,
+        "outside_set": 4224
+      },
+      "zero_sign": {
+        "elements": 4224,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "early_half_gain": {
+        "elements": 4224,
+        "different": 1369,
+        "nonfinite": 0,
+        "max_ulp": 11,
+        "over_one": 151,
+        "max_abs": 0.125,
+        "interval_fail": 1367,
+        "outside_set": 1369
+      },
+      "int16_acc": {
+        "elements": 4224,
+        "different": 3195,
+        "nonfinite": 0,
+        "max_ulp": 42801,
+        "over_one": 3195,
+        "max_abs": 198.03125,
+        "interval_fail": 3195,
+        "outside_set": 3195
+      },
+      "one_step_to_zero": {
+        "elements": 4224,
+        "different": 4221,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 0.125,
+        "interval_fail": 4220,
+        "outside_set": 4221
+      },
+      "short_write": {
+        "elements": 4224,
+        "different": 33,
+        "nonfinite": 33,
+        "max_ulp": 54078,
+        "over_one": 33,
+        "max_abs": 0.0,
+        "interval_fail": 33,
+        "outside_set": 33
+      }
+    },
+    "equivalent": {
+      "elements": 4224,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      33,
+      33
+    ],
+    "min": -195.0,
+    "max": 206.25,
+    "zero": 3,
+    "subnormal": 0,
+    "dot_range": [
+      -318976,
+      358272
+    ]
+  },
+  {
+    "i": 11,
+    "mode": "tiny",
+    "shape": [
+      127,
+      192,
+      256
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 24384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 24384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 24384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 24384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 24384,
+        "different": 24159,
+        "nonfinite": 0,
+        "max_ulp": 3295,
+        "over_one": 24112,
+        "max_abs": 0.0001963973045349121,
+        "interval_fail": 24158,
+        "outside_set": 24159
+      },
+      "row_major": {
+        "elements": 24384,
+        "different": 24171,
+        "nonfinite": 0,
+        "max_ulp": 2681,
+        "over_one": 24132,
+        "max_abs": 0.00015980005264282227,
+        "interval_fail": 24171,
+        "outside_set": 24171
+      },
+      "group_roll": {
+        "elements": 24384,
+        "different": 24163,
+        "nonfinite": 0,
+        "max_ulp": 3944,
+        "over_one": 24100,
+        "max_abs": 0.00023883581161499023,
+        "interval_fail": 24163,
+        "outside_set": 24163
+      },
+      "unsigned_activation": {
+        "elements": 24384,
+        "different": 24190,
+        "nonfinite": 0,
+        "max_ulp": 7174,
+        "over_one": 24190,
+        "max_abs": 0.0010260343551635742,
+        "interval_fail": 24190,
+        "outside_set": 24190
+      },
+      "zero_sign": {
+        "elements": 24384,
+        "different": 24031,
+        "nonfinite": 0,
+        "max_ulp": 4118,
+        "over_one": 23988,
+        "max_abs": 0.0002467632293701172,
+        "interval_fail": 24031,
+        "outside_set": 24031
+      },
+      "early_half_gain": {
+        "elements": 24384,
+        "different": 24174,
+        "nonfinite": 0,
+        "max_ulp": 2307,
+        "over_one": 24114,
+        "max_abs": 0.00015294551849365234,
+        "interval_fail": 24174,
+        "outside_set": 24174
+      },
+      "int16_acc": {
+        "elements": 24384,
+        "different": 13125,
+        "nonfinite": 0,
+        "max_ulp": 2395,
+        "over_one": 13125,
+        "max_abs": 0.0001526474952697754,
+        "interval_fail": 13125,
+        "outside_set": 13125
+      },
+      "one_step_to_zero": {
+        "elements": 24384,
+        "different": 24174,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 1.1920928955078125e-07,
+        "interval_fail": 24043,
+        "outside_set": 24174
+      },
+      "short_write": {
+        "elements": 24384,
+        "different": 127,
+        "nonfinite": 127,
+        "max_ulp": 34303,
+        "over_one": 127,
+        "max_abs": 0.0,
+        "interval_fail": 127,
+        "outside_set": 127
+      }
+    },
+    "equivalent": {
+      "elements": 24384,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      127,
+      127
+    ],
+    "min": -0.00015294551849365234,
+    "max": 0.0001417398452758789,
+    "zero": 210,
+    "subnormal": 23210,
+    "dot_range": [
+      -328354,
+      304399
+    ]
+  },
+  {
+    "i": 12,
+    "mode": "large",
+    "shape": [
+      128,
+      128,
+      256
+    ],
+    "valid": {
+      "int32_tiled": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float64_single_round": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_reassociate": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "float32_token_first": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      }
+    },
+    "mutants": {
+      "nibbles": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "row_major": {
+        "elements": 16384,
+        "different": 16256,
+        "nonfinite": 2026,
+        "max_ulp": 63487,
+        "over_one": 15676,
+        "max_abs": 65504.0,
+        "interval_fail": 16256,
+        "outside_set": 16256
+      },
+      "group_roll": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "unsigned_activation": {
+        "elements": 16384,
+        "different": 8064,
+        "nonfinite": 8064,
+        "max_ulp": 63487,
+        "over_one": 8064,
+        "max_abs": 0.0,
+        "interval_fail": 8064,
+        "outside_set": 8064
+      },
+      "zero_sign": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "early_half_gain": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "int16_acc": {
+        "elements": 16384,
+        "different": 0,
+        "nonfinite": 0,
+        "max_ulp": 0,
+        "over_one": 0,
+        "max_abs": 0.0,
+        "interval_fail": 0,
+        "outside_set": 0
+      },
+      "one_step_to_zero": {
+        "elements": 16384,
+        "different": 16256,
+        "nonfinite": 0,
+        "max_ulp": 1,
+        "over_one": 0,
+        "max_abs": 32.0,
+        "interval_fail": 16256,
+        "outside_set": 16256
+      },
+      "short_write": {
+        "elements": 16384,
+        "different": 128,
+        "nonfinite": 128,
+        "max_ulp": 61951,
+        "over_one": 128,
+        "max_abs": 0.0,
+        "interval_fail": 128,
+        "outside_set": 128
+      }
+    },
+    "equivalent": {
+      "elements": 16384,
+      "different": 0,
+      "nonfinite": 0,
+      "max_ulp": 0,
+      "over_one": 0,
+      "max_abs": 0.0,
+      "interval_fail": 0,
+      "outside_set": 0
+    },
+    "prefill": [
+      128,
+      128
+    ],
+    "min": -65504.0,
+    "max": 65504.0,
+    "zero": 128,
+    "subnormal": 0,
+    "dot_range": [
+      -1,
+      1
+    ]
+  }
+]

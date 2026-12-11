@@ -1,0 +1,55 @@
+/home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/cuda/__init__.py:63: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[1/3] c++ -MMD -MF pybind.o.d -DTORCH_EXTENSION_NAME=submission_6429f16b33851299 -DTORCH_API_INCLUDE_EXTENSION_H -DPYBIND11_COMPILER_TYPE=\"_gcc\" -DPYBIND11_STDLIB=\"_libstdcpp\" -DPYBIND11_BUILD_ABI=\"_cxxabi1018\" -I/tmp/quantbench-jvs9qvwn/submission -isystem /home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/include -isystem /home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-12.8/include -isystem /home/yilin/miniconda3/envs/qkbench/include/python3.10 -fPIC -std=c++17 -g -O3 -fopenmp -lgomp -std=c++17 -DENABLE_BF16 -c /tmp/quantbench-jvs9qvwn/submission/pybind.cpp -o pybind.o
+[2/3] /usr/local/cuda-12.8/bin/nvcc --generate-dependencies-with-compile --dependency-output gemm_cuda.cuda.o.d -DTORCH_EXTENSION_NAME=submission_6429f16b33851299 -DTORCH_API_INCLUDE_EXTENSION_H -DPYBIND11_COMPILER_TYPE=\"_gcc\" -DPYBIND11_STDLIB=\"_libstdcpp\" -DPYBIND11_BUILD_ABI=\"_cxxabi1018\" -I/tmp/quantbench-jvs9qvwn/submission -isystem /home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/include -isystem /home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/include/torch/csrc/api/include -isystem /usr/local/cuda-12.8/include -isystem /home/yilin/miniconda3/envs/qkbench/include/python3.10 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ --expt-relaxed-constexpr -gencode=arch=compute_90,code=sm_90 --compiler-options '-fPIC' -O2 -std=c++17 -DENABLE_BF16 -U__CUDA_NO_HALF_OPERATORS__ -U__CUDA_NO_HALF_CONVERSIONS__ -U__CUDA_NO_BFLOAT16_OPERATORS__ -U__CUDA_NO_BFLOAT16_CONVERSIONS__ -U__CUDA_NO_BFLOAT162_OPERATORS__ -U__CUDA_NO_BFLOAT162_CONVERSIONS__ --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math --threads=32 -c /tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu -o gemm_cuda.cuda.o
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(340): warning #177-D: variable "SPLITK" was declared but never referenced
+    constexpr int SPLITK = 1;
+                  ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(346): warning #177-D: variable "num_blocks_n" was declared but never referenced
+    int num_blocks_n = (N + CTA_N - 1) / CTA_N;
+        ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(347): warning #177-D: variable "num_blocks_m" was declared but never referenced
+    int num_blocks_m = (M + CTA_M - 1) / CTA_M;
+        ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(365): warning #177-D: variable "scales_load_interval" was declared but never referenced
+    constexpr int scales_load_interval = G >= CTA_K ? G / CTA_K : 1;
+                  ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(366): warning #177-D: variable "scales_per_load" was declared but never referenced
+    constexpr int scales_per_load = G < CTA_K ? CTA_K / G : 1;
+                  ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(381): warning #177-D: variable "B_total_global_iters" was declared but never referenced
+    constexpr int B_total_global_iters = (CTA_N * CTA_K) / 16 / CTA_SIZE;
+                  ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(387): warning #177-D: variable "B_src_step_n" was declared but never referenced
+    constexpr int B_src_step_n = NUM_WARPS / B_warps_per_row;
+                  ^
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(164): warning #177-D: variable "warp_step_m_or_n" was declared but never referenced
+    constexpr int warp_step_m_or_n = (32 * 16) / CTA_K;
+                  ^
+          detected during instantiation of "void dense_kernel0<CTA_M,CTA_N,CTA_K,WARP_M,WARP_N,WARP_K,STAGES,G>(int8_t *, int8_t *, int8_t *, int8_t *, half2 *, half *, half *, int, int64_t, int64_t) [with CTA_M=128, CTA_N=64, CTA_K=64, WARP_M=64, WARP_N=32, WARP_K=64, STAGES=4, G=128]"
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(165): warning #177-D: variable "threads_per_row" was declared but never referenced
+    constexpr int threads_per_row = CTA_K / 16;
+                  ^
+          detected during instantiation of "void dense_kernel0<CTA_M,CTA_N,CTA_K,WARP_M,WARP_N,WARP_K,STAGES,G>(int8_t *, int8_t *, int8_t *, int8_t *, half2 *, half *, half *, int, int64_t, int64_t) [with CTA_M=128, CTA_N=64, CTA_K=64, WARP_M=64, WARP_N=32, WARP_K=64, STAGES=4, G=128]"
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(235): warning #177-D: variable "total_global_iters" was declared but never referenced
+    constexpr int total_global_iters = CTA_N / 16 / threads_used;
+                  ^
+          detected during instantiation of "void dense_kernel0<CTA_M,CTA_N,CTA_K,WARP_M,WARP_N,WARP_K,STAGES,G>(int8_t *, int8_t *, int8_t *, int8_t *, half2 *, half *, half *, int, int64_t, int64_t) [with CTA_M=128, CTA_N=64, CTA_K=64, WARP_M=64, WARP_N=32, WARP_K=64, STAGES=4, G=128]"
+
+/tmp/quantbench-jvs9qvwn/submission/gemm_cuda.cu(237): warning #177-D: variable "kSmemCol" was declared but never referenced
+    constexpr int kSmemCol = CTA_N;
+                  ^
+          detected during instantiation of "void dense_kernel0<CTA_M,CTA_N,CTA_K,WARP_M,WARP_N,WARP_K,STAGES,G>(int8_t *, int8_t *, int8_t *, int8_t *, half2 *, half *, half *, int, int64_t, int64_t) [with CTA_M=128, CTA_N=64, CTA_K=64, WARP_M=64, WARP_N=32, WARP_K=64, STAGES=4, G=128]"
+
+[3/3] c++ gemm_cuda.cuda.o pybind.o -shared -lcuda -L/home/yilin/miniconda3/envs/qkbench/lib/python3.10/site-packages/torch/lib -lc10 -lc10_cuda -ltorch_cpu -ltorch_cuda -ltorch -ltorch_python -L/usr/local/cuda-12.8/lib64 -lcudart -o submission_6429f16b33851299.so

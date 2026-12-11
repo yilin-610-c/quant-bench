@@ -1,0 +1,15 @@
+{"key": "gemm-official-performance", "started_utc": "2026-12-11T06:41:58.778326+00:00", "seconds": 44.379117127973586, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-official-performance", "started_utc": "2026-12-11T06:42:43.201817+00:00", "seconds": 44.04253985313699, "rc": 0, "physical_gpu": "3"}
+{"key": "gemm-s1-dev", "started_utc": "2026-12-11T06:44:18.019311+00:00", "seconds": 4.821548558073118, "rc": 1, "physical_gpu": "3"}
+{"key": "gemm-s1-performance", "started_utc": "2026-12-11T06:44:24.046491+00:00", "seconds": 16.84366780309938, "rc": 0, "physical_gpu": "3"}
+{"key": "gemm-s1-dev", "started_utc": "2026-12-11T06:45:09.403537+00:00", "seconds": 8.127446949016303, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-s1-dev", "started_utc": "2026-12-11T06:46:17.093795+00:00", "seconds": 7.676002983003855, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-s1-performance", "started_utc": "2026-12-11T06:46:25.999236+00:00", "seconds": 12.284501282963902, "rc": 0, "physical_gpu": "3"}
+{"key": "gemm-s2-dev", "started_utc": "2026-12-11T06:48:04.927391+00:00", "seconds": 9.230433336924762, "rc": 0, "physical_gpu": "3"}
+{"key": "gemm-s2-performance", "started_utc": "2026-12-11T06:48:15.429384+00:00", "seconds": 4.471760374959558, "rc": 1, "physical_gpu": "3"}
+{"key": "gemm-s2-performance", "started_utc": "2026-12-11T06:48:33.785713+00:00", "seconds": 15.591337435878813, "rc": 0, "physical_gpu": "3"}
+{"key": "gemm-s1-private", "started_utc": "2026-12-11T06:49:06.316998+00:00", "seconds": 5.321539510041475, "rc": 1, "physical_gpu": "3"}
+{"key": "gemm-s1-private", "started_utc": "2026-12-11T06:49:43.971785+00:00", "seconds": 13.433353472035378, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-s2-dev", "started_utc": "2026-12-11T06:52:16.105710+00:00", "seconds": 37.6757658731658, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-s2-performance", "started_utc": "2026-12-11T06:52:56.829778+00:00", "seconds": 42.22817194717936, "rc": 0, "physical_gpu": "3"}
+{"key": "swiglu-s2-private", "started_utc": "2026-12-11T06:53:55.255593+00:00", "seconds": 36.17909291596152, "rc": 0, "physical_gpu": "3"}

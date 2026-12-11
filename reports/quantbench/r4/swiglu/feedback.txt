@@ -1,0 +1,13 @@
+Public development evaluation of submission 1 on H100:
+dev: 3/3 workloads passed.
+Build: {'passed': 3} (by workload).
+5d2310e3-b9da-5e99-920f-62001e9f3b60 {'M': 2, 'I': 16}: passed.
+ae485b44-765d-5fa0-8a90-1dad289bb424 {'M': 3, 'I': 64}: passed.
+79cc3ec7-429a-55d5-a62e-a5d3184726b9 {'M': 7, 'I': 14336}: passed.
+performance: 4/4 workloads passed.
+Build: {'passed': 4} (by workload).
+dc95643f-7131-5081-bd82-0ad1ef409164 {'M': 1, 'I': 11008}: passed. Median latency (us): {'cold_l2': 34.88, 'warm': 33.792}.
+9b08a349-c6f7-5f4f-a36f-558cc4c0f79a {'M': 256, 'I': 11008}: passed. Median latency (us): {'cold_l2': 35.072, 'warm': 31.888}.
+7d5ff0e7-0448-5204-9a28-bfa1a6651ff0 {'M': 1, 'I': 14336}: passed. Median latency (us): {'cold_l2': 31.68, 'warm': 31.104}.
+76361711-2989-54f2-8568-a1ca078013d1 {'M': 256, 'I': 14336}: passed. Median latency (us): {'cold_l2': 33.76, 'warm': 30.032}.
+You may submit one final implementation under the original instructions. Provide complete source again.

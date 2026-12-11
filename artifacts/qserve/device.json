@@ -1,0 +1,359 @@
+[
+  {
+    "layer": "o_proj",
+    "m": 1,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 4096,
+    "stream_zero": 4096,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 31,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 126976,
+    "stream_zero": 126976,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 32,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 131071,
+    "stream_zero": 131072,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 33,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 135167,
+    "stream_zero": 135168,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 127,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 520190,
+    "stream_zero": 520192,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 128,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 524286,
+    "stream_zero": 524288,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "o_proj",
+    "m": 129,
+    "n": 4096,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 528382,
+    "stream_zero": 528384,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 1,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 6144,
+    "stream_zero": 6144,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 31,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 190463,
+    "stream_zero": 190464,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 32,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 196607,
+    "stream_zero": 196608,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 33,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 202751,
+    "stream_zero": 202752,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 127,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 780285,
+    "stream_zero": 780288,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 128,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 786429,
+    "stream_zero": 786432,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 129,
+    "n": 6144,
+    "k": 4096,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 792573,
+    "stream_zero": 792576,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 1,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 4096,
+    "stream_zero": 4096,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 31,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 126976,
+    "stream_zero": 126976,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 32,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 131072,
+    "stream_zero": 131072,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 33,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 135168,
+    "stream_zero": 135168,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 127,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 520192,
+    "stream_zero": 520192,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 128,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 524288,
+    "stream_zero": 524288,
+    "control_mismatches": 0
+  },
+  {
+    "layer": "down_proj",
+    "m": 129,
+    "n": 4096,
+    "k": 14336,
+    "mismatches": [
+      0,
+      0
+    ],
+    "prefill_remaining": [
+      0,
+      0
+    ],
+    "stream_mismatches": 528384,
+    "stream_zero": 528384,
+    "control_mismatches": 0
+  }
+]

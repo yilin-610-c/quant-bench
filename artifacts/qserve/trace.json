@@ -1,0 +1,191 @@
+[
+  {
+    "layer": "o_proj",
+    "m": 1,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 31,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 32,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 33,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 127,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 128,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<64, 64, 64, 32, 32, 64, 4, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "o_proj",
+    "m": 129,
+    "n": 4096,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<128, 64, 64, 64, 32, 64, 4, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 1,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 31,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 32,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 33,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 127,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 128,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<64, 64, 64, 32, 32, 64, 4, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "qkv_proj",
+    "m": 129,
+    "n": 6144,
+    "k": 4096,
+    "kernels": [
+      "void dense_kernel0<128, 64, 64, 64, 32, 64, 4, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 1,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 31,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 32,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 33,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 127,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<32, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 128,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<64, 64, 128, 32, 32, 64, 3, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  },
+  {
+    "layer": "down_proj",
+    "m": 129,
+    "n": 4096,
+    "k": 14336,
+    "kernels": [
+      "void dense_kernel0<128, 64, 64, 64, 32, 64, 4, 128>(signed char*, signed char*, signed char*, signed char*, __half2*, __half*, __half*, int, long, long)"
+    ]
+  }
+]

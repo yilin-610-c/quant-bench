@@ -1,0 +1,194 @@
+[
+  {
+    "layer": "o_proj",
+    "buffers": {
+      "qweight": {
+        "shape": [
+          4096,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_zeros": {
+        "shape": [
+          32,
+          4096
+        ],
+        "stride": [
+          4096,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_scales": {
+        "shape": [
+          32,
+          4096
+        ],
+        "stride": [
+          4096,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s1_scales": {
+        "shape": [
+          4096
+        ],
+        "stride": [
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      }
+    },
+    "two_way_event_bridge": {
+      "1": 0,
+      "31": 0,
+      "32": 0,
+      "33": 0,
+      "127": 0,
+      "128": 0,
+      "129": 0
+    }
+  },
+  {
+    "layer": "qkv_proj",
+    "buffers": {
+      "qweight": {
+        "shape": [
+          6144,
+          2048
+        ],
+        "stride": [
+          2048,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_zeros": {
+        "shape": [
+          32,
+          6144
+        ],
+        "stride": [
+          6144,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_scales": {
+        "shape": [
+          32,
+          6144
+        ],
+        "stride": [
+          6144,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s1_scales": {
+        "shape": [
+          6144
+        ],
+        "stride": [
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      }
+    },
+    "two_way_event_bridge": {
+      "1": 0,
+      "31": 0,
+      "32": 0,
+      "33": 0,
+      "127": 0,
+      "128": 0,
+      "129": 0
+    }
+  },
+  {
+    "layer": "down_proj",
+    "buffers": {
+      "qweight": {
+        "shape": [
+          4096,
+          7168
+        ],
+        "stride": [
+          7168,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_zeros": {
+        "shape": [
+          112,
+          4096
+        ],
+        "stride": [
+          4096,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s2_scales": {
+        "shape": [
+          112,
+          4096
+        ],
+        "stride": [
+          4096,
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      },
+      "s1_scales": {
+        "shape": [
+          4096
+        ],
+        "stride": [
+          1
+        ],
+        "device": "cuda:0",
+        "alignment": 0,
+        "diff": 0
+      }
+    },
+    "two_way_event_bridge": {
+      "1": 0,
+      "31": 0,
+      "32": 0,
+      "33": 0,
+      "127": 0,
+      "128": 0,
+      "129": 0
+    }
+  }
+]

@@ -196,3 +196,12 @@
 - 决定：汇总被测 agent 时，"dev 通过""性能输入正确性通过""最终 hidden 通过""唯一源码"必须分列，并单列作废运行与早期轮次。
 - 原因：DeepSeek 第 3 次第 2/3 轮 dev 25/25 全过，但 `workload-64-4096-4096` 数值失败；合并口径会掩盖这类问题。
 - 范围：仅影响报告与汇总，不改 checker、hidden 或历史成绩；细节见 `docs/research/agent_results_accounting.md`。
+
+## 2026-12-11　新任务使用共享的单入口执行链
+- Task 1 消费 R1 的 G128 物理权重，Task 2 用同一协议声明两个输出。权重装载与编译在 run 之前，本次调用所需的候选转换进入计时。
+- R2 使用同一默认 CUDA 流对比原版 QServe 与候选。数值政策通过独立配置选择；SOL-style close 是原型初值，正式评分继续留空。
+- 依据及适用范围见 [R2 实测](../reports/quantbench/r2.md)。既有任务继续使用自身已发布的规则。
+
+## 2026-12-11  两道题的首批 pilot 口径
+- 真实 QServe runtime 权重直接复用。用单层幅度锚点增加算法合成与 ABI 小样本，以固定通道离群补充已有激活分布。R2 实际 Checker 抓到真实 QKV 早舍入错误，GEMM 政策延用。
+- Task 2 原始两核与融合候选使用同一默认流协议；FP16 中间分配计入基线。逐输出区间显式保留两处 FP16 舍入并记录 exact 差异，参数仅供 pilot。公式修正与实机证据见 [R3](../reports/quantbench/r3/results.md)。

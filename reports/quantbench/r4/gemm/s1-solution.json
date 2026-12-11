@@ -1,0 +1,25 @@
+{
+  "name": "gemm_s1",
+  "definition": "qserve_w4a8_g128_gemm",
+  "author": "deepseek-flash",
+  "spec": {
+    "languages": [
+      "triton"
+    ],
+    "target_hardware": [
+      "LOCAL"
+    ],
+    "entry_point": "solution.py::run",
+    "dependencies": [],
+    "destination_passing_style": true,
+    "binding": null,
+    "compile_options": null
+  },
+  "sources": [
+    {
+      "path": "solution.py",
+      "content": "# solution.py\nimport torch\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _qserve_w4a8_g128_gemm(\n    A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y,\n    M, N, K, K32,\n    BLOCK_M: tl.constexpr,\n    BLOCK_N: tl.constexpr,\n    BLOCK_K: tl.constexpr,\n):\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)\n\n    mask_m = offs_m < M\n    mask_n = offs_n < N\n\n    # Logical n = 32*b + 16*u + 8*v + w.\n    b = offs_n // 32\n    w = offs_n % 8\n    v = (offs_n // 8) % 2\n    u = (offs_n // 16) % 2\n\n    # Physical metadata column: 32*b + 4*w + 2*u + v.\n    meta_col = 32 * b + 4 * w + 2 * u + v\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.int32)\n\n    for kb in range(0, tl.cdiv(K, BLOCK_K)):\n        k_start = kb * BLOCK_K\n        offs_k = k_start + tl.arange(0, BLOCK_K)\n\n        # k = 32*c + 16*x + 4*y + t\n        c_global = offs_k // 32\n        t = offs_k % 4\n        y = (offs_k // 4) % 4\n        x = (offs_k // 16) % 2\n\n        # qweight byte address for [b,c,w,y,x,v,t].\n        byte_idx = (\n            (b[None, :] * K32 + c_global[:, None]) * 512\n            + w[None, :] * 64\n            + y[:, None] * 16\n            + x[:, None] * 8\n            + v[None, :] * 4\n            + t[:, None]\n        )\n\n        qb = tl.load(\n            qweight + byte_idx,\n            mask=mask_n[None, :],\n            other=0,\n        ).to(tl.int32)\n        qb = qb & 255\n\n        # u=0 reads the low nibble, u=1 reads the high nibble.\n        q = (qb >> (4 * u[None, :])) & 15\n\n        group = k_start // 128\n        s = tl.load(\n            s2_scales + group * N + meta_col,\n            mask=mask_n,\n            other=0,\n        ).to(tl.int32)\n        s = s & 255\n\n        z = tl.load(\n            s2_zeros + group * N + meta_col,\n            mask=mask_n,\n            other=0,\n        ).to(tl.int32)\n        z = z & 255\n\n        # Signed eight-bit value of (q*s + offset) mod 256.\n        wval = (q * s[None, :] + z[None, :]) & 255\n        w8 = tl.where(wval >= 128, wval - 256, wval).to(tl.int8)\n\n        a = tl.load(\n            A + offs_m[:, None] * K + offs_k[None, :],\n            mask=mask_m[:, None],\n            other=0,\n        ).to(tl.int8)\n\n        acc = acc + tl.dot(a, w8, out_dtype=tl.int32)\n\n    ascale = tl.load(ascales + offs_m, mask=mask_m, other=0.0).to(tl.float32)\n    s1 = tl.load(s1_scales + offs_n, mask=mask_n, other=0.0).to(tl.float32)\n\n    gain = ascale[:, None] * s1[None, :]\n    out = acc.to(tl.float32) * gain\n    out = out.to(tl.float16)\n\n    y_ptr = Y + offs_m[:, None] * N + offs_n[None, :]\n    tl.store(y_ptr, out, mask=mask_m[:, None] & mask_n[None, :])\n\n\ndef run(A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y):\n    M, K = A.shape\n    N = qweight.shape[0]\n\n    K32 = K // 32\n\n    if M <= 16:\n        block_m, block_n, block_k, warps = 16, 32, 128, 4\n    elif M <= 32:\n        block_m, block_n, block_k, warps = 32, 32, 128, 4\n    elif M <= 64:\n        block_m, block_n, block_k, warps = 64, 32, 128, 4\n    else:\n        block_m, block_n, block_k, warps = 128, 64, 64, 8\n\n    grid = (triton.cdiv(M, block_m), triton.cdiv(N, block_n))\n\n    _qserve_w4a8_g128_gemm[grid](\n        A, qweight, s2_zeros, s2_scales, s1_scales, ascales, Y,\n        M, N, K, K32,\n        BLOCK_M=block_m,\n        BLOCK_N=block_n,\n        BLOCK_K=block_k,\n        num_warps=warps,\n        num_stages=3,\n    )\n"
+    }
+  ],
+  "description": null
+}

@@ -1,0 +1,237 @@
+{
+  "sol": {
+    "id": "sol-close-g128-prototype",
+    "version": 1,
+    "method": "sol",
+    "atol": 5.960464477539063e-08,
+    "rtol": 0.001,
+    "matched_ratio": 0.9999,
+    "max_error_cap": 0.5,
+    "min_cosine": null,
+    "max_relative_l1": null,
+    "max_rmse": null
+  },
+  "aggregate": {
+    "min_cosine": 0.999999894105157,
+    "max_rmse": 0.0009778332389890883,
+    "max_relative_l1": 0.0003255208333333333
+  },
+  "splits": {
+    "dev": {
+      "exact": {
+        "false_rejections": 5,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "ulp": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "four_u": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "sol": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "aggregate": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      }
+    },
+    "cal": {
+      "exact": {
+        "false_rejections": 9,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "ulp": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 9,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "four_u": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "sol": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 9,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "aggregate": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      }
+    },
+    "hold": {
+      "exact": {
+        "false_rejections": 9,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "ulp": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 9,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "four_u": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "sol": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 9,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 9,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      },
+      "aggregate": {
+        "false_rejections": 0,
+        "correct_trials": 52,
+        "detected": {
+          "early_half_gain": 10,
+          "group_roll": 9,
+          "int16_acc": 10,
+          "nibbles": 10,
+          "row_major": 12,
+          "short_write": 13,
+          "zero_sign": 8
+        },
+        "changed_trials": 72
+      }
+    }
+  }
+}
