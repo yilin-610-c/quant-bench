@@ -1,0 +1,3152 @@
+{
+  "dataset_repo": "nvidia/SOL-ExecBench",
+  "dataset_pinned_revision": "63699402f003496acc3af4eb534a5304a8ac1ea9",
+  "quant_parquet_sha256": "aa30e9a66ac2292499eacb1cc73ad789ddc7c5f5808ddb10d9dc211e94560036",
+  "sol_execbench_repo_commit": "a9fa0804c793d438e70850c33fe34426e66d53dd",
+  "summary": {
+    "total_quant_tasks": 33,
+    "fp8_tasks": 18,
+    "nvfp4_tasks": 15,
+    "custom_entrypoint_tasks": 26,
+    "non_custom_tasks": 7,
+    "orphaned_get_inputs_tasks": [
+      "004_fp8_moe_expert_linear",
+      "012_fp8_shared_expert_mlp"
+    ],
+    "total_workloads": 518,
+    "uniform_tolerance_all_518_workloads": {
+      "max_atol": 0.005,
+      "max_rtol": 0.02,
+      "required_matched_ratio": 0.99
+    },
+    "tasks_using_real_weights_or_traces": 0,
+    "tasks_using_direct_quantized_generation": 0,
+    "tasks_varying_distribution_across_workloads": 0,
+    "pattern_counts": {
+      "Q-A:prequantized_act_and_weight_with_scales": 5,
+      "Q-B:unquantized_act_plus_prequantized_nvfp4_weight": 13,
+      "Q-C:unquantized_bf16_plus_precomputed_fp32_scales": 3,
+      "Q-D:unquantized_custom_structural_or_redundant": 5,
+      "Q-E:default_random_dynamic_quant_in_run": 7
+    }
+  },
+  "tasks": [
+    {
+      "name": "001_fp8_attention_output_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": false,
+      "get_inputs_line_range": null,
+      "run_line_range": [
+        243,
+        309
+      ],
+      "workload_input_types": [
+        "random"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "attn_output": {
+          "shape": [
+            "num_tokens",
+            "input_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "o_proj_weight": {
+          "shape": [
+            "hidden_size",
+            "input_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "o_proj_bias": {
+          "shape": [
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run",
+      "quant_coupling": "none_at_boundary (BF16 inputs; BlockWise1x128 act + BlockWise128x128 weight scales computed in run)",
+      "weight_scaling": "1/sqrt(fan_in=7680) via io.py:_is_weight_matrix",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "attn_output: BF16 N(0,1); o_proj_weight: BF16 N(0, 1/7680); o_proj_bias: BF16 N(0,1)",
+      "source_basis": "algorithm_requirement (FP8 blockwise quant inside run) + io.py heuristic (_is_weight_matrix)"
+    },
+    {
+      "name": "002_fp8_attention_qkv_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": false,
+      "get_inputs_line_range": null,
+      "run_line_range": [
+        297,
+        346
+      ],
+      "workload_input_types": [
+        "random",
+        "scalar"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_weight": {
+          "shape": [
+            "q_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_weight": {
+          "shape": [
+            "kv_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "v_weight": {
+          "shape": [
+            "kv_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_bias": {
+          "shape": [
+            "q_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_bias": {
+          "shape": [
+            "kv_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "v_bias": {
+          "shape": [
+            "kv_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "rms_norm_eps": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "query_states": {
+          "shape": [
+            "batch_size",
+            "num_attention_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "key_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "value_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run",
+      "quant_coupling": "none_at_boundary (BF16 inputs + scalar rms_norm_eps=1e-5; FP8 scales computed inside run)",
+      "weight_scaling": "1/sqrt(fan_in=7680) via io.py:_is_weight_matrix; q/k_norm_weight=ones via _is_norm_weight",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states & biases: BF16 N(0,1); q/k/v_weight: BF16 N(0, 1/7680); q/k_norm_weight: ones; rms_norm_eps=1e-5",
+      "source_basis": "algorithm_requirement + io.py heuristics (_is_weight_matrix, _is_norm_weight)"
+    },
+    {
+      "name": "003_fp8_mlp_gate_up_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        244,
+        299
+      ],
+      "run_line_range": [
+        303,
+        361
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "M"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "M",
+            "hidden_size"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_x": {
+          "shape": [
+            "M",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "gate_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_gate": {
+          "shape": [
+            "intermediate_blocks",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "up_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_up": {
+          "shape": [
+            "intermediate_blocks",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "M",
+            "intermediate_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-A:prequantized_act_and_weight_with_scales",
+      "generation_mode": "float_then_quantize_in_get_inputs",
+      "quant_coupling": "tight (x FP8 + scale_x FP32 BlockWise1x128; gate/up weights FP8 + transposed FP32 BlockWise128x128 scales)",
+      "weight_scaling": "1/sqrt(hidden_size=3584) explicitly in get_inputs",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "x_fp32 ~ N(0,1); gate/up_weight_fp32 ~ N(0, 1/3584); BlockwiseScaler clamp(amax/448, min=1e-12), clamp [-448, 448], cast E4M3FN",
+      "source_basis": "algorithm_requirement + explicit source comment ('scale weights by 1/sqrt(fan_in) to keep output magnitudes reasonable')"
+    },
+    {
+      "name": "004_fp8_moe_expert_linear",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        244,
+        260
+      ],
+      "run_line_range": [
+        264,
+        366
+      ],
+      "workload_input_types": [
+        "random"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "routing_weight": {
+          "shape": [
+            "num_tokens",
+            "1"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_up_weight": {
+          "shape": [
+            "double_intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "down_weight": {
+          "shape": [
+            "hidden_size",
+            "intermediate_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run (orphaned unused get_inputs in reference)",
+      "quant_coupling": "none_at_boundary (BF16 inputs; FP8 quantization occurs inside run for gate_up and down GEMMs)",
+      "weight_scaling": "1/sqrt(fan_in) via io.py:_is_weight_matrix (gate_up: 1/sqrt(3584), down: 1/sqrt(2048), routing_weight [M,1]: 1/sqrt(1)=1.0)",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states & routing_weight: BF16 N(0,1) (routing_weight can be negative!); gate_up/down weights: BF16 N(0, 1/fan_in). Unused get_inputs has identical scaling.",
+      "source_basis": "io.py heuristics + orphaned get_inputs comment ('scaled weights to keep outputs in reasonable range')"
+    },
+    {
+      "name": "005_fp8_moe_router_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        302
+      ],
+      "run_line_range": [
+        306,
+        350
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "M"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "M",
+            "hidden_size"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "gate_weight": {
+          "shape": [
+            "padded_experts",
+            "hidden_size"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_hidden": {
+          "shape": [
+            "M",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "scale_weight": {
+          "shape": [
+            "1",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "router_logits": {
+          "shape": [
+            "M",
+            "num_experts"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-A:prequantized_act_and_weight_with_scales",
+      "generation_mode": "float_then_quantize_in_get_inputs",
+      "quant_coupling": "tight (hidden_states FP8 + scale_hidden BlockWise1x128; gate_weight FP8 padded 64->128 with zero rows + scale_weight [1,28] BlockWise128x128)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) before zero-padding rows 64..127)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states_bf16 ~ N(0,1); gate_weight_bf16[0:64] ~ N(0,1), rows [64:128] = 0.0; FP32 BlockwiseScaler clamp(min=1e-12) & [-448,448] -> E4M3FN",
+      "source_basis": "algorithm_requirement (128x128 block alignment padding + coupled FP8 codes/scales)"
+    },
+    {
+      "name": "006_fp8_vision_attention_output_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        275
+      ],
+      "run_line_range": [
+        279,
+        346
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "seq_len"
+      ],
+      "inputs": {
+        "attn_output": {
+          "shape": [
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight": {
+          "shape": [
+            "hidden_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "scale_attn": {
+          "shape": [
+            "seq_len",
+            "num_hidden_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "scale_weight": {
+          "shape": [
+            "num_hidden_blocks",
+            "num_hidden_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-C:unquantized_bf16_plus_precomputed_fp32_scales",
+      "generation_mode": "float_with_precomputed_scales_in_get_inputs",
+      "quant_coupling": "partial_scale_coupling (unquantized BF16 attn_output & weight + precomputed FP32 scale_attn [M,10] & scale_weight [10,10]; FP8 cast happens in run)",
+      "weight_scaling": "none (unscaled BF16 N(0,1))",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "attn_output, weight ~ BF16 N(0,1); scales = clamp(block_amax/448, min=1e-12) in FP32",
+      "source_basis": "algorithm_requirement (coupled precomputed blockwise scales; scale_weight stored as [K//128, N//128], transposed in run)"
+    },
+    {
+      "name": "007_fp8_vision_attention_qkv_projection",
+      "hf_id": "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": false,
+      "get_inputs_line_range": null,
+      "run_line_range": [
+        244,
+        330
+      ],
+      "workload_input_types": [
+        "random"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "qkv_weight": {
+          "shape": [
+            "qkv_out_features",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "qkv_bias": {
+          "shape": [
+            "qkv_out_features"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "query_states": {
+          "shape": [
+            "seq_len",
+            "num_heads",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "key_states": {
+          "shape": [
+            "seq_len",
+            "num_heads",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "value_states": {
+          "shape": [
+            "seq_len",
+            "num_heads",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run",
+      "quant_coupling": "none_at_boundary (BF16 inputs; dynamic FP8 quant of activation and weight in run)",
+      "weight_scaling": "1/sqrt(fan_in=1536) via io.py:_is_weight_matrix",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states, qkv_bias ~ BF16 N(0,1); qkv_weight ~ BF16 N(0, 1/1536)",
+      "source_basis": "algorithm_requirement + io.py heuristic (_is_weight_matrix)"
+    },
+    {
+      "name": "008_nvfp4_multimodal_embedding_projection",
+      "hf_id": "cybermotaz/Qwen3-VL-32B-Instruct-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        378
+      ],
+      "run_line_range": [
+        382,
+        447
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len",
+        "num_vision_tokens"
+      ],
+      "inputs": {
+        "text_input_ids": {
+          "shape": [
+            "batch_size",
+            "seq_len"
+          ],
+          "dtype": "int64"
+        },
+        "text_embedding_weight": {
+          "shape": [
+            "vocab_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "vision_features": {
+          "shape": [
+            "batch_size",
+            "num_vision_tokens",
+            "vision_hidden_size"
+          ],
+          "dtype": "float32"
+        },
+        "vision_proj_weight_fp4": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "vision_hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "vision_proj_weight_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "num_vision_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "vision_proj_weight_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "vision_proj_bias": {
+          "shape": [
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "vision_token_mask": {
+          "shape": [
+            "batch_size",
+            "seq_len"
+          ],
+          "dtype": "bool"
+        }
+      },
+      "outputs": {
+        "merged_embeddings": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_plus_structural_indices",
+      "quant_coupling": "tight (vision_proj_weight_fp4 E2M1x2 + FP8 block scale [1,8192,224] + FP32 scalar global_decode_scale) + structural (text_input_ids in [0,vocab), vision_token_mask exact cardinality via randperm)",
+      "weight_scaling": "none (unscaled FP32 N(0,1) before NVFP4 quantization)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "text_input_ids ~ UniformInt[0,151936); text_embedding_weight, vision_proj_bias ~ BF16 N(0,1); vision_features, weight_fp32 ~ FP32 N(0,1); vision_token_mask exact num_vision_tokens True per row; NVFP4 1x16 E4M3FN scales + FP32 global_decode",
+      "source_basis": "algorithm_requirement (NVFP4 2-level scaling, valid vocab IDs, mask-token cardinality match) + comment ('matches nvfp4_tekit.py logic')"
+    },
+    {
+      "name": "009_nvfp4_vision_temporal_patch_merge_with_projection",
+      "hf_id": "cybermotaz/Qwen3-VL-32B-Instruct-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        366
+      ],
+      "run_line_range": [
+        370,
+        419
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "B",
+        "merged_seq_len"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "B",
+            "seq_len",
+            "in_channels"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight_fp4": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "merged_channels_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "merged_channels_scale"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight_global_scale": {
+          "shape": [],
+          "dtype": "float32"
+        },
+        "bias": {
+          "shape": [
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "B",
+            "merged_seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (weight_fp4 [1,3584,1792] + weight_scale FP8 [1,3584,224] + weight_global_scale 0-D FP32 tensor)",
+      "weight_scaling": "Xavier/Glorot normal: sqrt(2.0 / (hidden_size + merged_channels)) = sqrt(2/7168)",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "x ~ BF16 N(0,1); weight_fp32 ~ FP32 N(0, 2/(3584+3584)) -> NVFP4; bias = zeros(BF16)",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet) + Xavier normal init"
+    },
+    {
+      "name": "010_fp8_attention_output_projection",
+      "hf_id": "deepseek-ai/DeepSeek-R1-0528",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        255
+      ],
+      "run_line_range": [
+        259,
+        330
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_seq_len"
+      ],
+      "inputs": {
+        "attn_output": {
+          "shape": [
+            "batch_seq_len",
+            "input_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "o_proj_weight": {
+          "shape": [
+            "hidden_size",
+            "input_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "batch_seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-D:unquantized_custom_structural_or_redundant",
+      "generation_mode": "redundant_custom_unquantized_randn",
+      "quant_coupling": "none_at_boundary (BF16 attn_output and o_proj_weight; all FP8 scaling/quant in run)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) — actually overrides/loses default _is_weight_matrix 1/sqrt(16384)!)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "attn_output, o_proj_weight ~ BF16 N(0,1)",
+      "source_basis": "inferred_llm_pipeline_artifact (no structural or quantization constraint requires custom get_inputs)"
+    },
+    {
+      "name": "011_fp8_moe_gate_routing",
+      "hf_id": "deepseek-ai/DeepSeek-R1-0528",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        276
+      ],
+      "run_line_range": [
+        280,
+        390
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight": {
+          "shape": [
+            "n_routed_experts",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "e_score_correction_bias": {
+          "shape": [
+            "n_routed_experts"
+          ],
+          "dtype": "bfloat16"
+        },
+        "scale_x": {
+          "shape": [
+            "num_tokens",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "scale_w": {
+          "shape": [
+            "hidden_blocks",
+            "expert_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "routed_scaling_factor": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "topk_idx": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "int64"
+        },
+        "topk_weight": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-C:unquantized_bf16_plus_precomputed_fp32_scales",
+      "generation_mode": "float_with_precomputed_scales_in_get_inputs",
+      "quant_coupling": "partial_scale_coupling (BF16 hidden_states & weight + precomputed FP32 scale_x [M,56] & scale_w [56,2] + scalar routed_scaling_factor=2.5)",
+      "weight_scaling": "none (weight ~ BF16 N(0,1); e_score_correction_bias ~ BF16 N(0, 0.1^2))",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, weight ~ BF16 N(0,1); e_score_correction_bias ~ BF16 N(0,1)*0.1; FP32 blockwise scales; routed_scaling_factor=2.5",
+      "source_basis": "algorithm_requirement (coupled precomputed scales + scalar bundled because Workload forbids mixing custom & scalar)"
+    },
+    {
+      "name": "012_fp8_shared_expert_mlp",
+      "hf_id": "deepseek-ai/DeepSeek-R1-0528",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        244,
+        260
+      ],
+      "run_line_range": [
+        324,
+        384
+      ],
+      "workload_input_types": [
+        "random"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "up_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "down_proj_weight": {
+          "shape": [
+            "hidden_size",
+            "intermediate_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run (orphaned unused get_inputs in reference)",
+      "quant_coupling": "none_at_boundary (BF16 inputs; dynamic FP8 quant for gate/up/down inside run)",
+      "weight_scaling": "1/sqrt(fan_in) via io.py:_is_weight_matrix (gate/up: 1/sqrt(7168), down: 1/sqrt(2048))",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states ~ BF16 N(0,1); weights ~ BF16 N(0, 1/fan_in). Unused get_inputs has identical scaling.",
+      "source_basis": "io.py heuristic (_is_weight_matrix) + orphaned get_inputs comment"
+    },
+    {
+      "name": "013_fp8_mla_kv_compression_projection",
+      "hf_id": "deepseek-ai/DeepSeek-V3.1-Terminus",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        267
+      ],
+      "run_line_range": [
+        271,
+        380
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_a_proj_weight": {
+          "shape": [
+            "640",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_a_layernorm_weight": {
+          "shape": [
+            "kv_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_b_proj_weight": {
+          "shape": [
+            "kv_b_output_dim",
+            "kv_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "rms_norm_eps": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "kv_expanded": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "256"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_pe": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "1",
+            "qk_rope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-D:unquantized_custom_structural_or_redundant",
+      "generation_mode": "redundant_custom_unquantized_randn_plus_scalar",
+      "quant_coupling": "none_at_boundary (BF16 inputs + rms_norm_eps=1e-6; FP8 scaling/quant inside run; kv_a_proj_weight shape [640,7168] already declared in Definition)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) for kv_a/kv_b weights — loses default 1/sqrt(fan_in)! kv_a_layernorm_weight = ones)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, kv_a_proj_weight, kv_b_proj_weight ~ BF16 N(0,1); kv_a_layernorm_weight = ones; rms_norm_eps = 1e-6",
+      "source_basis": "inferred_llm_pipeline_artifact (identical boundary to 016 which uses random+scalar)"
+    },
+    {
+      "name": "014_fp8_yarn_rope_embedding",
+      "hf_id": "deepseek-ai/DeepSeek-V3.1-Terminus",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        274,
+        286
+      ],
+      "run_line_range": [
+        290,
+        392
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "seq_len"
+      ],
+      "inputs": {
+        "position_ids": {
+          "shape": [
+            "seq_len"
+          ],
+          "dtype": "int64"
+        },
+        "mscale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "mscale_all_dim": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "cos_emb": {
+          "shape": [
+            "seq_len",
+            "qk_rope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "sin_emb": {
+          "shape": [
+            "seq_len",
+            "qk_rope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-D:unquantized_custom_structural_or_redundant",
+      "generation_mode": "structural_deterministic_indices_plus_scalars",
+      "quant_coupling": "none_at_boundary (deterministic position_ids = arange(seq_len) + mscale=1.0, mscale_all_dim=1.0; FP8 quant-dequant of freqs happens inside run)",
+      "weight_scaling": "n/a (no weights)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "position_ids = arange(0, seq_len) int64 (100% deterministic across all 10 correctness rounds!); mscale=1.0, mscale_all_dim=1.0",
+      "source_basis": "algorithm_requirement (valid non-negative monotonic position_ids; note default int64 would give [-1024, 1024))"
+    },
+    {
+      "name": "015_fp8_mla_attention_output_projection",
+      "hf_id": "deepseek-ai/DeepSeek-V3",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        294
+      ],
+      "run_line_range": [
+        298,
+        349
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "input_dim"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight": {
+          "shape": [
+            "hidden_size",
+            "input_dim"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_x": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_input_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "scale_w": {
+          "shape": [
+            "num_input_blocks",
+            "num_hidden_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-A:prequantized_act_and_weight_with_scales",
+      "generation_mode": "float_then_quantize_in_get_inputs",
+      "quant_coupling": "tight (hidden_states FP8 [B,L,16384] + scale_x FP32 [B,L,128]; weight FP8 [7168,16384] + scale_w FP32 [128,56] transposed in run)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) before FP8 quantization)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states_bf16, weight_bf16 ~ BF16 N(0,1) -> FP32 BlockwiseScaler -> E4M3FN",
+      "source_basis": "algorithm_requirement (coupled FP8 codes and blockwise scales)"
+    },
+    {
+      "name": "016_fp8_multi_latent_attention_qkv_projection",
+      "hf_id": "deepseek-ai/DeepSeek-V3",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": false,
+      "get_inputs_line_range": null,
+      "run_line_range": [
+        308,
+        398
+      ],
+      "workload_input_types": [
+        "random",
+        "scalar"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_a_proj_weight": {
+          "shape": [
+            "q_lora_rank",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_a_layernorm_weight": {
+          "shape": [
+            "q_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_b_proj_weight": {
+          "shape": [
+            "q_b_out_dim",
+            "q_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_a_proj_weight": {
+          "shape": [
+            "kv_a_out_dim_padded",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_a_layernorm_weight": {
+          "shape": [
+            "kv_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "kv_b_proj_weight": {
+          "shape": [
+            "kv_b_out_dim",
+            "kv_lora_rank"
+          ],
+          "dtype": "bfloat16"
+        },
+        "rms_norm_eps": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "q_nope": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "qk_nope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_pe": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "qk_rope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_nope": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "qk_nope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_pe": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "1",
+            "qk_rope_head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "value_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "v_head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run",
+      "quant_coupling": "none_at_boundary (BF16 inputs + scalar rms_norm_eps=1e-6; FP8 quant inside run)",
+      "weight_scaling": "1/sqrt(fan_in) via io.py:_is_weight_matrix; q_a/kv_a_layernorm_weight = ones via _is_norm_weight",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states ~ BF16 N(0,1); 4 proj weights ~ BF16 N(0, 1/fan_in); 2 layernorm weights = ones; rms_norm_eps=1e-6",
+      "source_basis": "algorithm_requirement + io.py heuristics (_is_weight_matrix, _is_norm_weight)"
+    },
+    {
+      "name": "017_fp8_shared_expert_mlp",
+      "hf_id": "deepseek-ai/DeepSeek-V3",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        244,
+        283
+      ],
+      "run_line_range": [
+        346,
+        404
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_proj_weight_scales": {
+          "shape": [
+            "hidden_blocks",
+            "intermediate_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "up_proj_weight": {
+          "shape": [
+            "intermediate_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "up_proj_weight_scales": {
+          "shape": [
+            "hidden_blocks",
+            "intermediate_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "down_proj_weight": {
+          "shape": [
+            "hidden_size",
+            "intermediate_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "down_proj_weight_scales": {
+          "shape": [
+            "intermediate_blocks",
+            "hidden_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-C:unquantized_bf16_plus_precomputed_fp32_scales",
+      "generation_mode": "float_with_precomputed_weight_scales_in_get_inputs",
+      "quant_coupling": "partial_weight_scale_coupling (BF16 x & weights + precomputed FP32 weight scales only [K//128, N//128]; activation scales & FP8 casts computed in run)",
+      "weight_scaling": "1/sqrt(fan_in) explicitly in get_inputs (gate/up: 1/sqrt(7168), down: 1/sqrt(2048))",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "x ~ BF16 N(0,1); weights ~ BF16 N(0, 1/fan_in); weight scales via BlockwiseScaler(128x128)",
+      "source_basis": "algorithm_requirement + explicit comment ('scaled by 1/sqrt(fan_in) to keep output magnitudes reasonable')"
+    },
+    {
+      "name": "018_nvfp4_attention_output_projection_with_residual",
+      "hf_id": "mratsim/Nova-70B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        374
+      ],
+      "run_line_range": [
+        378,
+        447
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "attn_output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "proj_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "residual": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight_fp4": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "proj_dim_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "num_proj_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight_global_decode": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (weight_fp4 [1,8192,4096] + weight_scale FP8 [1,8192,512] + weight_global_decode FP32 scalar)",
+      "weight_scaling": "1/sqrt(proj_dim=8192) explicitly in get_inputs",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "attn_output, residual ~ BF16 N(0,1); weight_fp32 ~ FP32 N(0, 1/8192) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet) + fan-in scaling"
+    },
+    {
+      "name": "019_nvfp4_grouped_query_attention",
+      "hf_id": "mratsim/Nova-70B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        392
+      ],
+      "run_line_range": [
+        396,
+        491
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "cos": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "sin": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_weight_fp4": {
+          "shape": [
+            "q_out_features",
+            "hidden_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "q_scale": {
+          "shape": [
+            "q_out_features",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "q_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "k_weight_fp4": {
+          "shape": [
+            "kv_out_features",
+            "hidden_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "k_scale": {
+          "shape": [
+            "kv_out_features",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "k_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "v_weight_fp4": {
+          "shape": [
+            "kv_out_features",
+            "hidden_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "v_scale": {
+          "shape": [
+            "kv_out_features",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "v_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "o_weight_fp4": {
+          "shape": [
+            "hidden_size",
+            "q_out_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "o_scale": {
+          "shape": [
+            "hidden_size",
+            "q_out_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "o_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "attn_output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (4 NVFP4 weight triplets: Q, K, V, O with FP8 block scales and FP32 scalar global scales); note cos/sin are UNCOUPLED raw randn (not bounded to [-1,1]!)",
+      "weight_scaling": "1/sqrt(fan_in) for Q/K/V (1/sqrt(8192)) and O (1/sqrt(8192))",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states, cos, sin ~ BF16 N(0,1) (cos/sin NOT trig!); 4 weights ~ FP32 N(0, 1/8192) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets) + fan-in scaling"
+    },
+    {
+      "name": "020_nvfp4_linear_layer",
+      "hf_id": "mratsim/Nova-70B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        363
+      ],
+      "run_line_range": [
+        367,
+        424
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "in_features"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight_fp4": {
+          "shape": [
+            "out_features",
+            "in_features_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scales": {
+          "shape": [
+            "out_features",
+            "sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "out_features"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (weight_fp4 [8192,4096] + weight_scales FP8 [8192,512] + weight_global_decode_scale FP32 scalar)",
+      "weight_scaling": "none (unscaled FP32 N(0,1) before NVFP4 quantization)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "x ~ BF16 N(0,1); weight_fp32 ~ FP32 N(0,1) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet)"
+    },
+    {
+      "name": "021_fp8_mamba2_in_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        256
+      ],
+      "run_line_range": [
+        260,
+        325
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "M"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "M",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "weight": {
+          "shape": [
+            "projection_size",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "M",
+            "projection_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-D:unquantized_custom_structural_or_redundant",
+      "generation_mode": "redundant_custom_unquantized_randn",
+      "quant_coupling": "none_at_boundary (BF16 hidden_states & weight; all FP8 scaling/quant in run)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) — loses default _is_weight_matrix 1/sqrt(2688)!)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, weight ~ BF16 N(0,1)",
+      "source_basis": "inferred_llm_pipeline_artifact (docstring says 'proper FP8 scaling' yet returns raw randn BF16)"
+    },
+    {
+      "name": "022_fp8_mamba2_out_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        243,
+        289
+      ],
+      "run_line_range": [
+        293,
+        325
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "M"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "M",
+            "K"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "w": {
+          "shape": [
+            "N",
+            "K"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "scale_x": {
+          "shape": [
+            "M",
+            "K_blocks"
+          ],
+          "dtype": "float32"
+        },
+        "scale_w": {
+          "shape": [
+            "N_blocks",
+            "K_blocks"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "M",
+            "N"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-A:prequantized_act_and_weight_with_scales",
+      "generation_mode": "float_then_quantize_in_get_inputs",
+      "quant_coupling": "tight (x FP8 + scale_x FP32 BlockWise1x128; w FP8 + scale_w FP32 [21,21] BlockWise128x128 transposed to cuBLAS format)",
+      "weight_scaling": "none (unscaled BF16 N(0,1) before FP8 quantization)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "x_bf16, w_bf16 ~ BF16 N(0,1) -> FP32 BlockwiseScaler -> E4M3FN",
+      "source_basis": "algorithm_requirement (coupled FP8 codes and blockwise scales)"
+    },
+    {
+      "name": "023_fp8_mamba2_ssm_discretization",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-FP8",
+      "precision": "FP8",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        146,
+        168
+      ],
+      "run_line_range": [
+        172,
+        263
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 6,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads"
+          ],
+          "dtype": "bfloat16"
+        },
+        "B": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "n_groups",
+            "ssm_state_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "dt_proj_weight": {
+          "shape": [
+            "num_heads",
+            "num_heads"
+          ],
+          "dtype": "bfloat16"
+        },
+        "dt_bias": {
+          "shape": [
+            "num_heads"
+          ],
+          "dtype": "bfloat16"
+        },
+        "A_log": {
+          "shape": [
+            "num_heads"
+          ],
+          "dtype": "float32"
+        },
+        "time_step_limit_min": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "time_step_limit_max": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "dt": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "dA": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "head_dim",
+            "ssm_state_size"
+          ],
+          "dtype": "float32"
+        },
+        "dB": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "num_heads",
+            "head_dim",
+            "ssm_state_size"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-D:unquantized_custom_structural_or_redundant",
+      "generation_mode": "domain_parameter_init_plus_scalars",
+      "quant_coupling": "none_at_boundary (BF16/FP32 inputs; FP8 dt_proj GEMM quantized inside run); domain-constrained A_log=log(1..H), dt_bias=ones, time_step_limit=[0.0, inf]",
+      "weight_scaling": "none (dt_proj_weight ~ BF16 N(0,1); dt_bias = ones)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, B, dt_proj_weight ~ BF16 N(0,1); dt_bias = ones(128); A_log = log(arange(1, 129)) (deterministic positive so -exp(A_log) = -(1..128), HiPPO/S4D-style decay!); limits=[0.0, +inf]",
+      "source_basis": "algorithm_requirement (Mamba2 SSM A_log stability + float('inf') scalar limit not representable in strict JSON scalar)"
+    },
+    {
+      "name": "024_nvfp4_attention_output_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        365
+      ],
+      "run_line_range": [
+        369,
+        430
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "B",
+        "L"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "M",
+            "input_dim"
+          ],
+          "dtype": "float32"
+        },
+        "weight_fp4": {
+          "shape": [
+            "hidden_size_padded",
+            "2048"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scale_fp8": {
+          "shape": [
+            "hidden_size_padded",
+            "sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "M",
+            "hidden_size_padded"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (weight_fp4 [2816,2048] + weight_scale_fp8 [2816,256] + weight_global_decode_scale FP32 scalar)",
+      "weight_scaling": "fixed constant * 0.02 before NVFP4 quantization",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states ~ FP32 N(0,1); weight_fp32 ~ FP32 N(0, 0.02^2) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet, N padded 2688->2816) + transformer std=0.02 convention"
+    },
+    {
+      "name": "025_nvfp4_attention_qkv_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        380
+      ],
+      "run_line_range": [
+        384,
+        505
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "float32"
+        },
+        "q_weight_fp4": {
+          "shape": [
+            "q_size",
+            "hidden_packed"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "q_scale": {
+          "shape": [
+            "q_size",
+            "hidden_sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "q_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "k_weight_fp4": {
+          "shape": [
+            "kv_size",
+            "hidden_packed"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "k_scale": {
+          "shape": [
+            "kv_size",
+            "hidden_sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "k_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "v_weight_fp4": {
+          "shape": [
+            "kv_size",
+            "hidden_packed"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "v_scale": {
+          "shape": [
+            "kv_size",
+            "hidden_sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "v_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "query_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "q_size"
+          ],
+          "dtype": "float16"
+        },
+        "key_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "kv_size"
+          ],
+          "dtype": "float16"
+        },
+        "value_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "kv_size"
+          ],
+          "dtype": "float16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (3 NVFP4 weight triplets: Q [4096,1344], K [256,1344], V [256,1344] + FP8 scales + FP32 scalar global scales)",
+      "weight_scaling": "none (unscaled FP32 N(0,1) before NVFP4 quantization)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, q/k/v_weight_fp32 ~ FP32 N(0,1) -> NVFP4 weights",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets)"
+    },
+    {
+      "name": "026_nvfp4_mamba2_out_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        359
+      ],
+      "run_line_range": [
+        363,
+        411
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "M"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "1",
+            "M",
+            "half_intermediate"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "hidden_states_scale": {
+          "shape": [
+            "1",
+            "M",
+            "num_intermediate_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "global_decode_scale_input": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "weight": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "half_intermediate"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "num_intermediate_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "global_decode_scale_weight": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "1",
+            "M",
+            "hidden_size"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-A:prequantized_act_and_weight_with_scales",
+      "generation_mode": "float_then_quantize_in_get_inputs",
+      "quant_coupling": "tight (BOTH activation hidden_states & weight pre-quantized to NVFP4 with FP8 block scales + FP32 scalar global decode scales; ONLY NVFP4 task with pre-quantized activations!)",
+      "weight_scaling": "none (unscaled FP32 N(0,1) for both hidden_states and weight; note description claims 2688->2816 while code uses 1920!)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_fp32, weight_fp32 ~ FP32 N(0,1) -> NVFP4",
+      "source_basis": "algorithm_requirement (coupled NVFP4 activation and weight triplets)"
+    },
+    {
+      "name": "027_nvfp4_moe_router_projection",
+      "hf_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        381
+      ],
+      "run_line_range": [
+        385,
+        509
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "float32"
+        },
+        "weight_fp4": {
+          "shape": [
+            "n_routed_experts",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "weight_scale": {
+          "shape": [
+            "n_routed_experts",
+            "sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "weight_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "e_score_correction_bias": {
+          "shape": [
+            "n_routed_experts"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "topk_indices": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "int64"
+        },
+        "topk_weights": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (weight_fp4 [128,1344] + weight_scale FP8 [128,168] + weight_global_scale FP32 scalar)",
+      "weight_scaling": "none (unscaled FP32 N(0,1) weight; e_score_correction_bias = zeros(128))",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, weight_fp32 ~ FP32 N(0,1) -> NVFP4 weight; e_score_correction_bias = zeros(FP32)",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet)"
+    },
+    {
+      "name": "028_nvfp4_attention_qkv_projection_with_rope",
+      "hf_id": "nvidia/Qwen3-8B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        397
+      ],
+      "run_line_range": [
+        401,
+        514
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "cos": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "sin": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_proj_weight_fp4": {
+          "shape": [
+            "q_size",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "q_proj_scale": {
+          "shape": [
+            "q_size",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "q_proj_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "k_proj_weight_fp4": {
+          "shape": [
+            "kv_size",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "k_proj_scale": {
+          "shape": [
+            "kv_size",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "k_proj_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "v_proj_weight_fp4": {
+          "shape": [
+            "kv_size",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "v_proj_scale": {
+          "shape": [
+            "kv_size",
+            "hidden_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "v_proj_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "q_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "rms_norm_eps": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "query_states": {
+          "shape": [
+            "batch_size",
+            "num_attention_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "key_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "value_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (3 NVFP4 weight triplets: Q/K/V); note cos/sin are UNCOUPLED raw randn BF16 (not trig!), q/k_norm_weight=ones, rms_norm_eps=1e-6",
+      "weight_scaling": "fixed constant * 0.02 for Q/K/V weights",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states, cos, sin ~ BF16 N(0,1); q/k/v_weight_fp32 ~ FP32 N(0, 0.02^2) -> NVFP4; norm weights = ones; eps=1e-6",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets) + transformer std=0.02 convention"
+    },
+    {
+      "name": "029_nvfp4_fused_mlp_silu_gating",
+      "hf_id": "nvidia/Qwen3-8B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        371
+      ],
+      "run_line_range": [
+        375,
+        470
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "x": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_weight_fp4": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "gate_scale": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "gate_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "up_weight_fp4": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "up_scale": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "up_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "down_weight_fp4": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "intermediate_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "down_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "intermediate_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "down_global_decode_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (3 NVFP4 weight triplets: gate/up/down [1,N,K/2] + FP8 scales + FP32 scalar global scales)",
+      "weight_scaling": "fixed constant * 0.02 for gate/up/down weights",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "x ~ BF16 N(0,1); gate/up/down_weight_fp32 ~ FP32 N(0, 0.02^2) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets) + transformer std=0.02 convention"
+    },
+    {
+      "name": "030_nvfp4_fused_decoder_layer_pre_norm_attention",
+      "hf_id": "nvidia/Qwen3-14B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        335,
+        400
+      ],
+      "run_line_range": [
+        404,
+        524
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "cos": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "sin": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "attention_mask": {
+          "shape": [
+            "batch_size",
+            "1",
+            "seq_len",
+            "seq_len"
+          ],
+          "dtype": "bfloat16"
+        },
+        "input_layernorm_weight": {
+          "shape": [
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "q_weight_fp4": {
+          "shape": [
+            "q_out_features",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "q_scale": {
+          "shape": [
+            "q_out_features",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "q_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "k_weight_fp4": {
+          "shape": [
+            "kv_out_features",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "k_scale": {
+          "shape": [
+            "kv_out_features",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "k_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "v_weight_fp4": {
+          "shape": [
+            "kv_out_features",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "v_scale": {
+          "shape": [
+            "kv_out_features",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "v_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "o_weight_fp4": {
+          "shape": [
+            "hidden_size",
+            "q_out_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "o_scale": {
+          "shape": [
+            "hidden_size",
+            "q_out_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "o_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "q_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "k_norm_weight": {
+          "shape": [
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "rms_norm_eps": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "attn_output": {
+          "shape": [
+            "batch_size",
+            "seq_len",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (4 NVFP4 weight triplets: Q/K/V/O); note cos/sin are raw randn (not trig!) and attention_mask is ALL ZEROS (non-causal!)",
+      "weight_scaling": "1/sqrt(fan_in) explicitly in get_inputs (Q/K/V: 1/sqrt(5120), O: 1/sqrt(5120))",
+      "shape_dependent_scaling": true,
+      "distribution_rules": "hidden_states, cos, sin ~ BF16 N(0,1); attention_mask = zeros(BF16); 3 norm weights = ones; 4 weights ~ FP32 N(0, 1/5120) -> NVFP4; eps=1e-6",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets) + explicit comment ('Scale weights by 1/sqrt(fan_in)')"
+    },
+    {
+      "name": "031_nvfp4_grouped_query_attention_with_kv_repeat",
+      "hf_id": "nvidia/Qwen3-14B-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": null,
+      "has_get_inputs_def_in_reference": false,
+      "get_inputs_line_range": null,
+      "run_line_range": [
+        347,
+        466
+      ],
+      "workload_input_types": [
+        "random"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "batch_size",
+        "seq_len"
+      ],
+      "inputs": {
+        "query_states": {
+          "shape": [
+            "batch_size",
+            "num_attention_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "key_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "value_states": {
+          "shape": [
+            "batch_size",
+            "num_key_value_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "attention_mask": {
+          "shape": [
+            "batch_size",
+            "1",
+            "seq_len",
+            "seq_len"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "outputs": {
+        "attn_output": {
+          "shape": [
+            "batch_size",
+            "num_attention_heads",
+            "seq_len",
+            "head_dim"
+          ],
+          "dtype": "bfloat16"
+        },
+        "attn_weights": {
+          "shape": [
+            "batch_size",
+            "num_attention_heads",
+            "seq_len",
+            "seq_len"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-E:default_random_dynamic_quant_in_run",
+      "generation_mode": "default_random_float_then_quantize_in_run",
+      "quant_coupling": "none_at_boundary (BF16 Q/K/V + causal attention_mask via io.py:_is_causal_attention_mask; Q, K, Attn, V dynamically quantized to NVFP4 inside run)",
+      "weight_scaling": "n/a (no projection weights; attention_mask auto-generated as upper-tri finfo(bf16).min)",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "query/key/value_states ~ BF16 N(0,1); attention_mask = upper-tri(finfo(bf16).min) via io.py:_is_causal_attention_mask",
+      "source_basis": "algorithm_requirement + io.py heuristic (_is_causal_attention_mask)"
+    },
+    {
+      "name": "032_nvfp4_moe_expert_linear_with_gating",
+      "hf_id": "nvidia/Qwen3-Next-80B-A3B-Thinking-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        370
+      ],
+      "run_line_range": [
+        374,
+        457
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_weight_fp4": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "gate_scale": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "gate_global_decode": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "up_weight_fp4": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "up_scale": {
+          "shape": [
+            "1",
+            "intermediate_size",
+            "hidden_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "up_global_decode": {
+          "shape": null,
+          "dtype": "float32"
+        },
+        "down_weight_fp4": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "intermediate_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "down_scale": {
+          "shape": [
+            "1",
+            "hidden_size",
+            "intermediate_scale_blocks"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "down_global_decode": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "output": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (3 NVFP4 weight triplets: gate/up/down [1,N,K/2] + FP8 scales + FP32 scalar global scales)",
+      "weight_scaling": "fixed constant * 0.02 for gate/up/down weights",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states ~ BF16 N(0,1); gate/up/down_weight_fp32 ~ FP32 N(0, 0.02^2) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplets) + transformer std=0.02 convention"
+    },
+    {
+      "name": "033_nvfp4_moe_routing_with_topk_selection",
+      "hf_id": "nvidia/Qwen3-Next-80B-A3B-Thinking-NVFP4",
+      "precision": "NVFP4",
+      "custom_inputs_entrypoint": "get_inputs",
+      "has_get_inputs_def_in_reference": true,
+      "get_inputs_line_range": [
+        336,
+        374
+      ],
+      "run_line_range": [
+        378,
+        467
+      ],
+      "workload_input_types": [
+        "custom"
+      ],
+      "num_workloads": 16,
+      "workloads_vary_only_axes": true,
+      "tolerance": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "var_axes": [
+        "num_tokens"
+      ],
+      "inputs": {
+        "hidden_states": {
+          "shape": [
+            "num_tokens",
+            "hidden_size"
+          ],
+          "dtype": "bfloat16"
+        },
+        "gate_weight_fp4": {
+          "shape": [
+            "num_experts",
+            "hidden_size_half"
+          ],
+          "dtype": "float4_e2m1fn_x2"
+        },
+        "gate_scale": {
+          "shape": [
+            "num_experts",
+            "sf_k"
+          ],
+          "dtype": "float8_e4m3fn"
+        },
+        "gate_global_scale": {
+          "shape": null,
+          "dtype": "float32"
+        }
+      },
+      "outputs": {
+        "routing_weights": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "bfloat16"
+        },
+        "selected_experts": {
+          "shape": [
+            "num_tokens",
+            "num_experts_per_tok"
+          ],
+          "dtype": "int64"
+        },
+        "router_logits": {
+          "shape": [
+            "num_tokens",
+            "num_experts"
+          ],
+          "dtype": "float32"
+        }
+      },
+      "boundary_pattern": "Q-B:unquantized_act_plus_prequantized_nvfp4_weight",
+      "generation_mode": "float_then_quantize_weights_in_get_inputs",
+      "quant_coupling": "tight (gate_weight_fp4 [512,1024] + gate_scale FP8 [512,128] + gate_global_scale FP32 scalar)",
+      "weight_scaling": "fixed constant * 0.02 for gate weight",
+      "shape_dependent_scaling": false,
+      "distribution_rules": "hidden_states ~ BF16 N(0,1); gate_weight_fp32 ~ FP32 N(0, 0.02^2) -> NVFP4",
+      "source_basis": "algorithm_requirement (NVFP4 coupled triplet) + transformer std=0.02 convention"
+    }
+  ]
+}

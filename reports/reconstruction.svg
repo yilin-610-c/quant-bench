@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 355" width="900" height="355" role="img" aria-labelledby="title desc">
+<title id="title">写入 9 和 10 的两种结果，还原误差如何</title><desc id="desc">原值为负 0.38452。参考恢复值为负 1.04199，官方恢复值为 0.28125，二者离原值的距离只差 0.00830。</desc>
+<rect width="900" height="355" rx="18" fill="#f7f8f4"/>
+<g font-family="Segoe UI,Microsoft YaHei,Noto Sans CJK SC,sans-serif" fill="#142f39">
+<text x="42" y="40" font-size="14" font-weight="600" fill="#46636b" letter-spacing="1.4">QSERVE　 /　 K 头 6　 ·　 通道 84　 ·　 历史长度 128</text>
+<text x="42" y="82" font-size="26" font-weight="bold">码值差了一档，恢复误差只差 0.00830</text>
+<g stroke="#bdc9c7" stroke-width="1.5"><path d="M48 212H852"/></g>
+<g stroke-width="4" fill="none"><path stroke="#11675c" d="M138 212H448"/><path stroke="#be521e" d="M448 212H762"/></g>
+<g font-size="16" text-anchor="middle">
+<text x="138" y="140" fill="#11675c">Oracle · 码 9</text><text x="448" y="140">量化前输入</text><text x="762" y="140" fill="#ab471d">官方实现 · 码 10</text>
+<g font-weight="bold" font-size="22"><text x="138" y="173">−1.04199</text><text x="448" y="173">−0.38452</text><text x="762" y="173">0.28125</text></g>
+<circle cx="138" cy="212" r="8" fill="#11675c"/><path d="M448 201l11 11-11 11-11-11Z"/><rect x="754" y="204" width="16" height="16" fill="#be521e"/>
+<text x="293" y="246" fill="#11675c">误差 0.65747</text><text x="605" y="246" fill="#ab471d">误差 0.66577</text>
+<path d="M138 270v10h624v-10" stroke="#839897" stroke-width="1.5" fill="none"/>
+<text x="450" y="313" font-size="18">两个恢复值之间的距离为 1.32324</text>
+</g></g></svg>
