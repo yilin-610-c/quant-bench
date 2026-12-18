@@ -23,7 +23,7 @@ Each range spans selected DeepSeek Flash implementations. A ratio of one matches
 
 | Source | Included records | Scope |
 |---|---|---|
-| Agent audit | [Attempts](attempts.csv) · [Selections](selection.csv) | 18 sessions, 54 attempts, 42 comparable outputs, 17 selections. Seven earlier records are excluded from these counts. Each T2 row or code in the linked tables is from the main development audit. |
+| Agent audit | [48 source files](../../experiments/agents/submissions/README.md) · [Attempts](attempts.csv) · [Selections](selection.csv) | 18 sessions, 54 attempts, 42 comparable outputs, 17 selections. Seven earlier records are excluded from these counts. Each T2 row or code in the linked tables is from the main development audit. |
 | Input generation | [Scenarios](scenarios.csv) · [Reference counts](reference-counts.json) · [SmolLM2](smol-inputs.csv) · [Paired validation](pairs.csv) | 38 configurations per split, including 15 correctness-only cases. Ten of 12 reuse pairs exactly matched upstream. All 12 met the rounding criteria. |
 | T1/T2 H100 | [Case medians](gpu-cases.csv) · [T1 labels](T1-aggregation.csv) | A = R2-S4, B = R3-S1, C = R1-S3. R denotes an independent start and S the attempt. `ideal_us` is an exploratory hardware estimate. |
 | T3 retiming | [Rounds](kv4-rounds.csv) · [Cases](kv4-cases.csv) | Fixed candidates against the updated adapter. Per-case summaries are descriptive. Aggregate paired ratios within each round before taking the median across rounds. |

@@ -7,7 +7,7 @@ The links below separate the evidence behind the milestone from alternative desi
 | Which operations and representations does a task require? | [Task packages](../benchmark/README.md) · [Construction guide](../benchmark/adding-a-task.md) | [Upstream checks](../docs/validation/qserve_real_checkpoint_validation.md) |
 | Which inputs should we use and when can we reuse them? | [Workloads](workload/README.md) | [38 scenarios](../reports/milestone/scenarios.csv) · [12 paired comparisons](../reports/milestone/pairs.csv) |
 | Which differences are legitimate? | [Correctness](correctness/README.md) | [T1 controlled study](../reports/quantbench/checkers.md) · [T2/T3 replay](../reports/kv4-joint.md) |
-| What did the agent see and how was its final candidate selected? | [Agent workflow](agents/README.md) | [Attempts](../reports/milestone/attempts.csv) · [Choices](../reports/milestone/selection.csv) |
+| What did the agent see and how was its final candidate selected? | [Agent workflow](agents/README.md) | [48 submissions](agents/submissions/README.md) · [Attempts](../reports/milestone/attempts.csv) · [Choices](../reports/milestone/selection.csv) |
 | Which performance comparisons survive a change in workload or baseline? | [Performance](performance/README.md) | [Held-out comparisons](../reports/milestone/README.md) |
 | Which approaches were tried outside the report? | [Exploratory work](exploratory/README.md) | [Development log](../docs/LOG.md) · [Design decisions](../docs/DECISIONS.md) |
 

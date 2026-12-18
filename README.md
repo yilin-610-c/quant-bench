@@ -2,7 +2,7 @@
 
 **Can a coding agent implement a quantization algorithm correctly and efficiently on a GPU?** This research prototype turns computations from papers and software into executable tasks. We study how task boundaries, test inputs and numerical checks affect the evaluation.
 
-[Directory guide · 目录导航](ARCHITECTURE.md) · [Milestone results](reports/milestone/README.md) · [Experiments](experiments/README.md) · [Agent workflow](experiments/agents/README.md) · [Earlier explorations](experiments/exploratory/README.md)
+[Directory guide · 目录导航](ARCHITECTURE.md) · [Milestone results](reports/milestone/README.md) · [Experiments](experiments/README.md) · [Agent workflow](experiments/agents/README.md) · [48 agent submissions](experiments/agents/submissions/README.md) · [Earlier explorations](experiments/exploratory/README.md)
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,6 @@ python -m pytest -q tests/test_quantbench.py tests/test_kv4.py tests/test_qserve
 
 [Public CPU examples](examples/quantbench/README.md) · [Run a candidate](benchmark/README.md) · [Add a task](benchmark/adding-a-task.md) · [CPU environment](.github/workflows/cpu.yml)
 
-For new experiments, use the [agent runner](src/qkbench/agent/qserve/README.md) and [workload protocol](docs/corpus-2.md). Raw submissions, model data and hidden inputs stay outside Git.
+For new experiments, use the [agent runner](src/qkbench/agent/qserve/README.md) and [workload protocol](docs/corpus-2.md). Raw conversations, model data and hidden inputs stay outside Git.
 
 **Optional milestone audit.** `python experiments/reproduce.py` checks the saved tables using Python 3.11. New tasks and experiments do not depend on this report snapshot.

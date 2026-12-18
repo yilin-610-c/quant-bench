@@ -10,6 +10,7 @@
 | Agent 能看到什么？ | [读规格](src/qkbench/bench/catalog.py) → [导出题包](src/qkbench/bench/builder.py) → [组织公开材料](src/qkbench/agent/qserve/study.py) | `public_bundle` 添加任务提示和场景说明。公开参考实现用来说明题意与运行样例 |
 | 评测输入如何产生？ | [采集](src/qkbench/bench/collect.py) → [构建工作负载](src/qkbench/bench/workloads.py) → [冻结与选取](src/qkbench/bench/suite.py) | 同一组模型数据可以为不同任务准备输入。各题独立评测，候选的输出不会成为另一题的测试数据 |
 | 谁生成代码、谁选版？ | [会话与反馈](src/qkbench/agent/qserve/experiment.py) · [选版规则](src/qkbench/agent/qserve/study.py) · [模型调用](src/qkbench/agent/model.py) | 先检查两组基线，只用开发集反馈选版，锁定后再测留出集 |
+| Agent 实际写了什么？ | [48 份提交与复核结果](experiments/agents/submissions/README.md) · [可筛选索引](experiments/agents/submissions/index.csv) | 按任务和模型查找原轮次，点击查看实现，区分原选版资格、最终选择和数值复核结果 |
 | 谁判断正确、谁计时？ | [评测器](src/qkbench/bench/evaluate.py) · [候选子进程](src/qkbench/bench/worker.py) · [计时器](src/qkbench/harness/timing.py) | 评测器准备输入与独立的预期结果，子进程执行候选。KV4 逐次重置缓存。只有完整通过的提交能参与速度排名 |
 | 如何追溯数字？ | [研究专题](experiments/README.md) → [复算程序](experiments/reproduce.py) → [精简表格](reports/milestone/) | 可核对会话选版、场景数和计时表。原始模型、私测输入、大型日志另存 |
 

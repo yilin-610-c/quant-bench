@@ -1,5 +1,7 @@
 # Correctness studies
 
+[Agent submissions and review decisions](../agents/submissions/README.md) · [T2 rounding](../agents/submissions/swiglu/README.md) · [T3 incorrect and corrected attention](../agents/submissions/kv4/README.md)
+
 | Task | Current acceptance rule | Evidence to review |
 |---|---|---|
 | [T1 policy](../../benchmark/qserve_gemm/policy.json) | FP16 comparison with an absolute term, relative tolerance, match ratio and error cap | [Five checks](../../reports/quantbench/checkers.md) · [Controlled variants](../../validation/qserve/compare_policies.py) |

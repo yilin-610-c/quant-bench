@@ -33,7 +33,7 @@ remote/
 
 - 每次成功打包的提交在 `sN/solution.json` 中保存文件名和源码，查看 `sources` 即可。`records.jsonl` 保存每个场景的输出检查与计时，`summary.json` 给出汇总，`selection.json` 位于会话根目录。无法生成或打包的尝试可能没有源码包。
 - `load_anchors` 在启动前核对开发集和留出集的代码、题目、判据、计时、语料及场景协议。两组使用不同输入。`summarize` 按[场景规格](../../bench/suite.py)逐项检查，并核对记录中的输出证据。新增任务时不需要编辑中期报告的复算脚本。
-- 历史主实验的 DeepSeek 归档使用 `corpus-2/<task>-runN/sN/`，GPT 补测使用 `checker-audit/gpt/<task>-<model>/sN/`。Git 中只保留[汇总表与复核说明](../../../../reports/milestone/README.md)。`python experiments/agents/replay.py` 可重算历史选版，不能据此重跑 GPU 实现。
+- 历史主实验的 DeepSeek 归档使用 `corpus-2/<task>-runN/sN/`，GPT 补测使用 `checker-audit/gpt/<task>-<model>/sN/`。Git 中可查看[48 份已打包的源码](../../../../experiments/agents/submissions/README.md)和[汇总表与复核说明](../../../../reports/milestone/README.md)。对话、输入及完整日志留在外部归档。`python experiments/agents/replay.py` 可重算历史选版，不能据此重跑 GPU 实现。
 
 ## 生成 KV4 对照记录
 
