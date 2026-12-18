@@ -6,14 +6,16 @@ import gzip
 import json
 import math
 import re
+from functools import lru_cache
 from statistics import geometric_mean
 
 from qkbench.bench.builder import build
 from qkbench.bench.catalog import CATALOG, GEMM, KV4, SWIGLU, ROOT, digest, read_task
+from qkbench.bench.checker import Policy
 from qkbench.bench.evaluate import OFFICIAL
 from qkbench.bench import kv4_joint
 from qkbench.bench.solution import Solution
-from qkbench.bench.suite import HISTORIES, LAYERS, MS, PROJECTIONS, VERSION, validate_roles
+from qkbench.bench.suite import VERSION, timed_scenarios, validate_roles, validate_scenarios
 from qkbench.bench.kv4_baseline import DEFAULT_ADAPTER, DIGESTS
 
 TASKS = {"gemm": GEMM, "swiglu": SWIGLU, "kv4": KV4}
@@ -31,23 +33,10 @@ def public_bundle(task, out):
     desc = (
         (out / "problem.md").read_text().replace("提交须独立实现计算", "允许直接调用环境中已安装的公开算子")
     )
-    if task == "kv4":
-        scenarios = [dict(histories=h, M=len(h), P=1 + (max(h) + 1) // 64) for h in HISTORIES]
-    else:
-        scenarios = (
-            [
-                dict(
-                    projection=p,
-                    M=m,
-                    K=14336 if p == "down_proj" else 4096,
-                    N=6144 if p == "qkv_proj" else 4096,
-                )
-                for p in PROJECTIONS
-                for m in MS
-            ]
-            if task == "gemm"
-            else [dict(I=i, M=m) for i in LAYERS for m in MS]
-        )
+    # Layer assignments stay on the evaluator side of the public contract.
+    scenarios = [{k: v for k, v in spec.items() if k != "layer"}
+                 for spec in timed_scenarios(TASKS[task])]
+    if task != "kv4":
         pre, rest = desc.split("## Workloads", 1)
         desc = pre + "## Evaluation" + rest.split("## Evaluation", 1)[1]
     desc += (
@@ -236,9 +225,52 @@ def legacy_kv4(row):
     return row["task"] == KV4 and row.get("policy", {}).get("method") == "kv4-diagnostic-v1"
 
 
+@lru_cache
+def _contract(task):
+    directory = CATALOG / ("qserve_" + task)
+    definition, _ = read_task(directory)
+    policy = Policy.model_validate_json((directory / "policy.json").read_text())
+    return digest(definition.model_dump(mode="json")), policy.model_dump(exclude_none=True)
+
+
+def _verified_outputs(row, policy):
+    # Two initial replays and two on changed input. Timed cases also check
+    # the outputs captured after cold and warm measurement.
+    checks = row.get("checks")
+    role = row.get("role")
+    count = {"correctness": 4, "performance": 6}.get(role)
+    if not isinstance(checks, list) or len(checks) != count:
+        return False
+    axes = row.get("workload", {}).get("axes", {})
+    if any(type(axes.get(k)) is not int or axes[k] <= 0 for k in ("M", "N" if row["task"] == GEMM else "I")):
+        return False
+    sizes = ({"Y": axes["M"] * axes["N"]} if row["task"] == GEMM
+             else {"codes": axes["M"] * axes["I"], "scales": axes["M"]})
+    for outputs in checks:
+        if not isinstance(outputs, dict) or outputs.keys() != sizes.keys():
+            return False
+        for name, size in sizes.items():
+            score = outputs[name]
+            if (not isinstance(score, dict) or score.get("passed") is not True
+                    or score.get("elements") != size):
+                return False
+            if name == "Y":
+                ratio, error = score.get("matched_ratio"), score.get("max_abs")
+                if (type(ratio) not in (float, int) or not policy["matched_ratio"] <= ratio <= 1
+                        or type(error) not in (float, int) or not 0 <= error <= policy["max_error_cap"]):
+                    return False
+            elif score.get("outside") != 0:
+                return False
+    return True
+
+
 def eligible(r):
     if r["task"] != KV4:
-        return r["status"] == "passed"
+        name = {GEMM: "gemm", SWIGLU: "swiglu"}.get(r["task"])
+        if name is None or r.get("status") != "passed":
+            return False
+        _, policy = _contract(name)
+        return r.get("policy") == policy and _verified_outputs(r, policy)
     if legacy_kv4(r):
         # Reproduce archived timing decisions only. New experiments reject these anchors.
         return (
@@ -286,19 +318,27 @@ def _summarize(task, rows, anchors, split, *, archived):
         for a in anchors
     ):
         raise ValueError(f"KV4 requires {version} anchors for both splits")
-    if target == KV4 and not archived and anchors[0]["policy"].get("method") != kv4_joint.METHOD:
-        raise ValueError("KV4 requires the current joint policy")
+    definition, policy = _contract(task)
+    if archived and legacy_kv4(anchors[0]):
+        policy = dict(id="kv4-diagnostic", version=1, method="kv4-diagnostic-v1", atol=0, rtol=0, matched_ratio=1)
+    if anchors[0].get("definition_digest") != definition or anchors[0].get("policy") != policy:
+        raise ValueError("unrecognized task definition or checker policy")
     if (len({a["case_digest"] for a in anchors}) != len(rows)
             or len({r["solution_digest"] for r in rows}) != 1):
         raise ValueError("duplicate cases or mixed submissions")
     suite = anchors[0].get("suite")
-    if not isinstance(suite, dict) or suite.get("version") != VERSION or suite.get("split") != split:
+    if (not isinstance(suite, dict) or suite.get("version") != VERSION or suite.get("split") != split
+            or not suite.get("corpus") or not suite.get("protocol")):
         raise ValueError("invalid suite metadata")
     for r, a in zip(rows, anchors, strict=True):
         _validate_case(r, target, split, anchors[0])
         _validate_case(a, target, split, anchors[0])
         if a["solution_digest"] != expected or not eligible(a) or r["case_digest"] != a["case_digest"]:
             raise ValueError("incompatible baseline or scenario")
+        if target != KV4 and r["status"] == "passed" and not eligible(r):
+            raise ValueError("missing or contradictory output checks")
+    # Both sides already have the same validated workload digests in the same order.
+    validate_scenarios(target, anchors)
     perf, official = [], []
     ok = all(eligible(r) for r in rows)
     for r, a in zip(rows, anchors):
@@ -324,6 +364,22 @@ def _summarize(task, rows, anchors, split, *, archived):
         solution=rows[0]["solution_digest"],
         **({"baseline_adapter": version} if target == KV4 and not archived else {}),
     )
+
+
+def load_anchors(root, task):
+    """Validate both splits before requesting code or scheduling a measurement."""
+    dev, holdout = [read(root / "anchors" / f"{task}-official-{s}.jsonl") for s in ("dev", "holdout")]
+    for split, records in (("dev", dev), ("holdout", holdout)):
+        if not summarize(task, records, records, split)["eligible"]:
+            raise ValueError("unverified baseline")
+    a, b = dev[0], holdout[0]
+    for key in ("commit", "definition_digest", "policy", "timer_version", "solution_digest"):
+        if not a.get(key) or a[key] != b.get(key):
+            raise ValueError(f"dev/holdout baseline mismatch in {key}")
+    for key in ("version", "corpus", "protocol"):
+        if not a["suite"].get(key) or a["suite"][key] != b["suite"].get(key):
+            raise ValueError(f"dev/holdout suite mismatch in {key}")
+    return dev, holdout
 
 
 def choose(results):

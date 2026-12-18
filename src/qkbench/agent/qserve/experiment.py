@@ -17,7 +17,7 @@ from qkbench.bench.catalog import ROOT, KV4, digest
 from qkbench.bench.kv4_joint import METHOD
 from qkbench.bench.solution import Solution
 
-from .study import TASKS, choose, eligible, median, package, public_bundle, read, summarize
+from .study import TASKS, choose, eligible, load_anchors, median, package, public_bundle, read, summarize
 from qkbench.bench.kv4_baseline import DEFAULT_ADAPTER
 
 SECONDS, GPU_SECONDS, LIMIT, ATTEMPTS = 1800, 1200, 0.50, 4
@@ -238,15 +238,7 @@ def run(opts):
     task = opts.task
     name = task + ("-run%d" % opts.index if opts.allow_api else "-replay")
     session = opts.archive / name
-    dev, private = [opts.archive / "anchors" / f"{task}-official-{p}.jsonl" for p in ("dev", "holdout")]
-    anchors = read(dev)
-    if not private.exists():
-        raise ValueError("missing precomputed private baseline")
-    for part, baseline in (("dev", anchors), ("holdout", read(private))):
-        if task == "kv4" and any(a["policy"]["method"] != METHOD for a in baseline):
-            raise ValueError("KV4 requires new joint-policy anchors")
-        if not summarize(task, baseline, baseline, part)["eligible"]:
-            raise ValueError("unverified baseline")
+    anchors, private = load_anchors(opts.archive, task)
     session.mkdir(mode=0o700)
     messages = public_bundle(task, session / "bundle")
     (session / "start").write_text(str(time.time()))
@@ -335,7 +327,7 @@ def run(opts):
                 ),
             )
             return
-        result = summarize(task, rows, read(private), "holdout")
+        result = summarize(task, rows, private, "holdout")
         if not opts.allow_api:
             result["formal"] = False
         put(session / "private/summary.json", result)

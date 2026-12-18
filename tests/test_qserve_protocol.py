@@ -4,27 +4,50 @@ from copy import deepcopy
 
 import pytest
 
-from qkbench.agent.qserve.study import BASES, TASKS, summarize
+from qkbench.agent.qserve.study import BASES, TASKS, eligible, load_anchors, summarize
+from qkbench.bench.catalog import CATALOG, read_task
+from qkbench.bench.checker import Policy
+from qkbench.bench.suite import stress_specs, timed_scenarios
 from qkbench.bench.catalog import KV4, digest
 from qkbench.bench.collect import snapshot
 from qkbench.bench.kv4_baseline import DIGESTS, HERE, adapt
 from qkbench.bench.solution import official_solution
 
 
+def _anchors(name, split="holdout"):
+    task = TASKS[name]
+    directory = CATALOG / ("qserve_" + name)
+    base = dict(task=task, split=split, version=1, solution_digest=BASES[task],
+                status="passed", suite=dict(version="corpus-2", split=split, corpus="data", protocol="plan"),
+                policy=Policy.model_validate_json((directory / "policy.json").read_text()).model_dump(exclude_none=True),
+                commit="clean", definition_digest=digest(read_task(directory)[0].model_dump(mode="json")),
+                timer_version="default-stream-v1", environment={}, dirty=False)
+    workloads = list(stress_specs(task))
+    for spec in timed_scenarios(task):
+        axes = {k: v for k, v in spec.items() if k in ("M", "K", "N", "I")}
+        proj = spec.get("projection")
+        role = proj + "_input" if proj in ("o_proj", "qkv_proj") else "ffn_output_projection_input"
+        data = dict(source=dict(layer=spec.get("layer", 0), width=spec.get("I", spec.get("K")),
+                                role=role, split=split), positions=list(range(spec["M"])))
+        workloads.append(dict(data, purpose="performance", axes=axes, projection=proj, input_change=data))
+    anchors = []
+    for i, w in enumerate(workloads):
+        axes, m = w["axes"], w["axes"]["M"]
+        if name == "gemm":
+            outputs = dict(Y=dict(elements=m*axes["N"], passed=True, matched_ratio=1., max_abs=0.))
+        else:
+            outputs = dict(codes=dict(elements=m*axes["I"], passed=True, outside=0),
+                           scales=dict(elements=m, passed=True, outside=0))
+        timed = w["purpose"] == "performance"
+        anchors.append(dict(base, effective_seed=i, workload=deepcopy(w), case_digest=digest([w, i]),
+                            role=w["purpose"], checks=[deepcopy(outputs) for _ in range(6 if timed else 4)],
+                            performance={"latency": {"cold_l2": {"median_us": 4}}} if timed else None))
+    return anchors
+
+
 @pytest.mark.parametrize("name,extra", [("gemm", 7), ("swiglu", 3)])
 def test_check_every_case_before_ranking(name, extra):
-    task = TASKS[name]
-    base = dict(task=task, split="holdout", version=1, solution_digest=BASES[task],
-                status="passed", suite={"version": "corpus-2", "split": "holdout"}, policy={"method": "test"},
-                commit="clean", definition_digest="def", timer_version="default-stream-v1",
-                environment={}, dirty=False)
-    perf = {"latency": {"cold_l2": {"median_us": 4}}}
-    anchors = []
-    for i in range(extra + 9):
-        role = "correctness" if i < extra else "performance"
-        workload = dict(purpose=role)
-        anchors.append(dict(base, effective_seed=i, workload=workload, case_digest=digest([workload, i]),
-                            role=role, performance=None if i < extra else perf))
+    anchors = _anchors(name)
     rows = [dict(r, solution_digest="candidate") for r in anchors]
     assert summarize(name, rows, anchors, "holdout")["formal"]
     with pytest.raises(ValueError):
@@ -80,3 +103,71 @@ def test_logical_input_name_is_independent_of_checkpoint_folder(tmp_path):
     cfg["hidden_size"] = 128
     with pytest.raises(ValueError):
         checkpoint("incorrect", saved["model_id"])
+
+@pytest.mark.parametrize("name", ["gemm", "swiglu"])
+def test_passed_label_cannot_override_evidence_or_policy(name):
+    anchors = _anchors(name)
+    for key in anchors[0]["checks"][0]:
+        for kind in ("empty", "short", "missing", "failed", "metric"):
+            rows = deepcopy(anchors)
+            r = rows[0]
+            check = r["checks"][0]
+            if kind == "empty":
+                r["checks"] = []
+            elif kind == "short":
+                r["checks"].pop()
+            elif kind == "missing":
+                del check[key]
+            elif kind == "failed":
+                check[key]["passed"] = False
+            else:
+                check[key]["max_abs" if name == "gemm" else "outside"] = 1
+            assert not eligible(r)
+            with pytest.raises(ValueError):
+                summarize(name, rows, anchors, "holdout")
+    for a in anchors:
+        a["policy"] = {"method": "unregistered"}
+    with pytest.raises(ValueError, match="policy"):
+        summarize(name, anchors, anchors, "holdout")
+
+
+@pytest.mark.parametrize("name", ["gemm", "swiglu"])
+def test_substituted_case_has_correct_count_and_unique_digest(name):
+    rows = _anchors(name)
+    r = rows[-1]
+    r["workload"] = deepcopy(rows[-2]["workload"])
+    r["case_digest"] = digest([r["workload"], r["effective_seed"]])
+    r["checks"] = rows[-2]["checks"]
+    assert len({x["case_digest"] for x in rows}) == len(rows)
+    with pytest.raises(ValueError, match="unexpected"):
+        summarize(name, rows, rows, "holdout")
+
+
+def test_wrong_swiglu_layer():
+    rows = _anchors("swiglu")
+    r = rows[-1]
+    r["workload"]["source"]["layer"] = 0
+    r["case_digest"] = digest([r["workload"], r["effective_seed"]])
+    with pytest.raises(ValueError, match="source"):
+        summarize("swiglu", rows, rows, "holdout")
+
+
+def test_preflight_across_splits(tmp_path):
+    folder = tmp_path / "anchors"
+    folder.mkdir()
+
+    def write(split, rows):
+        path = folder / f"gemm-official-{split}.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    write("dev", _anchors("gemm", "dev"))
+    write("holdout", _anchors("gemm"))
+    assert len(load_anchors(tmp_path, "gemm")) == 2
+    for key in ("commit", "definition_digest", "policy", "timer_version", "corpus", "protocol"):
+        rows = _anchors("gemm")
+        for r in rows:
+            dest = r["suite"] if key in ("corpus", "protocol") else r
+            dest[key] = "different"
+        write("holdout", rows)
+        with pytest.raises(ValueError):
+            load_anchors(tmp_path, "gemm")

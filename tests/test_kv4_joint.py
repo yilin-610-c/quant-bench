@@ -10,6 +10,7 @@ import torch
 from qkbench.bench import kv4_joint as joint
 from qkbench.bench.catalog import CATALOG, KV4, digest, read_task
 from qkbench.bench.checker import Policy, check
+from qkbench.bench.suite import PAGE_BOUNDARY, HISTORIES, stress_specs
 from qkbench.bench.kv4 import fixture
 from validation.qserve.experiment import feedback, safe_error
 from validation.qserve.study import eligible, public_bundle, summarize
@@ -88,7 +89,13 @@ def test_short_public_diagnostics_never_expose_the_trace():
 
 def _record(i):
     role = "performance" if i >= 5 else "correctness"
-    workload = dict(axes={"M": 1, "P": 1}, histories=[0], purpose=role)
+    if i < 4:
+        workload = dict(stress_specs(KV4)[i], seed=i)
+    else:
+        h = (PAGE_BOUNDARY, *HISTORIES)[i-4]
+        data = dict(histories=list(h), axes={"M": len(h), "P": 1+(max(h)+1)//64},
+                    projection_sources=[dict(split="holdout") for _ in h])
+        workload = dict(data, purpose=role, alternate=deepcopy(data))
     return dict(
         task=KV4,
         split="holdout",
@@ -97,8 +104,8 @@ def _record(i):
         version=1,
         effective_seed=i,
         case_digest=digest([workload, i]),
-        suite={"version": "corpus-2", "split": "holdout"},
-        definition_digest="same",
+        suite={"version": "corpus-2", "split": "holdout", "corpus": "data", "protocol": "plan"},
+        definition_digest=digest(read_task(TASK)[0].model_dump(mode="json")),
         role=role,
         dirty=False,
         commit="rev",
@@ -180,3 +187,18 @@ def test_kv4_anchor_versions_cannot_be_mixed():
     updated[2]["baseline_adapter"] = "original"
     with pytest.raises(ValueError, match="gpu-v1"):
         summarize("kv4", rows, updated, "holdout")
+
+@pytest.mark.parametrize("field", ["histories", "M", "P"])
+def test_jointly_replaced_kv4_workload(field):
+    from qkbench.agent.qserve.study import BASES
+
+    rows = [dict(_record(i), solution_digest=BASES[KV4]) for i in range(10)]
+    r = rows[6]
+    w = r["workload"]
+    if field == "histories":
+        w[field][0] += 1
+    else:
+        w["axes"][field] += 1
+    r["case_digest"] = digest([w, r["effective_seed"]])
+    with pytest.raises(ValueError, match="unexpected"):
+        summarize("kv4", rows, rows, "holdout")
