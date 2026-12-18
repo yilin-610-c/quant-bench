@@ -42,3 +42,39 @@ def test_selection_from_public_records():
 def test_selection_ignores_ineligible(times, expected):
     options = [dict(eligible=True, cold_us=value) for value in times]
     assert choose(options + [dict(eligible=False, cold_us=0.01)]) == expected
+
+
+def test_incomplete_swiglu_and_mismatched_selection(monkeypatch):
+    from experiments.agents import replay as agent
+    from experiments import reproduce
+
+    attempts = agent.read("attempts.csv")
+    locks = agent.read("selection.csv")
+    by_name = {"attempts.csv": attempts, "selection.csv": locks}
+    monkeypatch.setattr(agent, "read", by_name.__getitem__)
+    row = next(r for r in attempts if r["task"] == "swiglu" and r["category"] == "evaluated"
+               and r["group"] == "DeepSeek")
+    row["scenario_records"] = "9"
+    with pytest.raises(ValueError, match="scenario records"):
+        agent.replay()
+    row["scenario_records"] = "12"
+    # Manipulate development latency and the saved choice together.
+    alternative = next(r for r in attempts if r["session"] == "gemm-run1" and
+                       r["original_eligible"] == "True" and r["stage"] != "s3")
+    alternative["us"] = "0.01"
+    next(r for r in locks if r["session"] == "gemm-run1")["original_eligible"] = alternative["stage"]
+    agent.replay()
+    read = reproduce.read
+    monkeypatch.setattr(reproduce, "read", lambda name: locks if name == "selection.csv" else read(name))
+    with pytest.raises(ValueError, match="timing rows disagree"):
+        reproduce.performance()
+
+
+@pytest.mark.parametrize("table,field", [("kv4-cases.csv", "median_us"), ("kv4-rounds.csv", "geo_us")])
+def test_kv4_aggregates_match_measurements(table, field):
+    from experiments import reproduce
+
+    tables = {name: reproduce.read(name) for name in ("kv4-cases.csv", "kv4-rounds.csv")}
+    tables[table][0][field] = "1.2"
+    with pytest.raises(ValueError, match="T3"):
+        reproduce.check_kv4_measurements(tables["kv4-cases.csv"], tables["kv4-rounds.csv"])

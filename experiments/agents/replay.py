@@ -2,6 +2,7 @@
 import argparse
 import csv
 import math
+import json
 from collections import defaultdict
 from pathlib import Path
 
@@ -34,8 +35,13 @@ def choose(trials):
 
 def replay(verbose=False):
     sessions = defaultdict(list)
+    counts = json.loads((DATA / "reference-counts.json").read_text())
     for row in read("attempts.csv"):
         if row["group"] != "earlier":
+            has_records = row["category"] in {"evaluated", "execution", "build"}
+            expected = counts[row["task"] + "-dev"] if has_records else 0
+            check(int(row["scenario_records"]) == expected,
+                  f"Incomplete scenario records in {row['session']}/{row['stage']}")
             sessions[row["session"]].append(row)
     locks = read("selection.csv")
     check(len(locks) == len(sessions) == 18 and {r["session"] for r in locks} == set(sessions),
