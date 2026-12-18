@@ -1,6 +1,8 @@
 # How an agent submission reaches the benchmark
 
-Run `python experiments/agents/replay.py` from the repository root. The script uses the development table to recover each historical selection. It compares the result with the saved choice. No API, credentials, GPU or model weights are required.
+For a new run, start in [the QServe operator guide](../../src/qkbench/agent/qserve/README.md). Candidate code is stored in each external session's `sN/solution.json` under `sources`. The `solution.py` files in [examples](../../examples/quantbench/README.md) are submission templates.
+
+For an optional check of the historical tables run `python experiments/agents/replay.py` from the repository root. The script uses the development table to recover each historical selection. It compares the result with the saved choice. No API, credentials, GPU or model weights are required.
 
 ```mermaid
 flowchart LR

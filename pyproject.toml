@@ -12,7 +12,7 @@ dependencies = ["numpy>=1.26,<3", "ml_dtypes==0.5.4"]
 
 [project.optional-dependencies]
 test = ["pytest>=9,<10"]
-capture = ["transformers>=4.56,<6", "torch>=2.8,<2.14", "safetensors>=0.7,<1"]
+capture = ["pyarrow", "transformers>=4.56,<6", "torch>=2.8,<2.14", "safetensors>=0.7,<1"]
 bench-native = ["ninja>=1.11"]
 bench = ["torch>=2.8,<2.14", "pydantic>=2.12.5,<3", "safetensors>=0.7,<1"]
 torch = ["torch>=2.11,<2.14"]

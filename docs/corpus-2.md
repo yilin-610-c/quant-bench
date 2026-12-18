@@ -46,6 +46,8 @@ PYTHONPATH=src python -m qkbench.bench list-workloads --workloads "$W/data" --ou
 
 ## 3. 复现与扩展
 
+采集额外依赖可用 `python -m pip install -e '.[bench,capture]'` 安装。`PREVIOUS_ARTICLES` 指向已有文章的 JSONL 清单，至少含八个不同的 `document_id`，用于排除已访问的文章。清单和数据集缓存由实验者提供。WikiText 缓存不在默认位置时，给 `articles.py` 传入 `--cache-dir`，指向包含固定版本子目录的目录。详见[采集脚本](../validation/qserve/articles.py)中的 `REVISION`。
+
 在仓库根目录设置 `PYTHONPATH=src`。采集使用离线模型目录。SmolLM2 在本地 CPU 运行。共享机器上 Llama、Qwen 用 qkbench 环境 CPU，原生投影用 QServe 环境和一张预检空闲的 H100。脚本不下载权重。先生成请求，再按下列命令分机采集，最后合并到一个外部目录。每个目标目录必须为空或尚未创建。
 
 ```bash

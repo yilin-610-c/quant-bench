@@ -51,13 +51,16 @@ def select(lines, previous, per_split=8):
 
 
 if __name__ == "__main__":
-    import pyarrow as pa
-
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("previous", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--cache-dir", type=Path,
+                    default=Path.home() / ".cache/huggingface/datasets/Salesforce___wikitext/wikitext-103-raw-v1/0.0.0",
+                    help="WikiText cache folder containing the pinned revision subdirectory")
     args = ap.parse_args()
-    cache = Path.home() / ".cache/huggingface/datasets/Salesforce___wikitext/wikitext-103-raw-v1/0.0.0"
+    import pyarrow as pa
+
+    cache = args.cache_dir
     table = pa.ipc.open_stream(str(cache / REVISION / "wikitext-validation.arrow")).read_all()
     records = select(
         table.column("text").to_pylist(), [json.loads(t) for t in args.previous.read_text().splitlines()]

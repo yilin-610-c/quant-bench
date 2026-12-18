@@ -78,3 +78,18 @@ def test_kv4_aggregates_match_measurements(table, field):
     tables[table][0][field] = "1.2"
     with pytest.raises(ValueError, match="T3"):
         reproduce.check_kv4_measurements(tables["kv4-cases.csv"], tables["kv4-rounds.csv"])
+
+
+@pytest.mark.parametrize("file,reason", [("T2-cache.csv", "duplicated"), ("attempts.csv", "exclusion")])
+def test_report_requires_unique_cache_cases_and_exclusion_evidence(monkeypatch, file, reason):
+    from experiments import reproduce
+
+    read = reproduce.read
+    rows = read(file)
+    if file == "attempts.csv":
+        next(r for r in rows if r["category"] == "packager")["category"] = "no_answer"
+    else:
+        rows[-1] = rows[0]
+    monkeypatch.setattr(reproduce, "read", lambda name: rows if name == file else read(name))
+    with pytest.raises(ValueError, match=reason):
+        reproduce.performance()

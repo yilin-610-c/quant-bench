@@ -25,18 +25,19 @@ flowchart LR
 
 The [workload suite](experiments/workload/README.md) has 38 configurations per split. Each task is evaluated independently. The [checker study](experiments/correctness/README.md) and [H100 pilot](experiments/performance/README.md) show how numerical rules and input sizes affect which implementations pass or lead.
 
-## Reproduce the tables
+## Develop and run a task
 
-From the repository root with Python 3.11, run `python experiments/reproduce.py`. This reads the included tables locally without installing packages, calling a model, or using a GPU.
-
-For an executable CPU example, use a fresh Python 3.11 environment on Linux.
+Use a fresh Python 3.11 environment on Linux. Run the commands from the repository root.
 
 ```bash
 python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e '.[bench,test,bench-native]'
-python -m pytest -q tests/test_quantbench.py tests/test_kv4.py
+python examples/quantbench/kv4/example.py
+python -m pytest -q tests/test_quantbench.py tests/test_kv4.py tests/test_qserve_protocol.py
 ```
 
 [Public CPU examples](examples/quantbench/README.md) · [Run a candidate](benchmark/README.md) · [Add a task](benchmark/adding-a-task.md) · [CPU environment](.github/workflows/cpu.yml)
 
-Next we plan to extend coverage beyond QServe and check whether the workload and correctness methods transfer to new algorithms. Raw model data, hidden inputs and full submission archives are kept separately.
+For new experiments, use the [agent runner](src/qkbench/agent/qserve/README.md) and [workload protocol](docs/corpus-2.md). Raw submissions, model data and hidden inputs stay outside Git.
+
+**Optional milestone audit.** `python experiments/reproduce.py` checks the saved tables using Python 3.11. New tasks and experiments do not depend on this report snapshot.

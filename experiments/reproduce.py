@@ -1,4 +1,4 @@
-"""Check the milestone tables offline using Python 3.11 and de-identified records."""
+"""Optional audit of a fixed report snapshot. Never used to evaluate new submissions."""
 import json
 import math
 from collections import Counter
@@ -106,8 +106,11 @@ def check_programs(gpu_rows, kv4_cases):
     """Join development locks to measured programs, including the documented exclusion."""
     names = {"gemm": "T1", "swiglu": "T2", "kv4": "T3"}
     expected = {task: set() for task in names.values()}
+    excluded = {r["session"] for r in read("attempts.csv")
+                if r["group"] == "DeepSeek" and r["task"] == "swiglu" and r["category"] == "packager"}
+    check(excluded == {"swiglu-run1"}, "T2 packaging exclusion lacks matching evidence")
     for r in read("selection.csv"):
-        if r["group"] != "DeepSeek" or r["session"] == "swiglu-run1":
+        if r["group"] != "DeepSeek" or r["session"] in excluded:
             continue
         prefix, sep, run = r["session"].partition("-run")
         check(sep and prefix == r["task"] and run.isdigit(), "Unexpected session identifier")
@@ -156,7 +159,9 @@ def performance():
     check_programs(rows, cases)
     projections(measured)
     cache = read("T2-cache.csv")
-    check(len(cache) == 27, "T2 cache table")
+    required = {(r["scenario"], r["program"]) for r in rows if r["task"] == "T2"}
+    check(len(cache) == len(required) and {(r["scenario"], r["program"]) for r in cache} == required,
+          "T2 cache table has missing or duplicated cases")
     for r in cache:
         for col in ("cold_us", "warm_us", "cold_speedup", "warm_speedup"):
             close(float(measured[r["scenario"], r["program"]][col]), r[col], col)

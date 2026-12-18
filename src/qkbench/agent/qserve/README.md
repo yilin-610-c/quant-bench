@@ -1,6 +1,6 @@
 # 三题 Agent 工作流
 
-只想看选版结果，在仓库根目录运行 `python experiments/agents/replay.py`。查看实际会话参数用 `python -m qkbench.agent.qserve --help`。后者省略 `--help` 会使用远程 GPU，额外指定 `--allow-api` 会请求付费模型。
+在仓库根目录用 `python -m qkbench.agent.qserve --help` 查看会话参数。省略 `--help` 会使用远程 GPU，额外指定 `--allow-api` 会请求付费模型。
 
 | 阶段 | 代码 | 实际行为 |
 |---|---|---|
@@ -28,6 +28,12 @@ remote/
 ```
 
 `<task>` 取 `gemm`、`swiglu` 或 `kv4`。脚本按 GPU 主机的用户主目录解析 `--weights`。启动前核对脚本中的 CUDA 和 Python 路径、[共享 GPU 规则](../../../../docs/hpc.md)与[输入准备](../../../../docs/corpus-2.md)。
+
+## 怎样检查一次提交
+
+- 每次成功打包的提交在 `sN/solution.json` 中保存文件名和源码，查看 `sources` 即可。`records.jsonl` 保存每个场景的输出检查与计时，`summary.json` 给出汇总，`selection.json` 位于会话根目录。无法生成或打包的尝试可能没有源码包。
+- `load_anchors` 在启动前核对开发集和留出集的代码、题目、判据、计时、语料及场景协议。两组使用不同输入。`summarize` 按[场景规格](../../bench/suite.py)逐项检查，并核对记录中的输出证据。新增任务时不需要编辑中期报告的复算脚本。
+- 历史主实验的 DeepSeek 归档使用 `corpus-2/<task>-runN/sN/`，GPT 补测使用 `checker-audit/gpt/<task>-<model>/sN/`。Git 中只保留[汇总表与复核说明](../../../../reports/milestone/README.md)。`python experiments/agents/replay.py` 可重算历史选版，不能据此重跑 GPU 实现。
 
 ## 生成 KV4 对照记录
 
