@@ -15,7 +15,7 @@ def hash_json(value):
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def snapshot(root, kind):
+def snapshot(root, kind, model_id=None):
     files = {"config.json", "tokenizer.json", "tokenizer_config.json"}
     index = "model.safetensors.index.json"
     if kind.startswith("qserve"):
@@ -34,9 +34,21 @@ def snapshot(root, kind):
             for buf in iter(lambda: f.read(8 << 20), b""):
                 h.update(buf)
         hashes[name] = h.hexdigest()
-    model_id = "local/" + root.name
-    if root.parent.name == "snapshots" and root.parent.parent.name.startswith("models--"):
-        model_id = root.parent.parent.name.removeprefix("models--").replace("--", "/")
+    if model_id is None:
+        model_id = "local/" + root.name
+        if root.parent.name == "snapshots" and root.parent.parent.name.startswith("models--"):
+            model_id = root.parent.parent.name.removeprefix("models--").replace("--", "/")
+    if not model_id.strip() or model_id != model_id.strip():
+        raise ValueError("expected a nonempty model identifier")
+    # Retain the existing corpus ID for base Llama 3. Never alias Instruct or QServe.
+    if kind == "ffn" and model_id in {"local/llama-3-8B", "local/Meta-Llama-3-8B",
+                                     "meta-llama/Meta-Llama-3-8B"}:
+        cfg = json.loads((root / "config.json").read_text())
+        expected = dict(model_type="llama", hidden_size=4096, intermediate_size=14336,
+                        num_attention_heads=32, num_key_value_heads=8, num_hidden_layers=32)
+        if any(cfg.get(k) != v for k, v in expected.items()):
+            raise ValueError("incompatible Llama 3 8B configuration")
+        model_id = "local/llama-3-8B"
     return dict(model_id=model_id, model_revision="local-sha256-" + hash_json(hashes),
                 file_sha256=hashes)
 
@@ -134,7 +146,7 @@ def collect(args):
         raise ValueError("too few positions")
     inputs = requests(args.requests, tok, count, min(count, 32))
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
-    ident = snapshot(root, kind)
+    ident = snapshot(root, kind, getattr(args, "model_id", None))
     # Preserve replay of archived v1 captures without mixing them with v2.
     source_kind = "qserve-cpu-v2" if kind == "qserve-cpu" else kind
     backend = f"{source_kind} / torch {torch.__version__} / transformers {__version__} / cpu-threads {torch.get_num_threads()}"
@@ -178,6 +190,7 @@ def collect(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model-id", help="Stable checkpoint name independent of its local directory")
     parser.add_argument("--kind", choices=["ffn", "llama-qkv", "qserve-cpu", "qserve-native"], required=True)
     for key in ("model", "requests", "out"):
         parser.add_argument("--" + key, type=Path, required=True)

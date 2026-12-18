@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime
 from collections import Counter,defaultdict
 import json,csv,hashlib,math,gzip
-from validation.qserve.study import summarize, read, choose, eligible, median
+from qkbench.agent.qserve.study import summarize_archive as summarize, read, choose, eligible, median
 from qkbench.bench.catalog import digest
 
 A=Path(__file__).resolve().parent

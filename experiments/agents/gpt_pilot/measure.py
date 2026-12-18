@@ -2,8 +2,8 @@
 from pathlib import Path
 from types import SimpleNamespace
 import sys, os, json, time, traceback, re, concurrent.futures
-from validation.qserve import experiment as e
-from validation.qserve.study import choose, package, summarize, read, TASKS
+from qkbench.agent.qserve import experiment as e
+from qkbench.agent.qserve.study import choose, package, summarize, read, TASKS
 from qkbench.bench.catalog import digest
 from qkbench.bench.solution import Solution
 

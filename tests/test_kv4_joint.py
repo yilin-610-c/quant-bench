@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from qkbench.bench import kv4_joint as joint
-from qkbench.bench.catalog import CATALOG, KV4, read_task
+from qkbench.bench.catalog import CATALOG, KV4, digest, read_task
 from qkbench.bench.checker import Policy, check
 from qkbench.bench.kv4 import fixture
 from validation.qserve.experiment import feedback, safe_error
@@ -87,21 +87,25 @@ def test_short_public_diagnostics_never_expose_the_trace():
 
 
 def _record(i):
+    role = "performance" if i >= 5 else "correctness"
+    workload = dict(axes={"M": 1, "P": 1}, histories=[0], purpose=role)
     return dict(
         task=KV4,
         split="holdout",
         private=True,
         status="accepted",
-        case_digest=str(i),
-        suite={"version": "corpus-2"},
+        version=1,
+        effective_seed=i,
+        case_digest=digest([workload, i]),
+        suite={"version": "corpus-2", "split": "holdout"},
         definition_digest="same",
-        role="performance" if i >= 5 else "correctness",
+        role=role,
         dirty=False,
         commit="rev",
         environment={},
         timer_version="kv4-reset-v1",
         policy=POLICY_JSON,
-        workload=dict(axes={"M": 1, "P": 1}, histories=[0]),
+        workload=workload,
         performance=dict(latency={"cold_l2": {"median_us": 2}}) if i >= 5 else None,
         checks=[
             dict(
@@ -160,3 +164,19 @@ def test_cache_and_current_output_are_separate_in_agent_feedback():
     assert not item["cache_and_readback_ok"] and item["Y_ok"] and item["unexplained_heads"] == 1
     assert not eligible(bad)
     assert not eligible(dict(good, checks=good["checks"][:2] * 2))
+
+
+def test_kv4_anchor_versions_cannot_be_mixed():
+    from qkbench.agent.qserve.study import ARCHIVE_BASES, BASES, summarize_archive
+
+    rows = [dict(_record(i), solution_digest="candidate") for i in range(10)]
+    original = [dict(r, solution_digest=ARCHIVE_BASES[KV4]) for r in rows]
+    updated = [dict(r, solution_digest=BASES[KV4]) for r in rows]
+    assert summarize("kv4", rows, updated, "holdout")["baseline_adapter"] == "gpu-v1"
+    assert summarize_archive("kv4", rows, original, "holdout")["eligible"]
+    for anchors in (original, original[:1] + updated[1:]):
+        with pytest.raises(ValueError, match="gpu-v1"):
+            summarize("kv4", rows, anchors, "holdout")
+    updated[2]["baseline_adapter"] = "original"
+    with pytest.raises(ValueError, match="gpu-v1"):
+        summarize("kv4", rows, updated, "holdout")

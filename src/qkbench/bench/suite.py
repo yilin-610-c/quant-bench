@@ -15,7 +15,15 @@ HISTORIES = ((32,), (63, 64, 65), (128,) * 4, (1, 32, 64, 128), (64,) * 8)
 LAYERS = {8192: (0, 12, 23), 11008: (0, 18, 35), 14336: (0, 16, 31)}
 PROJECTIONS = ("qkv_proj", "o_proj", "down_proj")
 MS = (1, 32, 256)
-COUNT = {GEMM: 9, SWIGLU: 9, KV4: 5}
+# (correctness-only cases, timed cases), in the order the worker receives them.
+COVERAGE = {GEMM: (7, 9), SWIGLU: (3, 9), KV4: (5, 5)}
+COUNT = {task: timed for task, (_, timed) in COVERAGE.items()}
+
+
+def validate_roles(task, roles):
+    extra, timed = COVERAGE[task]
+    if list(roles) != ["correctness"] * extra + ["performance"] * timed:
+        raise ValueError(f"incomplete or reordered {task} suite, expected {extra} checks and {timed} timed cases")
 
 
 def freeze(root):
@@ -123,8 +131,7 @@ def select_suite(root: Path, task, split, templates, kind="qserve-native"):
         + [c for c in timed if c.purpose == "correctness"]
         + [c for c in timed if c.purpose == "performance"]
     )
-    if sum(c.purpose == "performance" for c in cases) != COUNT[task]:
-        raise ValueError("incomplete performance suite")
+    validate_roles(task, (c.purpose for c in cases))
     return cases, dict(
         version=VERSION,
         split=split,

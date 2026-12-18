@@ -11,10 +11,9 @@ from statistics import median as sample_median
 from qkbench.bench.catalog import digest
 from qkbench.bench.solution import Solution
 
-if __package__:
-    from .study import TASKS, choose, read, summarize, eligible, median, package
-else:
-    from study import TASKS, choose, read, summarize, eligible, median, package
+from qkbench.agent.qserve.study import (
+    TASKS, choose, read, summarize_archive as summarize, eligible, median, package,
+)
 
 
 def get(path):

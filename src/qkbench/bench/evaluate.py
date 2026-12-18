@@ -7,7 +7,7 @@ from safetensors.torch import load_file, save_file
 
 from .catalog import ROOT, GEMM, SWIGLU, KV4, digest
 from .checker import check
-from . import kv4_joint
+from . import kv4_joint, kv4_baseline
 from .captured import CaptureCase
 from .workloads import ProjectionCase
 from .swiglu import output_bounds
@@ -108,6 +108,9 @@ def evaluate(definition, cases, solution, policy, blobs, output, device, baselin
                 row.update(scored=False, split=case.records[0].split if projected else case.meta.split)
             if decode:
                 row.update(timer_version=None, scored=False)
+                for name, signature in kv4_baseline.DIGESTS.items():
+                    if key == signature:
+                        row["baseline_adapter"] = name
                 if fixed or projected:
                     row["distribution"] = {"type": "fixed pre-RoPE projections with rebuilt history"}
             if suite:

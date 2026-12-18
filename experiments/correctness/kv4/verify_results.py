@@ -9,8 +9,8 @@ import torch
 from qkbench.bench.catalog import CATALOG, GEMM, SWIGLU, KV4, read_task, TASKS
 from qkbench.bench.inputs import Fixtures
 from qkbench.bench.suite import select_suite
-from validation.qserve.study import eligible, read, summarize
-from validation.qserve.experiment import feedback, safe_error
+from qkbench.agent.qserve.study import eligible, read, summarize_archive as summarize
+from qkbench.agent.qserve.experiment import feedback, safe_error
 
 p0 = Path(os.environ["p0"])
 base = Path(os.environ["next"])

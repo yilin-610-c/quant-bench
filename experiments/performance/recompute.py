@@ -11,7 +11,7 @@ from pathlib import Path
 from statistics import geometric_mean, median
 
 import numpy as np
-from validation.qserve.study import BASES, TASKS, compatible, eligible, read, summarize
+from qkbench.agent.qserve.study import ARCHIVE_BASES as BASES, TASKS, compatible, eligible, read, summarize_archive as summarize
 from validation.qserve.study_report import check_timing, session
 
 TASK = {"gemm": "T1", "swiglu": "T2", "kv4": "T3"}

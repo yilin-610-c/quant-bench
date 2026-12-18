@@ -78,7 +78,11 @@ class Runner(Session):
         return reply["value"]
 
 
-def official_solution(source, task='gemm'):
+def official_solution(source, task="gemm", *, adapter=None):
+    from .kv4_baseline import DEFAULT_ADAPTER, DIGESTS, adapt
+
+    if adapter is not None and (task != "kv4" or adapter not in DIGESTS):
+        raise ValueError("adapter must be gpu-v1 or original and requires task kv4")
     rev = "02b2925aa6fa3b92b06316a1524b7f38922cd9c8"
 
     def upstream(path):
@@ -113,11 +117,19 @@ def official_solution(source, task='gemm'):
             sources.append(dict(path=name, content=body))
         sources.append(dict(path="LICENSE", content=upstream("LICENSE")))
         cuda = ["--threads=4" if v == "--threads=32" else v for v in flags["NVCC_FLAGS"]]
-        return Solution(name="qserve_official_kv4", definition=KV4, author="MIT HAN Lab / qkbench binding",
+        original = Solution(name="qserve_official_kv4", definition=KV4, author="MIT HAN Lab / qkbench binding",
                         description=f"OmniServe {rev}; native pure_dense with page-index adapter",
                         spec=dict(languages=["cuda_cpp"], target_hardware=["LOCAL"],
                                   entry_point="fused_attention.cpp::run", binding="torch",
                                   compile_options=dict(cflags=flags["CXX_FLAGS"], cuda_cflags=cuda)), sources=sources)
+        # Share the transformation with replay of archived JSON packages.
+        from .catalog import digest
+        version = adapter or DEFAULT_ADAPTER
+        result = (original if version == "original"
+                  else Solution.model_validate(adapt(original.model_dump(mode="json"))))
+        if digest(result.model_dump(mode="json")) != DIGESTS[version]:
+            raise ValueError(f"Unexpected KV4 {version} package. Check upstream revision and adapter sources.")
+        return result
     if task == "swiglu":
         for f in ("activation_kernels.cu", "fused_kernels.cu", "dispatch_utils.h", "utils.cuh", "reduction_utils.cuh"):
             sources.append(dict(path=f, content=upstream("kernels/csrc/" + f)))

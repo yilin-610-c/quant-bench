@@ -10,6 +10,7 @@ from .checker import Policy
 from .evaluate import evaluate
 from .inputs import prepare_checkpoint
 from .solution import Solution, official_solution
+from .kv4_baseline import DEFAULT_ADAPTER, DIGESTS
 
 
 def main():
@@ -51,6 +52,8 @@ def main():
     p.add_argument("r1_layer", type=Path)
     p.add_argument("out", type=Path)
     p = cmds.add_parser("package-baseline")
+    p.add_argument("--adapter", choices=tuple(DIGESTS),
+                   help=f"KV4 only. Default {DEFAULT_ADAPTER}. Use original for historical replay.")
     p.add_argument("--task", choices=["gemm","swiglu","kv4"], default="gemm")
     p.add_argument("source", type=Path)
     p.add_argument("out", type=Path)
@@ -76,7 +79,9 @@ def main():
         prepare_checkpoint(args.r1_layer, args.out)
         return
     if args.command == "package-baseline":
-        sol = official_solution(args.source, args.task)
+        if args.adapter and args.task != "kv4":
+            cli.error("--adapter requires --task kv4")
+        sol = official_solution(args.source, args.task, adapter=args.adapter)
         args.out.write_text(sol.model_dump_json(indent=2))
         return
     definition, cases = read_task(args.task)
