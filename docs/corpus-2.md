@@ -87,6 +87,10 @@ python -m qkbench.bench evaluate --task "benchmark/qserve_$TASK" --workloads "$W
   --device cuda --out "$NEW/dev.jsonl"
 ```
 
+新采集的 FFN 可通过 `--model-id meta-llama/Meta-Llama-3-8B` 指定基础模型，允许本地目录另取名称。已识别的基础模型名称统一记录为 `local/llama-3-8B`，同时检查架构配置并保留文件内容摘要。指令微调版与 QServe 量化版各有独立来源，不应标为基础模型。已有冻结输入继续按原清单读取。
+
+新实验按[操作目录](../src/qkbench/agent/qserve/README.md)分别为开发集和留出集生成基线。KV4 默认使用中期复测的 `gpu-v1`。原始实验的归档与新实验目录分开。
+
 ## 4. 如何解释成绩
 
 先核对输出和输入完整性。GEMM 沿用原容差和通过比例，SwiGLU 保留量化码与尺度各自的允许范围。KV4 用[单步联合验收](kv4-joint.md)同时检查当前答案、完整写回和独立读回。待复核和失败均无选版资格。每题只按已通过全部场景的候选进行速度比较。
@@ -111,4 +115,4 @@ PYTHONPATH=src python validation/qserve/study_report.py "$W" "$NEW"
 - `exp/corpus2-frozen` 是 H100 执行的代码快照。操作端另存于 `protocol-v1/`。运行后更新了打包检查，放行固定的 H100 编译目标。第一组 SwiGLU 的第一次提交只在开发集另行重放。归档中的原始私测记录当时标为合格，汇总标为 `screening_affected`，不和其他会话混算。
 - `eligible` 指当时的选版资格。此处早期 KV4 记录只表示可做工程诊断，新规则另见[当前验收说明](kv4-joint.md)。汇总里的 `confirmed_error` 只在原程序和独立重放证据匹配时才标记。任何 KV4 行都不计正式速度。检查 `private.formal` 和 `clean` 后再汇报前两题的对比。
 - 原代码复核见 `validation/qserve/inspect_offset.py`、`inspect_normalization.py` 以及 `state_difference.py`。前两项检验本轮提交，第三项解释旧代码的旋转舍入。诊断公式不参与评分。
-- 另开新实验应使用新的运行目录与新的留出文章。先用 `validation/qserve/experiment.py --help` 查看接口。默认路径只回放已有 S2，仍需连接配置好的 H100。付费调用需要显式启用。
+- 另开新实验应使用新的运行目录与新的留出文章。先用 `python -m qkbench.agent.qserve --help` 查看接口。默认路径只回放已有 S2，仍需连接配置好的 H100。付费调用需要显式启用。

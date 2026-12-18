@@ -2,7 +2,7 @@
 
 **Can a coding agent implement a quantization algorithm correctly and efficiently on a GPU?** This research prototype turns computations from papers and software into executable tasks. We study how task boundaries, test inputs and numerical checks affect the evaluation.
 
-[Milestone results](reports/milestone/README.md) · [Experiments](experiments/README.md) · [Agent workflow](experiments/agents/README.md) · [Earlier explorations](experiments/exploratory/README.md)
+[Directory guide · 目录导航](ARCHITECTURE.md) · [Milestone results](reports/milestone/README.md) · [Experiments](experiments/README.md) · [Agent workflow](experiments/agents/README.md) · [Earlier explorations](experiments/exploratory/README.md)
 
 ```mermaid
 flowchart LR
@@ -37,6 +37,6 @@ python -m pip install -e '.[bench,test,bench-native]'
 python -m pytest -q tests/test_quantbench.py tests/test_kv4.py
 ```
 
-[Run a candidate](benchmark/README.md) · [Add a task](benchmark/adding-a-task.md) · [CPU environment](.github/workflows/cpu.yml)
+[Public CPU examples](examples/quantbench/README.md) · [Run a candidate](benchmark/README.md) · [Add a task](benchmark/adding-a-task.md) · [CPU environment](.github/workflows/cpu.yml)
 
 Next we plan to extend coverage beyond QServe and check whether the workload and correctness methods transfer to new algorithms. Raw model data, hidden inputs and full submission archives are kept separately.

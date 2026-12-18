@@ -23,18 +23,20 @@ The agent receives public material and a summary of its development attempts. Th
 
 ## Code for the three QServe tasks
 
+The [operator guide](../../src/qkbench/agent/qserve/README.md) shows the local and GPU directories. New KV4 sessions require `gpu-v1` baseline records for both splits.
+
 | Stage | Entry point | What to inspect |
 |---|---|---|
-| Public package | [study.py](../../validation/qserve/study.py) | `public_bundle` and `package`. [Prompt](../../configs/pilots/qserve_corpus2.txt) |
-| Session loop | [experiment.py](../../validation/qserve/experiment.py) | `run`, budget checks, `request`, `safe_error`, `feedback` and the selection file |
+| Public package | [study.py](../../src/qkbench/agent/qserve/study.py) | `public_bundle` and `package`. [Prompt](../../configs/pilots/qserve_corpus2.txt) |
+| Session loop | [experiment.py](../../src/qkbench/agent/qserve/experiment.py) | `run`, budget checks, `request`, `safe_error`, `feedback` and the selection file |
 | Model access | [model.py](../../src/qkbench/agent/model.py) | Request and cost controls used by the DeepSeek pilot |
-| GPU execution | [measure_submission.sh](../../validation/qserve/measure_submission.sh) · [evaluator](../../src/qkbench/bench/evaluate.py) | Preflight, independent worker and per-case verification |
-| Ranking | [study.py](../../validation/qserve/study.py) | `eligible`, `summarize` and `choose`. Lowest geometric mean cold latency, earliest attempt on ties |
+| GPU execution | [measure_submission.sh](../../src/qkbench/agent/qserve/measure_submission.sh) · [evaluator](../../src/qkbench/bench/evaluate.py) | Preflight, independent worker and per-case verification |
+| Ranking | [study.py](../../src/qkbench/agent/qserve/study.py) | `eligible`, `summarize` and `choose`. Lowest geometric mean cold latency, earliest attempt on ties |
 | Audit | [study_report.py](../../validation/qserve/study_report.py) · [replay.py](replay.py) | Full archived records or a compact replay of the public-stage choices |
 
 ## Which experiment used which workflow?
 
-- **Current three-task protocol.** The operator entry point is `python -m validation.qserve.experiment --help` from an editable checkout. It needs a prepared archive, matching baselines, and an authorized GPU host. The default replay still uses a remote GPU. Adding `--allow-api` enables paid requests. Only the offline script at the top is needed for review.
+- **Current three-task protocol.** The operator entry point is `python -m qkbench.agent.qserve --help` from an editable checkout. It needs a prepared archive, matching baselines, and an authorized GPU host. The default replay still uses a remote GPU. Adding `--allow-api` enables paid requests. Only the offline script at the top is needed for review.
 - **DeepSeek Flash pilot.** Three starts per task, up to four submissions each. The [initial archive](../../reports/qserve-corpus-2.md) predates joint KV4 validation. The current procedure requires both attention and cache validation. Historical eligibility flags preserve the decisions made at the time.
 - **GPT supplement.** [Generation](gpt_pilot/generate.py), [measurement](gpt_pilot/measure.py) and [audit job selection](gpt_pilot/jobs.py) come from the two-attempt study. Each of three models ran once per task. These are historical operator scripts for the external `checker-audit/` directory alongside `corpus-2/`. The host alias is supplied via `QBENCH_SSH_ALIAS`. API rates and model identifiers describe that run. Do not use these scripts as a live service configuration.
 - **Earlier protocols.** [R4](../../reports/quantbench/r4/protocol.md) covers two tasks. [The earlier agent runner](../../src/qkbench/agent/runner.py) and [agent guide](../../docs/agent.md) cover the preceding benchmark. The QServe operator has a different entry point.

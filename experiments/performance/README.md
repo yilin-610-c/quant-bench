@@ -16,7 +16,7 @@ One call begins with task-format inputs ready on the GPU. Timing includes conver
 | [Replay comparison](followup/comparison.py) · [equivalence checks](followup/proof.py) | Compare three fixed submissions with the updated adapter | Follow-up archive with paired GPU records |
 | [Hardware estimate](followup/hardware.py) · [model tests](followup/test_models.py) | Bound T1/T2 latency using H100 bandwidth and throughput assumptions | Device profile, workload sizes and archived times |
 
-The first round of T3 timings used a different adapter. Use `updated_div_this` from the follow-up for the report. For each session, compute one ratio per round across five cases and report the median of three paired rounds. The binding and page-table kernel are [here](adapter/). The model-based T1/T2 estimates are diagnostic. Small inputs are sensitive to the assumed parallelism.
+The first round of T3 timings used a different adapter. Use `updated_div_this` from the follow-up for the report. For each session, compute one ratio per round across five cases and report the median of three paired rounds. New KV4 baselines default to [gpu-v1](../../benchmark/solutions/kv4_gpu_v1/). The [operator guide](../../src/qkbench/agent/qserve/README.md) covers both splits. Use `--adapter original` only for the initial pilot. The [120 paired measurements](../../reports/milestone/kv4-measurements.csv) retain the time for each program, scenario, cache condition and round used in the report. The model-based T1/T2 estimates are diagnostic. Small inputs are sensitive to the assumed parallelism.
 
 ## Operator reproduction
 

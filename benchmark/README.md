@@ -1,5 +1,7 @@
 # 运行量化 Kernel Benchmark
 
+[系统目录](../ARCHITECTURE.md) · [公开样例](../examples/quantbench/README.md) · [三题 Agent 流程](../src/qkbench/agent/qserve/README.md)
+
 新一轮三题实验请看 [corpus-2 的输入、场景与复现方法](../docs/corpus-2.md)。
 
 从仓库根目录运行。本目录含 GEMM、SwiGLU 两道原有任务和 [KV4 单步解码](qserve_kv4/README.md)。CPU 验收环境为 Python 3.11、PyTorch 2.11 CPU。H100 沿用 qkbench 环境的 Python 3.10 和 PyTorch 2.8+cu128。在私有开发环境安装本项目及 bench extra；原生提交还需要 Ninja、C++ 编译器，CUDA 提交需要匹配的 nvcc。GPU 共享环境可用 `PYTHONPATH=src`，依赖齐备时直接运行。

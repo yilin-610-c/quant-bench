@@ -15,3 +15,7 @@ The evaluator prepares each task's inputs before comparing submissions. A T2 sub
 - **Broader coverage.** The [cross-format prototype](../exploratory/shared_source/) derives INT8 and FP8 inputs. The [SOL inventory](../../docs/quant-workload-comparison.md) records a pinned comparison of external input-generation policies.
 
 [Generation code](../../src/qkbench/bench/workloads.py) · [Source capture](../../src/qkbench/bench/collect.py) · [Scenario selection](../../src/qkbench/bench/suite.py)
+
+## Layer 0 weight audit
+
+The [statistics script](weight_stats/compute_qserve_stats.py) reads the external layer and its manifests. The [saved summary](weight_stats/qserve_real_weight_stats.json) contains the derived statistics. See the [integration notes](../../docs/research/workload/integration.md) for which findings informed the suite.

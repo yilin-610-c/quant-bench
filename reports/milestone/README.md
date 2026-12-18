@@ -10,7 +10,7 @@ Run `python experiments/reproduce.py` from the project root. It recomputes the r
 | T2 · SwiGLU + A8 | 12 | 9 | 2 | 1.42–1.50× | 1.25–1.27× |
 | T3 · KV4 decode | 10 | 5 | 3 | 0.84–1.29× | 0.97–1.34× |
 
-Each range spans selected DeepSeek Flash implementations. A ratio of one matches the adapted upstream implementation under this task's interface. One T2 session is excluded because a packaging failure affected selection. T3 uses the follow-up adapter. These kernel measurements say nothing about end-to-end model speedup.
+Each range spans selected DeepSeek Flash implementations. A ratio of one matches the adapted upstream implementation under this task's interface. One T2 session is excluded because a packaging failure affected selection. T3 uses the follow-up adapter, now the `gpu-v1` default. The [paired measurements](kv4-measurements.csv) support independent checks of [case medians](kv4-cases.csv) and [round summaries](kv4-rounds.csv). These kernel measurements say nothing about end-to-end model speedup.
 
 ## What changed the verdict?
 

@@ -1,5 +1,7 @@
 # Gemini 调研与首批量化任务的取舍
 
+> 本文保留调研时的路径。文中的 `scratch/` 指[调研快照](https://github.com/yilin-610-c/quant-bench/tree/06088ae39b287656828eac1ce1b3f16e9d2df141/docs/research/workload/scratch)。其中提到的 `sample_workloads.jsonl`、`sample_workloads_meta.jsonl` 和 `validation_output.json` 未随该快照收录。当前用[权重统计](../../../experiments/workload/weight_stats/)与[工作负载说明](../../corpus-2.md)复查实际采用的方法。
+
 阅读对象为 688 行的[最终报告](sol_custom_input_and_qserve_workload_report.md)。原文与附录的 CPU 统计、量化生成原型、固定版本清单和独立核验结果均按原目录保存。附录中的原始调查脚本按历史目录布局保存，文献数据根路径已改成相对路径 `artifacts/literature`。本轮可移植的真实权重复算入口为 `PYTHONPATH=src python validation/qserve/replay_qkv_gain.py artifacts/weights`。[R3 数值结果](../../../reports/quantbench/r3/qkv-replay.json)
 
 |来源及建议|R3 决定|依据|
@@ -13,13 +15,13 @@
 |§7–8，两道题的 Checker|GEMM 沿用 R2；子图新增逐输出原型。|真实 QKV 重放直接拒绝提前半精度乘法。子图保留两处 FP16 舍入、判定输入有效域、分别记录码和尺度。未把统一 ±1、固定 0.08 tie-band 或唯一 4u 写入正式标准。|
 |§7–8，扩展研究|暂缓。|报告区分了原型代码与伪代码中的待落地函数。本轮未引入全套 BOS/抵消/中点见证、经验拟合、跨层推广、真实激活轨迹或完整 SmoothAttention 模拟。|
 
-上述全库计数来自固定清单。本轮重新计数其活跃记录，并直接解析固定 Quant.parquet 的行、workload 类型及 Reference AST。未重新审计所有题的源码。[原始清单](scratch/sol-auditor/sol_custom_tasks_inventory.json) · [R3 复核计数](../../../reports/quantbench/r3/sol-counts.json)
+上述全库计数来自固定清单。本轮重新计数其活跃记录，并直接解析固定 Quant.parquet 的行、workload 类型及 Reference AST。未重新审计所有题的源码。[原始清单](https://github.com/yilin-610-c/quant-bench/blob/06088ae39b287656828eac1ce1b3f16e9d2df141/docs/research/workload/scratch/sol-auditor/sol_custom_tasks_inventory.json) · [R3 复核计数](../../../reports/quantbench/r3/sol-counts.json)
 
 ## 单层权重能说明什么
 
 论文 §4.2 中，Q 乘 Λ、K 乘 Λ⁻¹，保持注意力内积，并把这对缩放融合到投影权重。§4.3 分别讨论块输入旋转、中间激活平滑、按激活显著性重排输入通道并进行组量化，以及按输出误差选 clipping。Q/K 的变化有明确的算法依据。V/O 与 FFN 也受不同模块间的变换影响；单层运行时权重无法识别每个变换的贡献或恢复原始校准因子。对真实切片再次应用这些变换会改变待测算子输入。[QServe v3，§4.2–4.3](https://arxiv.org/pdf/2405.04532v3)
 
-本轮从哈希核对过的 Llama‑3‑8B 第 0 层重新解码。Q/K/V 的解码权重标准差为 0.023253、0.002149、0.00010045；外尺度次正规通道分别为 0/4096、469/1024、1024/1024。log(s1) 与每通道平均组尺度的 Pearson 相关系数在 o、融合 QKV、down 三个投影为 −0.9323、−0.0547、−0.9884。down 第一个和最后一个 K 组的平均尺度为 4.576、12.698。观察与论文描述的重排相容，但没有重排前的配对数据可检验因果。三路真权重均保留 R2 来源、融合次序和物理布局。[逐组统计](scratch/qserve-stats/qserve_real_weight_stats.json) · [独立重放](../../../reports/quantbench/r3/qkv-replay.json)
+本轮从哈希核对过的 Llama‑3‑8B 第 0 层重新解码。Q/K/V 的解码权重标准差为 0.023253、0.002149、0.00010045；外尺度次正规通道分别为 0/4096、469/1024、1024/1024。log(s1) 与每通道平均组尺度的 Pearson 相关系数在 o、融合 QKV、down 三个投影为 −0.9323、−0.0547、−0.9884。down 第一个和最后一个 K 组的平均尺度为 4.576、12.698。观察与论文描述的重排相容，但没有重排前的配对数据可检验因果。三路真权重均保留 R2 来源、融合次序和物理布局。[逐组统计](https://github.com/yilin-610-c/quant-bench/blob/06088ae39b287656828eac1ce1b3f16e9d2df141/docs/research/workload/scratch/qserve-stats/qserve_real_weight_stats.json) · [独立重放](../../../reports/quantbench/r3/qkv-replay.json)
 
 R2 的合成权重从合法字节、组参数与独立正外尺度采样，本身没有离线量化历史。R3 增加先生成浮点权重、按通道量化到保护区间 [-119,119]、再按 G128 量化并打包的路径。普通档按 1/√K 加通道幅度扰动，QKV 档按 4:1:1 分通道，用上述三个近似标准差作锚点。相同种子、N=192、K=512 下，普通档出现 0/192 个次正规 s1，多尺度档出现 49/192 个。第二档覆盖了缺失的数值区域；真实层的频率、头内反相关和 down 的 K 方向梯度仍由真实切片覆盖。
 

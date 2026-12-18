@@ -27,5 +27,5 @@ python -m qkbench.bench evaluate --task "$task" --solution "$out/submit.json" --
 - `matched` 和 `accepted` 均合格，分别表示完全吻合和符合允许的变化。`review` 表示写回尚未解释，`failed` 表示明确失败。这两种状态均无选版资格。
 - 一条公开 workload 对应两份同形状输入，每份从相同状态回放两次。每次检查当前输出与实际写回缓存。读回时下一步计算由评测端完成。固定模型投影只有一份输入，仍重置两次。
 - 使用 `--fresh-seeds` 生成新合成输入。仅在最终提交锁定后使用。使用 `--kv4-projections "$PROJECTED" --split holdout` 可重放已采集的 4 份 Llama 第 0 层 FP16 投影，要求每份有 67 行且每行 6144 列。这里的历史由独立实现重建。
-- 原生对照通过 `python -m qkbench.bench package-baseline --task kv4 "$OMNISERVE" "$out/native.json"` 构造。绑定转换页号并调用指定提交的原始例程。只在受控环境运行审核过的提交，子进程不构成文件系统沙箱。
+- 默认对照通过 `python -m qkbench.bench package-baseline --task kv4 "$OMNISERVE" "$out/native.json"` 构造。默认 `gpu-v1` 采用中期复测的 [GPU 页表适配器](../solutions/kv4_gpu_v1/)，调用 OmniServe `02b2925` 的原始注意力计算。在本题限定的短序列下，适配器在 GPU 上准备页表和实际长度，用页容量上界选择执行路径，直接返回结果。计时包含适配工作。原始归档需显式指定 `--adapter original`。详见[会话和基线目录](../../src/qkbench/agent/qserve/README.md)。只在受控环境运行审核过的提交，子进程不构成文件系统沙箱。
 - [完整套件](../../docs/corpus-2.md)包含 5 个计时场景和 5 个只检查正确性的场景。计分前需准备与当前版本一致的 H100 基线。历史记录仍按当时的诊断协议解释。

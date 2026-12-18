@@ -1,5 +1,7 @@
 # SOL-ExecBench Custom Input Generation 与量化 Kernel Benchmark 的 Workload 设计研究报告
 
+> 本文保留调研时的路径。文中的 `scratch/` 指[调研快照](https://github.com/yilin-610-c/quant-bench/tree/06088ae39b287656828eac1ce1b3f16e9d2df141/docs/research/workload/scratch)。其中提到的 `sample_workloads.jsonl`、`sample_workloads_meta.jsonl` 和 `validation_output.json` 未随该快照收录。当前用[权重统计](../../../experiments/workload/weight_stats/)与[工作负载说明](../../corpus-2.md)复查实际采用的方法。
+
 > **研究定位与证据边界约定**
 > 本报告为面向 `quant-bench`（QServe W4A8 G128 GEMM、QServe SiLU+Mul+Dynamic A8 Quantization 及后续量化任务）的独立证据驱动研究，**未修改主仓库或任何工作树，未干扰并行 R2 重构**。
 > 全文对所有重要结论严格区分四类认识论标签：
