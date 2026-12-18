@@ -1,0 +1,25 @@
+condition,projection,tokens_per_call,n_cases,estimator,A_speedup,B_speedup,C_speedup,rank_high_to_low
+cold,qkv_proj,1/32,2,geometric_mean,0.42847901,0.30352476,0.24187283,A > B > C
+cold,qkv_proj,1/32/256,3,geometric_mean,0.27957345,0.31795205,0.26357722,B > A > C
+cold,qkv_proj,1/32/256,3,ratio_of_summed_medians,0.18001208,0.32586358,0.27477187,B > C > A
+cold,o_proj,1/32,2,geometric_mean,0.48728126,0.35378060,0.23287174,A > B > C
+cold,o_proj,1/32/256,3,geometric_mean,0.32677103,0.35652712,0.26238721,B > A > C
+cold,o_proj,1/32/256,3,ratio_of_summed_medians,0.24298344,0.35729402,0.26753070,B > C > A
+cold,down_proj,1/32,2,geometric_mean,0.49124705,0.46501784,0.24529539,A > B > C
+cold,down_proj,1/32/256,3,geometric_mean,0.31049892,0.44730831,0.28077756,B > A > C
+cold,down_proj,1/32/256,3,ratio_of_summed_medians,0.21100456,0.44055968,0.28789019,B > C > A
+cold,pooled,1/32,6,geometric_mean,0.46809759,0.36824138,0.23995571,A > B > C
+cold,pooled,1/32/256,9,geometric_mean,0.30497660,0.37012952,0.26878456,B > A > C
+cold,pooled,1/32/256,9,ratio_of_summed_medians,0.20746390,0.38813623,0.28026781,B > C > A
+warm,qkv_proj,1/32,2,geometric_mean,0.36091370,0.23019069,0.23520700,A > C > B
+warm,qkv_proj,1/32/256,3,geometric_mean,0.25310648,0.26507941,0.28370471,C > B > A
+warm,qkv_proj,1/32/256,3,ratio_of_summed_medians,0.16937608,0.28924123,0.31542420,C > B > A
+warm,o_proj,1/32,2,geometric_mean,0.44682771,0.30798498,0.23120838,A > B > C
+warm,o_proj,1/32/256,3,geometric_mean,0.31467164,0.32643813,0.28078763,B > A > C
+warm,o_proj,1/32/256,3,ratio_of_summed_medians,0.23375889,0.33392509,0.29412182,B > C > A
+warm,down_proj,1/32,2,geometric_mean,0.42146801,0.39166343,0.24806320,A > B > C
+warm,down_proj,1/32/256,3,geometric_mean,0.28335399,0.40053718,0.29198948,B > C > A
+warm,down_proj,1/32/256,3,ratio_of_summed_medians,0.19238636,0.40546219,0.30943166,B > C > A
+warm,pooled,1/32,6,geometric_mean,0.40810260,0.30281458,0.23805212,A > B > C
+warm,pooled,1/32/256,9,geometric_mean,0.28259430,0.32604177,0.28545473,B > C > A
+warm,pooled,1/32/256,9,ratio_of_summed_medians,0.19253735,0.35385645,0.30771068,B > C > A

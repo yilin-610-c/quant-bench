@@ -1,0 +1,28 @@
+{
+  "rotation": {
+    "calls": 104
+  },
+  "history": {
+    "matched": 319,
+    "fast_heads": 2,
+    "fp32_heads": 1,
+    "accepted": 333,
+    "failed": 32
+  },
+  "official": {
+    "matched": 11,
+    "accepted": 93
+  },
+  "audit": {
+    "matched": 215,
+    "fast_heads": 0,
+    "fp32_heads": 1,
+    "failed": 20,
+    "accepted": 205
+  },
+  "manual_luna_copy": {
+    "matched": 2,
+    "failed": 6,
+    "review": 12
+  }
+}
