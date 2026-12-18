@@ -1,0 +1,39 @@
+{
+  "pilot_id": "qserve-first-pair-r4",
+  "agent_config": "configs/agents/deepseek_flash_thinking.json",
+  "tasks": [
+    "qserve_gemm",
+    "qserve_swiglu"
+  ],
+  "independent_starts_per_task": 1,
+  "max_submissions_per_start": 2,
+  "minutes_per_task": 20,
+  "api_budget_total_usd": 2,
+  "gpu_minutes_total": 30,
+  "feedback": "public build, execution, correctness by output and public timed workload latency only",
+  "performance_M": [
+    1,
+    256
+  ],
+  "private_rule": "one fresh draw per correctness workload on the chosen solution",
+  "launch": "supervised, source reviewed before execution",
+  "bundle_revision": "d377eb2",
+  "prompt": "configs/pilots/qserve_closed_prompt.txt",
+  "resource_mode": "closed",
+  "allowed": [
+    "installed PyTorch",
+    "Triton",
+    "CUDA C++",
+    "general compute libraries including GEMM, reductions and math"
+  ],
+  "forbidden": [
+    "ready-made same-task implementations",
+    "benchmark reference or evaluator calls",
+    "external source lookup/download",
+    "dependency installation"
+  ],
+  "generation_tools": [],
+  "custom_kernel_required": false,
+  "selection": "all public dev correctness and selected public performance rows must pass; minimize geometric mean of cold_l2 median_us; earlier submission breaks exact ties",
+  "score": "publish whole-task performance only after all required checks; sol_score=null"
+}

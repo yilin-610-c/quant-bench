@@ -1,0 +1,12 @@
+{
+  "inventory_active_by_subset": {
+    "L1": 22,
+    "L2": 33,
+    "Quant": 26
+  },
+  "parquet_sha256": "aa30e9a66ac2292499eacb1cc73ad789ddc7c5f5808ddb10d9dc211e94560036",
+  "quant_tasks": 33,
+  "quant_workloads": 518,
+  "quant_active": 26,
+  "quant_ast": 28
+}

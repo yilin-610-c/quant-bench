@@ -1,0 +1,11 @@
+{
+  "budget_seconds": 3600,
+  "window_seconds": 621,
+  "resource": "one H100 80GB HBM3, physical index 0",
+  "start_epoch": 1796959380,
+  "end_epoch": 1796960001,
+  "final_pass_seconds": {
+    "baseline": 55,
+    "candidate": 36
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "name": "qserve_kv4_decode",
+  "op_type": "attention",
+  "description": "完成分组查询注意力的一步解码，同时将当前 K 和 V 量化到四位缓存，供下一次调用读取。",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "同批独立请求数，1 到 8"
+    },
+    "P": {
+      "type": "var",
+      "description": "每个请求每种缓存的页数，1 到 3"
+    },
+    "N": {
+      "type": "expr",
+      "expression": "2*M*P+1",
+      "description": "物理页总数，含一页不在页表内的保护页"
+    },
+    "Width": {
+      "type": "const",
+      "value": 6144,
+      "description": "6144"
+    },
+    "Bytes": {
+      "type": "const",
+      "value": 34816,
+      "description": "34816"
+    },
+    "KV": {
+      "type": "const",
+      "value": 2,
+      "description": "2"
+    },
+    "Heads": {
+      "type": "const",
+      "value": 32,
+      "description": "32"
+    },
+    "Dim": {
+      "type": "const",
+      "value": 128,
+      "description": "128"
+    }
+  },
+  "inputs": {
+    "QKV": {
+      "shape": [
+        "M",
+        "Width"
+      ],
+      "dtype": "float16",
+      "description": "旋转前连续拼接的 Q、K、V，列宽分别为 4096、1024、1024。只读。"
+    },
+    "PageIds": {
+      "shape": [
+        "M",
+        "KV",
+        "P"
+      ],
+      "dtype": "int32",
+      "description": "逻辑页到物理页的映射，先 K 后 V。只读。"
+    },
+    "History": {
+      "shape": [
+        "M"
+      ],
+      "dtype": "int32",
+      "description": "每个请求在写入当前 token 之前的有效长度 L。只读。"
+    },
+    "Cache": {
+      "shape": [
+        "N",
+        "Bytes"
+      ],
+      "dtype": "int8",
+      "description": "按原始字节解释的物理页，只能更新每个请求的当前 K、V 槽。"
+    }
+  },
+  "outputs": {
+    "Y": {
+      "shape": [
+        "M",
+        "Heads",
+        "Dim"
+      ],
+      "dtype": "float16",
+      "description": "本步 32 个查询头的输出。Cache 的原地更新也会被检查。"
+    }
+  },
+  "reference": "\"\"\"One decode step. Only Cache is updated. Index physical pages through PageIds.\"\"\"\nimport math\nimport torch\n\n\ndef binary16(x):\n    # CPU reference: avoid an unintended FP32 rounding at a binary16 midpoint.\n    return torch.from_numpy(x.detach().cpu().numpy().astype(\"float16\")).to(x.device)\n\n\ndef rotate(x, pos):\n    power = torch.arange(64, dtype=torch.float64, device=x.device) / 64\n    angle = pos * torch.pow(500000., -power)\n    a, b = x.double().chunk(2, -1)\n    return binary16(torch.cat((a*angle.cos() - b*angle.sin(), b*angle.cos() + a*angle.sin()), -1))\n\n\ndef read(pages, length):\n    data = pages[:, :32768].reshape(-1, 8, 64, 64).to(torch.int16)\n    codes = torch.stack((data & 15, (data >> 4) & 15), -1).flatten(-2)\n    meta = pages[:, 32768:].view(torch.float16).reshape(-1, 2, 8, 64, 1)\n    scale, zero = meta.unbind(1)\n    values = (codes * scale.float() + (-scale * zero).half().float()).half()\n    return values.permute(1, 0, 2, 3).flatten(1, 2)[:, :length]\n\n\ndef append(page, t, x):\n    low, high = torch.aminmax(x.float(), dim=-1)\n    scale = ((high - low) / 15).half()\n    zero = (-15 * low / (high - low)).half()\n    q = torch.round(x.float() * scale.float().reciprocal()[:, None] + zero[:, None])\n    q = q.clamp(0, 15).to(torch.int16)\n    page[:32768].view(8, 64, 64)[:, t] = (q[:, ::2] | (q[:, 1::2] << 4)).to(torch.int8)\n    page[32768:].view(torch.float16).view(2, 8, 64)[:, :, t] = torch.stack((scale, zero))\n\n\ndef run(QKV, PageIds, History, Cache):\n    output = []\n    for x, page_ids, length in zip(QKV, PageIds, History):\n        n = int(length)\n        q, k, v = x.reshape(48, 128).split((32, 8, 8))\n        q, k = rotate(q, n), rotate(k, n)\n        full = []\n        for ids, current in zip(page_ids, (k, v)):\n            past = read(Cache[ids.long()], n)\n            full.append(torch.cat((past, current[:, None]), 1).repeat_interleave(4, 0).double())\n            append(Cache[int(ids[n // 64])], n % 64, current)\n        logits = (q.double()[:, None] * full[0]).sum(-1) / math.sqrt(128.)\n        weights = torch.exp(logits - logits.amax(-1, keepdim=True))\n        weights = weights / (weights.sum(-1, keepdim=True) + 1e-6)\n        output.append(binary16((weights[..., None] * full[1]).sum(1)))\n    return torch.stack(output)\n"
+}

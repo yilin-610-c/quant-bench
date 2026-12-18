@@ -1,0 +1,13 @@
+split,variant,m,phase,t1,t2,original_t2_layer,packed_input_exact,t1_archived_codes_exact,common_generator_exact,gpu_exact,gpu_passed,codes,different_codes,max_code_difference,scales,different_scales
+dev,main,1,decode,T1-13,T2-09,0,True,True,True,True,True,14336,0,0.0,1,0
+dev,alternate,1,decode,T1-13,T2-09,0,True,True,True,True,True,14336,0,0.0,1,0
+dev,main,32,prefill,T1-14,validation only,16,True,True,True,True,True,458752,0,0.0,32,0
+dev,alternate,32,prefill,T1-14,validation only,16,True,True,True,True,True,458752,0,0.0,32,0
+dev,main,256,prefill,T1-15,validation only,31,True,True,True,True,True,3670016,0,0.0,256,0
+dev,alternate,256,prefill,T1-15,validation only,31,True,True,True,False,True,3670016,1,1.0,256,0
+holdout,main,1,decode,T1-13,T2-09,0,True,True,True,True,True,14336,0,0.0,1,0
+holdout,alternate,1,decode,T1-13,T2-09,0,True,True,True,True,True,14336,0,0.0,1,0
+holdout,main,32,prefill,T1-14,validation only,16,True,True,True,True,True,458752,0,0.0,32,0
+holdout,alternate,32,prefill,T1-14,validation only,16,True,True,True,True,True,458752,0,0.0,32,0
+holdout,main,256,prefill,T1-15,validation only,31,True,True,True,True,True,3670016,0,0.0,256,0
+holdout,alternate,256,prefill,T1-15,validation only,31,True,True,True,False,True,3670016,7,1.0,256,0

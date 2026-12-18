@@ -1,23 +1,43 @@
-# 量化 Kernel 诊断 Benchmark
+# QuantBench
 
-给定量化算法的数值规格，评估 kernel agent 能否生成正确且高效的 GPU kernel。
-通过分组、打包、动态激活量化和边界用例观察实现在哪些输入条件下失败。
-当前为本科 capstone 原型，已有 C1/C2 压缩 W4 计算题、FP8 激活量化题、各题基线、通用评测器和参考 agent。详见[项目计划](docs/PLAN.md)和 [agent 协议](docs/agent.md)。
+**Can a coding agent implement a quantization algorithm correctly and efficiently on a GPU?** This research prototype turns computations from papers and software into executable tasks. We study how task boundaries, test inputs and numerical checks affect the evaluation.
 
-- `src/qkbench/tasks/`：题面、合同入口、reference、独立 oracle 和用例。
-- `src/qkbench/baselines/`：C1/C2 的 Torch、INT8 和 Triton W4 基线，以及 FP8 的 NumPy 和 Triton 基线。
-- `src/qkbench/harness/`：子进程执行、父进程判定、计时及反馈。
-- `tests/` 收录核心数学和评测测试。[`reports/`](reports/) 收录实验报告，`reports/archive/` 保留早期原型结果。
-- `results/`：研究者的完整结果及答案缓存，不提交到 Git；只把 `feedback.txt` 交给 agent。
+[Directory guide · 目录导航](ARCHITECTURE.md) · [Milestone results](reports/milestone/README.md) · [Experiments](experiments/README.md) · [Agent workflow](experiments/agents/README.md) · [48 agent submissions](experiments/agents/submissions/README.md) · [Earlier explorations](experiments/exploratory/README.md)
 
-使用已有 Python 环境（见[依赖说明](docs/dependencies.md)），在仓库根目录运行：
-
-```bash
-export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
-python -m pytest -q
-python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/torch_fp64.py --device cpu --split dev --no-timing
-python -m qkbench.harness.evaluate --include-baselines --task c2 --solution src/qkbench/baselines/c1c2/triton_w4.py --split dev
+```mermaid
+flowchart LR
+  P[Paper and code] --> T[Task package] --> A[Coding agent]
+  A --> C[Candidate]
+  W[Fixed inputs] --> C
+  W --> O[Independent oracle]
+  C --> K[Task checker]
+  O --> K
+  K -->|eligible| G[GPU timing]
 ```
 
-本机用于开发和正确性测试。性能评测在 H100 上按各题的 workload 执行，每次采样前清 L2。详见 [H100 使用说明](docs/hpc.md)和[评测接口](docs/harness.md)。
-旧代码保存在 tag [`archive/pre-cleanup`](https://github.com/yilin-610-c/quant-bench/tree/archive/pre-cleanup)，原 `c1c2_prototype` 入口已由 `qkbench.harness.evaluate` 替代。
+## Current tasks
+
+| QServe computation | What the evaluator observes |
+|---|---|
+| [T1 · W4A8 GEMM](benchmark/qserve_gemm/problem_body.md) | Projection output from packed weights, activation codes and scales |
+| [T2 · SwiGLU and dynamic INT8 quantization](benchmark/qserve_swiglu/problem_body.md) | Quantized activation codes and per-row scales |
+| [T3 · KV4 attention](benchmark/qserve_kv4/README.md) | One decode output and the in-place update to the paged cache |
+
+The [workload suite](experiments/workload/README.md) has 38 configurations per split. Each task is evaluated independently. The [checker study](experiments/correctness/README.md) and [H100 pilot](experiments/performance/README.md) show how numerical rules and input sizes affect which implementations pass or lead.
+
+## Develop and run a task
+
+Use a fresh Python 3.11 environment on Linux. Run the commands from the repository root.
+
+```bash
+python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e '.[bench,test,bench-native]'
+python examples/quantbench/kv4/example.py
+python -m pytest -q tests/test_quantbench.py tests/test_kv4.py tests/test_qserve_protocol.py
+```
+
+[Public CPU examples](examples/quantbench/README.md) · [Run a candidate](benchmark/README.md) · [Add a task](benchmark/adding-a-task.md) · [CPU environment](.github/workflows/cpu.yml)
+
+For new experiments, use the [agent runner](src/qkbench/agent/qserve/README.md) and [workload protocol](docs/corpus-2.md). Raw conversations, model data and hidden inputs stay outside Git.
+
+**Optional milestone audit.** `python experiments/reproduce.py` checks the saved tables using Python 3.11. New tasks and experiments do not depend on this report snapshot.

@@ -1,0 +1,48 @@
+{
+  "name": "qserve_swiglu_dynamic_a8",
+  "op_type": "activation_quantization",
+  "description": "对 QServe MLP 的 gate 和 up 投影输出计算 SiLU、逐元素乘法及逐行动态 A8 量化，输出量化码和行尺度。\n\n输入和两次 FP16 舍入后的中间结果均须有限。每行的绝对最大值及其 FP16 行尺度均须有限且非零。",
+  "axes": {
+    "M": {
+      "type": "var",
+      "description": "行数，M ≥ 1"
+    },
+    "I": {
+      "type": "var",
+      "description": "gate 或 up 分量的宽度，I ≥ 1"
+    },
+    "TwoI": {
+      "type": "expr",
+      "expression": "2 * I",
+      "description": "输入行宽"
+    }
+  },
+  "inputs": {
+    "X": {
+      "shape": [
+        "M",
+        "TwoI"
+      ],
+      "dtype": "float16",
+      "description": "每行前 I 列为 gate，后 I 列为 up。"
+    }
+  },
+  "outputs": {
+    "codes": {
+      "shape": [
+        "M",
+        "I"
+      ],
+      "dtype": "int8",
+      "description": "逐元素有符号量化码。"
+    },
+    "scales": {
+      "shape": [
+        "M"
+      ],
+      "dtype": "float16",
+      "description": "每行一个解码尺度。"
+    }
+  },
+  "reference": "import torch\n\ndef run(X):\n    gate, up = X.chunk(2, dim=-1)\n    g = gate.float()\n    silu = (g / (1.0 + torch.exp(-g))).half()\n    middle = (silu * up).half().float()\n    peak = middle.abs().amax(dim=1)\n    scales = (peak / 127.0).half()\n    if not X.isfinite().all() or not peak.isfinite().all() or not scales.isfinite().all() or (scales == 0).any():\n        raise ValueError(\"outside initial workload domain\")\n    codes = torch.round(middle * torch.div(torch.full_like(peak, 127.0), peak)[:, None]).clamp(-128,127).to(torch.int8)\n    return codes, scales\n"
+}

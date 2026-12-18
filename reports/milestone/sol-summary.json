@@ -1,0 +1,31 @@
+{
+  "revision": "63699402f003496acc3af4eb534a5304a8ac1ea9",
+  "tasks": 33,
+  "workloads": 518,
+  "with_custom": 26,
+  "workloads_using_custom": 406,
+  "input_field_counts": {
+    "random": 544,
+    "scalar": 32,
+    "custom": 2730
+  },
+  "output_field_counts": {
+    "bfloat16": 41,
+    "int64": 3,
+    "float32": 7,
+    "float16": 3
+  },
+  "policies": [
+    {
+      "policy": {
+        "max_atol": 0.005,
+        "max_rtol": 0.02,
+        "required_matched_ratio": 0.99
+      },
+      "workloads": 518
+    }
+  ],
+  "exception_to_16": [
+    "023_fp8_mamba2_ssm_discretization"
+  ]
+}

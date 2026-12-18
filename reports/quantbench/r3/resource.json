@@ -1,0 +1,121 @@
+{
+  "first_start_epoch": 1796967416,
+  "final_start_epoch": 1796967651,
+  "end_epoch": 1796967769,
+  "budget_seconds": 3600,
+  "final_physical_index": 3,
+  "final_idle_probe": "3, 4 MiB, 0 %",
+  "build_commit": "5328c48f4713b86bef48434a551c1a6655e2bed7",
+  "environment": {
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "cuda": "12.8",
+    "torch": "2.8.0+cu128",
+    "sm": [
+      9,
+      0
+    ],
+    "preflight": {
+      "before": {
+        "timestamp": "2026-12-11T05:40:55.298532+00:00",
+        "status": "ok",
+        "pstate": "P0",
+        "sm_clock_mhz": 1980,
+        "memory_clock_mhz": 2619,
+        "max_sm_clock_mhz": 1980,
+        "max_memory_clock_mhz": 2619,
+        "gpu_utilization_percent": 0,
+        "memory_used_mib": 527,
+        "clocks_throttle_reasons": {
+          "gpu_idle": "Not Active",
+          "applications_clocks_setting": "Not Active",
+          "sw_power_cap": "Not Active",
+          "hw_slowdown": "Not Active",
+          "hw_thermal_slowdown": "Not Active",
+          "hw_power_brake_slowdown": "Not Active",
+          "sync_boost": "Not Active",
+          "sw_thermal_slowdown": "Not Active",
+          "display_clocks_setting": "Not Active"
+        },
+        "other_compute_processes": 0
+      },
+      "under_load": [
+        {
+          "timestamp": "2026-12-11T05:40:56.159973+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 65,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        },
+        {
+          "timestamp": "2026-12-11T05:40:56.408335+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 64,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        },
+        {
+          "timestamp": "2026-12-11T05:40:56.676088+00:00",
+          "status": "ok",
+          "pstate": "P0",
+          "sm_clock_mhz": 1980,
+          "memory_clock_mhz": 2619,
+          "max_sm_clock_mhz": 1980,
+          "max_memory_clock_mhz": 2619,
+          "gpu_utilization_percent": 64,
+          "memory_used_mib": 757,
+          "clocks_throttle_reasons": {
+            "gpu_idle": "Not Active",
+            "applications_clocks_setting": "Not Active",
+            "sw_power_cap": "Not Active",
+            "hw_slowdown": "Not Active",
+            "hw_thermal_slowdown": "Not Active",
+            "hw_power_brake_slowdown": "Not Active",
+            "sync_boost": "Not Active",
+            "sw_thermal_slowdown": "Not Active",
+            "display_clocks_setting": "Not Active"
+          },
+          "other_compute_processes": 0
+        }
+      ]
+    },
+    "triton": "3.4.0",
+    "python": "3.10.16",
+    "nvcc": "Build cuda_12.8.r12.8/compiler.35404655_0",
+    "arch_list": "9.0",
+    "allocator": "PyTorch CUDA",
+    "driver": "595.58.03"
+  },
+  "preliminary": "index 0 baseline preflight refused 1% activity; index 3 early run invalidated by reference outside arithmetic envelope"
+}

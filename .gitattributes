@@ -1,2 +1,6 @@
 # Markdown uses two trailing spaces for explicit line breaks.
 *.md whitespace=-blank-at-eol
+
+# Generated inventories are useful to readers but noisy in code review.
+docs/research/workload/scratch/**/*.json linguist-generated=true
+reports/milestone/*.csv linguist-generated=true

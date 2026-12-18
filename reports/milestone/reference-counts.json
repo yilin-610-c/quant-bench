@@ -1,0 +1,8 @@
+{
+  "gemm-dev": 16,
+  "swiglu-dev": 12,
+  "kv4-dev": 10,
+  "gemm-holdout": 16,
+  "swiglu-holdout": 12,
+  "kv4-holdout": 10
+}
